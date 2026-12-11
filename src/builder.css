@@ -57,7 +57,9 @@ body {
   align-items: center;
   gap: 7px;
   pointer-events: auto;
+  text-decoration: none;
 }
+.brand-pill:hover { border-color: var(--accent); }
 #controller-model {
   max-width: 100%;
   background: var(--panel);
@@ -68,7 +70,6 @@ body {
   font-weight: 700;
   color: var(--text);
 }
-.brand-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
 .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
 .hud-btn {

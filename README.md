@@ -1,4 +1,4 @@
-﻿# Ultra Arcade Builder
+# Ultra Arcade Builder
 
 Configure a Hitbox FLAT or FLAT XL in 3D. Change the materials, buttons, artwork, and hardware, then download a PNG build sheet from **Revisão → Baixar ficha (PNG)**. The sheet includes front and rear views and the order selections. Customers still need the original files for custom artwork.
 
@@ -12,7 +12,7 @@ From the repository root, start a static server:
 python -m http.server 8000
 ```
 
-Open [the local configurator](http://127.0.0.1:8000). The app uses WebGL and has no build step. Its runtime assets and Three.js dependencies are included in the repository. Artwork stays in the browser.
+Open [the homepage](http://127.0.0.1:8000) and choose a model, or open [the configurator](http://127.0.0.1:8000/builder.html) directly. The app uses WebGL and has no build step. Its runtime assets and Three.js dependencies are included in the repository. Artwork stays in the browser.
 
 ## Add a model
 

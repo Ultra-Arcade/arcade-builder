@@ -1,281 +1,50 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ultra Arcade — Hitbox FLAT Prévia 3D</title>
-  <link rel="stylesheet" href="./src/builder.css" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "./vendor/three/three.module.js",
-        "three/addons/": "./vendor/three/addons/"
-      }
-    }
-  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Personalize seu Hitbox FLAT ou FLAT XL em 3D e baixe a ficha da sua configuração.">
+  <title>Ultra Arcade Builder · Personalize seu controle em 3D</title>
+  <link rel="stylesheet" href="./src/home.css">
+  <script src="./src/home.js" defer></script>
 </head>
 <body>
-  <div id="viewport-wrap">
-    <canvas id="viewport"></canvas>
-    <div id="loading-overlay" data-i18n="loading">Carregando prévia 3D...</div>
-
-    <div class="hud-top">
-      <div class="brand-pill">
-        <span class="dot" aria-hidden="true"></span>
-        <strong id="viewer-model">Hitbox FLAT</strong>
-      </div>
-      <div class="hud-actions">
-        <button class="hud-btn" id="btn-inside" data-i18n="viewInside">Ver por dentro</button>
-        <button class="hud-btn" id="btn-snapshot" data-i18n="downloadPng">Baixar PNG</button>
-        <button class="hud-btn" id="btn-share" data-i18n="share">Compartilhar</button>
-      </div>
-    </div>
-
-    <div class="hint-pill" data-i18n="viewportHint">Arraste para girar · Clique em qualquer botão ou auxiliar no 3D</div>
-
-    <div class="cam-bar">
-      <button class="cam-btn active" data-cam="hero" data-i18n="camFront">Frente</button>
-      <button class="cam-btn" data-cam="top" data-i18n="camTop">Topo</button>
-      <button class="cam-btn" data-cam="back" data-i18n="camBack">Traseira</button>
-      <button class="cam-btn" data-cam="usb" data-i18n="camUsb">USB</button>
-      <button class="cam-btn" data-cam="side" data-i18n="camSide">Perfil</button>
-    </div>
-  </div>
-
-  <aside>
-    <label class="controller-picker"><span data-i18n="controllerModel">Modelo do controle</span>
-      <select id="controller-model" aria-label="Modelo do controle">
-        <option value="flat">Hitbox FLAT</option>
-      </select>
-    </label>
-    <nav class="step-nav" id="step-nav">
-      <button class="step-tab active" data-step="1" aria-current="step"><span class="num">01</span><span data-i18n="stepCase">Caixa</span></button>
-      <button class="step-tab" data-step="2"><span class="num">02</span><span data-i18n="stepArt">Arte</span></button>
-      <button class="step-tab" data-step="3"><span class="num">03</span><span data-i18n="stepButtons">Botões</span></button>
-      <button class="step-tab" data-step="4"><span class="num">04</span><span data-i18n="stepDetails">Detalhes</span></button>
-      <button class="step-tab" data-step="5"><span class="num">05</span><span data-i18n="stepReview">Revisão</span></button>
+  <header class="site-header">
+    <a class="wordmark" href="./" aria-label="Ultra Arcade Builder">ULTRA ARCADE <span>BUILDER</span></a>
+    <nav aria-label="Navegação principal">
+      <a href="https://shop.ultraarcadebh.com.br/" data-copy="shop">Loja</a>
+      <a href="?lang=en" id="language-link" lang="en" hreflang="en" aria-label="English">EN</a>
     </nav>
-
-    <div class="panel-body">
-      <!-- STEP 1: CAIXA -->
-      <div class="step-pane active" data-pane="1">
-        <div class="card">
-          <div class="card-head"><span data-i18n="templatesTitle">Modelos Prontos</span></div>
-          <div class="preset-grid" id="preset-grid">
-            <button class="preset-btn active" data-preset="padrao">
-              <span class="preset-dot" style="background:linear-gradient(135deg,#f5c518,#f2f3f5)"></span><span data-i18n="tplDefault">Padrão</span>
-            </button>
-            <button class="preset-btn" data-preset="alternativo">
-              <span class="preset-dot" style="background:linear-gradient(135deg,#bc03d3,#06c63e)"></span><span data-i18n="tplAlt">Alternativo</span>
-            </button>
-            <button class="preset-btn" data-preset="preto_matte">
-              <span class="preset-dot" style="background:#16171b"></span><span data-i18n="tplBlack">Preto Matte</span>
-            </button>
-            <button class="preset-btn" data-preset="transparente">
-              <span class="preset-dot" style="background:linear-gradient(135deg,#eef5ff,#9eb6d1)"></span><span data-i18n="tplClear">Transparente</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <span data-i18n="acrylicTitle">Acrílico da Caixa</span>
-            <span class="tag" id="acrylic-selected-code">UA-000</span>
-          </div>
-          <div class="row" id="acrylic-cat-row">
-            <button class="pill-btn" data-acat="matte_opaque" data-i18n="catMatte">Matte / Opaco</button>
-            <button class="pill-btn active" data-acat="transparent" data-i18n="catTrans">Transparente</button>
-            <button class="pill-btn" data-acat="special" data-i18n="catSpecial">Especiais</button>
-          </div>
-          <div class="swatches" id="acrylic-swatches"></div>
-          <div class="info-bar" id="acrylic-selected-info">
-            <span data-i18n="selectedLabel">Selecionado:</span><strong>UA-000 · Transparente</strong>
-          </div>
-        </div>
-      </div>
-
-      <!-- STEP 2: ARTE -->
-      <div class="step-pane" data-pane="2">
-        <div class="card">
-          <div class="card-head"><span data-i18n="frontArtTitle">Arte Frontal</span></div>
-          <div class="row" id="front-art-row">
-            <button class="pill-btn active" data-front="default" data-i18n="artDefault">Arte Padrão</button>
-            <button class="pill-btn" data-front="alternate" data-i18n="artAlternate">Arte Alternativa</button>
-            <button class="pill-btn" data-front="commissioned" data-i18n="artCommissioned">Arte Comissionada</button>
-            <button class="pill-btn" data-front="none" data-i18n="artNone">Sem Arte</button>
-          </div>
-          <label class="file-btn">
-            <span data-i18n="uploadFront">Enviar Arte Frontal (PNG / JPG)</span>
-            <input type="file" id="upload-front" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
-          </label>
-          <button class="pill-btn hidden-block" id="btn-open-crop" data-i18n="adjustCrop">Ajustar Recorte e Posição (2D)</button>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span data-i18n="backArtTitle">Arte Traseira</span></div>
-          <div class="row" id="back-art-row">
-            <button class="pill-btn active" data-back="default" data-i18n="artDefault">Arte Padrão</button>
-            <button class="pill-btn" data-back="alternate" data-i18n="artAlternate">Arte Alternativa</button>
-            <button class="pill-btn" data-back="commissioned" data-i18n="artCommissioned">Arte Comissionada</button>
-            <button class="pill-btn" data-back="none" data-i18n="artNone">Sem Arte</button>
-          </div>
-          <label class="file-btn">
-            <span data-i18n="uploadBack">Enviar Arte Traseira (PNG / JPG)</span>
-            <input type="file" id="upload-back" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
-          </label>
-        </div>
-      </div>
-
-      <!-- STEP 3: BOTÕES -->
-      <div class="step-pane" data-pane="3">
-        <div class="card">
-          <div class="card-head">
-            <span data-i18n="whichButton">Qual botão personalizar?</span>
-            <span class="tag" id="btn-target-label">Direcionais</span>
-          </div>
-          <div class="row" id="btn-group-row">
-            <button class="pill-btn active" data-target="directional" data-i18n="grpDir">Direcionais</button>
-            <button class="pill-btn" data-target="action_top" data-i18n="grpTop">Ação Sup.</button>
-            <button class="pill-btn" data-target="action_bottom" data-i18n="grpBot">Ação Inf.</button>
-            <button class="pill-btn" data-target="all" data-i18n="grpAll">Todos</button>
-          </div>
-          <div style="font-size:11px;color:var(--muted);" data-i18n="btnTip">Dica: clique em qualquer botão direto no 3D para pintar individualmente.</div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span data-i18n="capTypeColor">Tipo e Cor dos Botões</span></div>
-          <div class="row" id="cap-mode-row">
-            <button class="pill-btn active" data-cap-mode="standard" data-i18n="modeStd">Padrão</button>
-            <button class="pill-btn" data-cap-mode="artwork" data-i18n="modeArt">Arte Interna</button>
-            <button class="pill-btn" data-cap-mode="pla" data-i18n="modePla">Impressão 3D (PLA)</button>
-          </div>
-
-          <div id="cap-palette-wrap">
-            <div class="swatches" id="btn-swatches"></div>
-          </div>
-
-          <div id="cap-art-wrap" class="hidden-block" style="display:flex;flex-direction:column;gap:8px;">
-            <label class="file-btn">
-              <span data-i18n="uploadBtnArt">Enviar Arte p/ Botão Selecionado (PNG / JPG)</span>
-              <input type="file" id="upload-btn-art" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
-            </label>
-            <div class="row">
-              <button class="pill-btn" id="btn-art-from-front" data-i18n="cropFromFront">Recortar da Arte Frontal</button>
-              <button class="pill-btn" id="btn-art-clear" data-i18n="removeArt">Remover Arte</button>
-            </div>
-          </div>
-
-          <div class="info-bar" id="cap-selected-info">
-            <span data-i18n="selectedColor">Cor selecionada:</span><strong>Branco (Matte)</strong>
-          </div>
-        </div>
-      </div>
-
-      <!-- STEP 4: DETALHES -->
-      <div class="step-pane" data-pane="4">
-        <div class="card">
-          <div class="card-head"><span data-i18n="hardware">Switches e compatibilidade</span></div>
-          <p class="order-field" data-i18n="nativeCompatibility">PS3 / PS4 / PS5 Legacy / Switch / PC</p>
-          <div class="order-fields">
-            <label><span data-i18n="switchType">Switch</span>
-              <select id="switch-type" required>
-                <option value="" data-i18n="chooseSwitch">Selecione o switch</option>
-                <option value="blue" data-i18n="switchBlue">Blue (Clique)</option>
-                <option value="brown" data-i18n="switchBrown">Brown (Tátil)</option>
-                <option value="red" data-i18n="switchRed">Red (Silencioso)</option>
-              </select>
-            </label>
-            <label><span data-i18n="rgbButtons">Botões LED RGB</span>
-              <select id="rgb-buttons"><option value="0" data-i18n="optionNo">Não</option><option value="1" data-i18n="optionYes">Sim</option></select>
-            </label>
-            <label><span data-i18n="nativePs5">Suporte a PS5 Nativo</span>
-              <select id="native-ps5"><option value="0" data-i18n="optionNo">Não</option><option value="1" data-i18n="optionYes">Sim</option></select>
-            </label>
-            <label><span data-i18n="nativeXbox">Suporte a Xbox Series Nativo</span>
-              <select id="native-xbox"><option value="0" data-i18n="optionNo">Não</option><option value="1" data-i18n="optionYes">Sim</option></select>
-            </label>
-          </div>
-          <label class="order-field"><span data-i18n="buttonNotes">Observações</span>
-            <textarea id="button-color-notes" rows="2" maxlength="240"></textarea>
-          </label>
-        </div>
-        <div class="card">
-          <div class="card-head"><span data-i18n="boltsTitle">Parafusos Superiores (M4 Allen)</span></div>
-          <div class="row" id="bolt-row">
-            <button class="pill-btn active" data-bolt="silver" data-i18n="boltSilver">Prata</button>
-            <button class="pill-btn" data-bolt="black" data-i18n="boltBlack">Preto</button>
-          </div>
-          <div style="font-size:11px;color:var(--muted);" data-i18n="boltsNote">A porca inferior (Chicago) é sempre prata.</div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <span data-i18n="tactTitle">Capas dos Botões Auxiliares</span>
-            <span class="tag" id="tact-target-label">Todos (6)</span>
-          </div>
-          <div class="row" id="tact-toggle-row">
-            <button class="pill-btn active" data-tact-on="1" data-i18n="tactOn">Com capas</button>
-            <button class="pill-btn" data-tact-on="0" data-i18n="tactOff">Sem capas</button>
-          </div>
-
-          <div id="tact-custom-wrap" style="display:flex;flex-direction:column;gap:9px;">
-            <div class="row">
-              <button class="pill-btn active" id="tact-select-all" >Todos os 6 Auxiliares</button>
-            </div>
-            <div class="tact-slots" id="tact-slots"></div>
-            <div class="row" id="tact-color-row">
-              <button class="pill-btn" data-tact-color="black" data-i18n="colorBlack">Preto</button>
-              <button class="pill-btn" data-tact-color="clear" data-i18n="colorClear">Transparente</button>
-              <button class="pill-btn active" data-tact-color="white" data-i18n="colorWhite">Branco</button>
-              <button class="pill-btn" data-tact-color="red" data-i18n="colorRed">Vermelho</button>
-            </div>
-            <div style="font-size:11px;color:var(--muted);" data-i18n="tactTip">Clique em qualquer auxiliar no 3D ou nos botões A1–A6 acima para escolher cor individual.</div>
-          </div>
-        </div>
-      </div>
-      <div class="step-pane" data-pane="5">
-        <div class="card">
-          <div class="card-head"><span data-i18n="reviewBuild">Revise sua configuração</span></div>
-          <dl id="build-summary"></dl>
-          <label class="order-field"><span data-i18n="quantity">Quantidade</span>
-            <input id="build-quantity" type="number" min="1" max="99" step="1" value="1" required />
-          </label>
-          <p class="build-order-help" id="build-image-status" role="status"></p>
-          <p class="build-order-help" data-i18n="sheetOrderHelp">Baixe a ficha e anexe o PNG na página do produto. Para arte personalizada, envie também os arquivos originais.</p>
-          <a id="build-product-link" data-i18n="sheetProductLink" target="_blank" rel="noopener">Abrir página do produto</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel-footer">
-      <button class="pill-btn" id="btn-prev-step" style="max-width:130px;" data-i18n="prevStep">← Anterior</button>
-      <button class="cta-btn" id="btn-next-step" data-i18n="nextStep">Próximo →</button>
-      <button class="cta-btn hidden-block" id="download-build" data-i18n="downloadBuild">Baixar ficha (PNG)</button>
-    </div>
-  </aside>
-
-  <!-- 2D ARTWORK CROP MODAL -->
-  <div class="modal-backdrop" id="crop-modal">
-    <div class="modal">
-      <div class="modal-head">
-        <h2 data-i18n="cropTitle">Ajustar Arte Frontal (arraste para mover)</h2>
-        <button class="close-x" id="crop-close">✕</button>
-      </div>
-      <canvas id="crop-canvas" width="1090" height="635"></canvas>
-      <div class="slider-row">
-        <span data-i18n="zoom">Zoom</span>
-        <input type="range" id="crop-zoom" min="0.5" max="2.5" step="0.02" value="1.0" />
-        <span id="crop-zoom-val">100%</span>
-      </div>
-      <div class="row">
-        <button class="pill-btn" id="crop-reset" data-i18n="center">Centralizar</button>
-        <button class="cta-btn" id="crop-apply" style="padding:9px;" data-i18n="apply3d">Aplicar na Prévia 3D</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" role="status"></div>
-
-  <script type="module" src="./src/builder.js"></script>
+  </header>
+  <main class="home">
+    <section class="intro" aria-labelledby="home-title">
+      <h1 id="home-title" data-copy="title">Monte seu controle <span>em 3D.</span></h1>
+      <p class="intro-copy" data-copy="description">Escolha o acrílico, a arte, os botões, os switches e a compatibilidade. Confira a montagem de todos os ângulos.</p>
+      <p class="next-step" data-copy="order">No fim, baixe a ficha em PNG com a configuração para enviar com o pedido.</p>
+    </section>
+    <section class="models" aria-labelledby="models-title">
+      <h2 id="models-title" data-copy="models">Escolha seu modelo</h2>
+      <a class="model" data-model-link href="./builder.html?model=flat">
+        <img src="./assets/previews/flat.jpg" alt="" width="870" height="510">
+        <span class="model-info">
+          <strong>Hitbox FLAT</strong>
+          <span data-copy="flatSize">Compacto · 218 × 127 mm</span>
+        </span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="model" data-model-link href="./builder.html?model=flat-xl">
+        <img src="./assets/previews/flat-xl.jpg" alt="" width="870" height="510">
+        <span class="model-info">
+          <strong>Hitbox FLAT XL</strong>
+          <span data-copy="xlSize">Mais espaço para as mãos · 320 × 157 mm</span>
+        </span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <span>Ultra Arcade</span>
+    <a href="https://github.com/Ultra-Arcade/arcade-builder" data-copy="source">Código-fonte</a>
+  </footer>
 </body>
 </html>

@@ -296,6 +296,11 @@ const loc = obj => (LANG === 'en' ? obj.en : obj.pt);
 
 function applyStaticI18N() {
   document.documentElement.lang = LANG;
+  const home = document.getElementById('builder-home');
+  const homeLabel = LANG === 'en' ? 'Back to model selection' : 'Voltar à escolha de modelo';
+  home.href = LANG === 'en' ? './?lang=en' : './';
+  home.setAttribute('aria-label', homeLabel);
+  home.title = homeLabel;
   document.title = `${model.name} · ${t('pageTitle')}`;
   const picker = document.getElementById('controller-model');
   picker.setAttribute('aria-label', t('controllerModel'));
