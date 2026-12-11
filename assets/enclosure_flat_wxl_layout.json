@@ -1,0 +1,306 @@
+{
+  "model": "Hitbox FLAT WXL",
+  "units": "meters",
+  "dimensions_mm": {
+    "width": 320.0,
+    "depth": 156.879,
+    "height": 15.0
+  },
+  "layer_thickness_mm": 3.0,
+  "buttons": [
+    {
+      "id": "Left",
+      "group": "directional",
+      "size_mm": 24,
+      "position_m": [
+        -0.0868001,
+        0.012,
+        -0.0141084
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "Down",
+      "group": "directional",
+      "size_mm": 24,
+      "position_m": [
+        -0.0606856,
+        0.012,
+        -0.0139654
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "Right",
+      "group": "directional",
+      "size_mm": 24,
+      "position_m": [
+        -0.0345001,
+        0.012,
+        -0.0138586
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "Up",
+      "group": "directional",
+      "size_mm": 24,
+      "position_m": [
+        -0.0607002,
+        0.012,
+        -0.0405585
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "LP",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        0.0038598,
+        0.012,
+        -0.0308485
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "MP",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        0.0304198,
+        0.012,
+        -0.0423785
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "HP",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        0.0593898,
+        0.012,
+        -0.0424985
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "3P",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        0.0883598,
+        0.012,
+        -0.0422585
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "LK",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        -0.0017502,
+        0.012,
+        0.0001915
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "MK",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        0.0248598,
+        0.012,
+        -0.0109185
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "HK",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        0.0537098,
+        0.012,
+        -0.0109185
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "3K",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        0.0829198,
+        0.012,
+        -0.0109185
+      ],
+      "hole_diameter_mm": 21.9
+    }
+  ],
+  "bolts": [
+    {
+      "id": "Bolt_1",
+      "position_m": [
+        -0.1499683,
+        0,
+        -0.0684606
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_2",
+      "position_m": [
+        -0.098,
+        0,
+        -0.0684606
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_3",
+      "position_m": [
+        0.005,
+        0,
+        -0.0684606
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_4",
+      "position_m": [
+        0.098,
+        0,
+        -0.0684606
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_5",
+      "position_m": [
+        0.1500317,
+        0,
+        -0.0684606
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_6",
+      "position_m": [
+        -0.098,
+        0,
+        0.0375394
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_7",
+      "position_m": [
+        0.005,
+        0,
+        0.0375394
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_8",
+      "position_m": [
+        0.098,
+        0,
+        0.0375394
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_9",
+      "position_m": [
+        0.005,
+        0,
+        0.0684698
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_10",
+      "position_m": [
+        0.1500317,
+        0,
+        0.0684698
+      ],
+      "hole_diameter_mm": 5.5
+    },
+    {
+      "id": "Bolt_11",
+      "position_m": [
+        -0.1499683,
+        0,
+        0.0684713
+      ],
+      "hole_diameter_mm": 5.5
+    }
+  ],
+  "aux": [
+    {
+      "id": "Aux_1",
+      "position_m": [
+        -0.08725,
+        0.015,
+        -0.0656106
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_2",
+      "position_m": [
+        -0.07725,
+        0.015,
+        -0.0656106
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_3",
+      "position_m": [
+        -0.06725,
+        0.015,
+        -0.0656106
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_4",
+      "position_m": [
+        -0.05425,
+        0.015,
+        -0.0656106
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_5",
+      "position_m": [
+        -0.04425,
+        0.015,
+        -0.0656106
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_6",
+      "position_m": [
+        -0.03425,
+        0.015,
+        -0.0656106
+      ],
+      "hole_diameter_mm": 3.7
+    }
+  ],
+  "pcb_offset_m": [
+    -0.1450123,
+    0.00526,
+    -0.1054604
+  ]
+}

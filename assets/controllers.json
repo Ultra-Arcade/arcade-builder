@@ -35,5 +35,25 @@
       }
     },
     "cropRearArtwork": true
+  },
+  {
+    "id": "flat-wxl",
+    "name": "Hitbox FLAT WXL",
+    "productUrl": "https://shop.ultraarcadebh.com.br/products/hitbox-flat-wxl",
+    "layout": "enclosure_flat_wxl_layout.json",
+    "enclosure": "enclosure_flat_wxl.glb",
+    "pcb": "pcb_flat_wxl.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true,
+    "rgbButtons": false
   }
 ]

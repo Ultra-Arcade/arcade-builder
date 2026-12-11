@@ -307,6 +307,7 @@ function applyStaticI18N() {
   picker.replaceChildren(...catalog.map(entry => new Option(entry.name, entry.id)));
   picker.value = model.id;
   document.getElementById('viewer-model').textContent = model.name;
+  document.getElementById('rgb-option').hidden = model.rgbButtons === false;
   document.getElementById('build-product-link').href = model.productUrl;
   picker.onchange = () => {
     const url = new URL(location.href);
@@ -753,7 +754,7 @@ function updateSelectionRings() {
         new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(btn.position_m[0], 0.0155 + e * 0.072, btn.position_m[2]);
+      ring.position.set(btn.position_m[0], btn.position_m[1] + 0.0035 + e * 0.072, btn.position_m[2]);
       selectionRingGroup.add(ring);
     }
   } else if (state.step === 4 && state.tactCapsEnabled) {
@@ -765,7 +766,7 @@ function updateSelectionRings() {
         new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(aux.position_m[0], 0.0154 + e * 0.072, aux.position_m[2]);
+      ring.position.set(aux.position_m[0], aux.position_m[1] + 0.0004 + e * 0.072, aux.position_m[2]);
       selectionRingGroup.add(ring);
     }
   }
@@ -1007,10 +1008,10 @@ function applyExplodeValue(e) {
   if (artBackPaperMesh) artBackPaperMesh.position.y = e * -0.016;
   if (artFrontMesh) artFrontMesh.position.y = e * 0.046;
   if (artFrontPaperMesh) artFrontPaperMesh.position.y = e * 0.046;
-  for (const sw of switchInstances) sw.position.y = 0.012 + e * 0.038;
-  for (const btn of (layout?.buttons || [])) capSlots[btn.id].group.position.y = 0.012 + e * 0.072;
+  for (const sw of switchInstances) sw.position.y = sw.userData.mountY + e * 0.038;
+  for (const btn of (layout?.buttons || [])) capSlots[btn.id].group.position.y = btn.position_m[1] + e * 0.072;
   for (const aux of (layout?.aux || [])) {
-    if (tactSlots[aux.id]) tactSlots[aux.id].group.position.y = 0.0148 + e * 0.072;
+    if (tactSlots[aux.id]) tactSlots[aux.id].group.position.y = aux.position_m[1] - 0.0002 + e * 0.072;
   }
   for (const b of boltInstances) {
     b.traverse(o => {
@@ -1092,7 +1093,7 @@ function getHardwareChoices() {
   return {
     compatibility: 'PS3 / PS4 / PS5 Legacy / Switch / PC',
     switch: field('switch'),
-    rgb: field('rgb') === '1', ps5: field('ps5') === '1', xbox: field('xbox') === '1',
+    rgb: model.rgbButtons !== false && field('rgb') === '1', ps5: field('ps5') === '1', xbox: field('xbox') === '1',
     notes: field('notes').trim(),
   };
 }
@@ -1106,7 +1107,7 @@ function updateReview() {
     [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
     [t('switchType'), document.getElementById('switch-type').selectedOptions[0].textContent],
     [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
-    [t('rgbButtons'), yesNo(hardware.rgb)],
+    ...(model.rgbButtons === false ? [] : [[t('rgbButtons'), yesNo(hardware.rgb)]]),
     [t('frontArtTitle'), t(artKey[state.frontArtMode])], [t('backArtTitle'), t(artKey[state.backArtMode])],
   ];
   if (hardware.notes) rows.push([t('buttonNotes'), hardware.notes]);
@@ -1134,7 +1135,8 @@ function getBuildSheetData() {
     [t('switchType'), document.getElementById('switch-type').selectedOptions[0].textContent],
     [t('nativeCompatibility'), ''],
     [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
-    [t('rgbButtons'), yesNo(hardware.rgb)], [t('boltsTitle'), loc(BOLT_PRESETS[state.boltFinish])],
+    ...(model.rgbButtons === false ? [] : [[t('rgbButtons'), yesNo(hardware.rgb)]]),
+    [t('boltsTitle'), loc(BOLT_PRESETS[state.boltFinish])],
     [t('sheetChicago'), t('boltSilver')],
   ];
   if (hardware.notes) detail.push([t('buttonNotes'), hardware.notes]);
@@ -1874,6 +1876,7 @@ async function init() {
   for (const btn of layout.buttons) {
     const [x, y, z] = btn.position_m;
     const sw = switchProto.clone(true); sw.position.set(x, y, z);
+    sw.userData.mountY = y;
     rootGroup.add(sw); switchInstances.push(sw);
     const capGrp = new THREE.Group(); capGrp.position.set(x, y, z);
     rootGroup.add(capGrp);
@@ -1887,8 +1890,8 @@ async function init() {
   }
 
   for (const aux of (layout.aux || [])) {
-    const [x, , z] = aux.position_m;
-    const grp = new THREE.Group(); grp.position.set(x, 0.0148, z);
+    const [x, y, z] = aux.position_m;
+    const grp = new THREE.Group(); grp.position.set(x, y - 0.0002, z);
     const tc = tactCapProto.clone(true);
     tc.traverse(o => {
       if (o.isMesh) {
