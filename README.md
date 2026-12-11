@@ -1,50 +1,30 @@
-# Arcade Builder (HTML5)
+﻿# Ultra Arcade Builder
 
-[ExampleUsage.webm](https://user-images.githubusercontent.com/11778557/180760613-1b731b34-b6ba-47a1-9874-4af2d98b4cfe.webm)
+Configure a Hitbox FLAT or FLAT XL in 3D. Change the materials, buttons, artwork, and hardware, then download a PNG build sheet from **Revisão → Baixar ficha (PNG)**. The sheet includes front and rear views and the order selections. Customers still need the original files for custom artwork.
 
+The interface defaults to Brazilian Portuguese. Add `?lang=en` for English.
 
-## Overview
+## Run locally
 
-This tool was made with the purpose of previewing creations from [Open Ultra Arcade CNC](https://github.com/Ultra-Arcade/open-ua-cnc/). 
+From the repository root, start a static server:
 
-Import your own image, pick your colors and share it with the world!
+```sh
+python -m http.server 8000
+```
 
-## Features
+Open [the local configurator](http://127.0.0.1:8000). The app uses WebGL and has no build step. Its runtime assets and Three.js dependencies are included in the repository. Artwork stays in the browser.
 
-- Arcade / Hitbox / Mixbox / CrossUp / Smashbox support
-- Add / Remove common buttons from the layout
-- Add / Remove button legend (Playstation or Xbox)
-- Layout and Image mirroring
-- Color every button with available primary Sanwa colors
-- Button outline coloring
-- Real dimensions on every case category
-- Minimum resolution for image to fit on every case category
+## Add a model
 
-## Planned Features
+1. Add the enclosure GLB and layout JSON under `assets/`. Add the populated PCB GLB there, or reference a shared board if the model uses one.
+2. Use the existing [FLAT XL layout](assets/enclosure_flat_xl_layout.json) as a reference. Dimensions and hole diameters are in millimeters, while part positions and the optional `pcb_offset_m` are in meters. The scene uses Y up, with negative Z toward the rear.
+3. Add a unique model ID, display name, product URL, and asset paths to [the model catalog](assets/controllers.json). Built-in artwork is optional and its paths are relative to `assets/artworks/`.
+4. Check the physical fit in top, underside, and exploded views. Verify all button positions and crop guides, then export a build sheet. A different layer stack, button type, or hardware arrangement may need renderer changes before it can be listed.
 
-- Color wheel for better customization
-- Adding buttons manually
-- Dragging and dropping buttons on layout
-- Export Corel-ready outline file
-- "Share to" button
-- Improve UI for Mobile users
-- English/Spanish/Japanese translation
+The active renderer supports the current five-layer FLAT family. The FLAT and FLAT XL have separate enclosures and layouts and share the same PCB asset.
 
-## Usage
+## Legacy
 
-This tool is hosted on Ultra Arcade's domain. To access the latest revision on its server, use the link below.
+The previous Construct 2 project and its original instructions are under [legacy/](legacy/README.md).
 
-[Click here to load the latest version on your browser.](https://ultraarcadebh.com.br/arcade-builder/)
-
-## Examples
-
-These examples were made by real clients and the cases were built by me.
-
-## Arcade Stick
-![image](https://i.imgur.com/IWcWYyW.png)
-
-## Hitbox Controller
-![image](https://i.imgur.com/B2QmMAC.png)
-
-## Mixbox Controller
-![image](https://i.imgur.com/dbvbE9N.png)
+The repository retains its GPL-3.0 [license](LICENSE). The vendored Three.js code has its own [MIT license](vendor/three/LICENSE).
