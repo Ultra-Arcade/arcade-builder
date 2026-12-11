@@ -1,0 +1,39 @@
+[
+  {
+    "id": "flat",
+    "name": "Hitbox FLAT",
+    "productUrl": "https://shop.ultraarcadebh.com.br/products/controle-hitbox-flat",
+    "layout": "enclosure_flat_layout.json",
+    "enclosure": "enclosure_flat.glb",
+    "pcb": "pcb_passthrough.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    }
+  },
+  {
+    "id": "flat-xl",
+    "name": "Hitbox FLAT XL",
+    "productUrl": "https://shop.ultraarcadebh.com.br/products/hitbox-flat-xl",
+    "layout": "enclosure_flat_xl_layout.json",
+    "enclosure": "enclosure_flat_xl.glb",
+    "pcb": "pcb_passthrough.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true
+  }
+]
