@@ -71,50 +71,55 @@
         <div class="template-grid" id="template-row"></div>
       </div>
 
-      <!-- 2. ADD (CATEGORIZED: BUTTONS vs MODULES) -->
-      <div class="card">
-        <div class="card-head">
-          <span data-i18n="addTitle">Adicionar</span>
-          <span class="tag" id="add-count-tag">0 / 38</span>
-        </div>
+      <!-- 2. ADD (COLLAPSIBLE, CATEGORIZED: BUTTONS vs MODULES) -->
+      <div class="card add-card" id="add-card">
+        <button class="card-toggle" id="btn-toggle-add" aria-expanded="false" aria-controls="add-body">
+          <span class="card-toggle-title" data-i18n="addTitle">+ Adicionar</span>
+          <span class="card-toggle-right">
+            <span class="tag" id="add-count-tag">0 / 38</span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </span>
+        </button>
 
-        <div class="seg-tabs" role="tablist">
-          <button class="seg-tab active" data-add-tab="buttons" role="tab" aria-selected="true" data-i18n="tabButtons">Botões</button>
-          <button class="seg-tab" data-add-tab="modules" role="tab" aria-selected="false" data-i18n="tabModules">Módulos</button>
-        </div>
+        <div class="add-body" id="add-body" hidden>
+          <div class="seg-tabs" role="tablist">
+            <button class="seg-tab active" data-add-tab="buttons" role="tab" aria-selected="true" data-i18n="tabButtons">Botões</button>
+            <button class="seg-tab" data-add-tab="modules" role="tab" aria-selected="false" data-i18n="tabModules">Módulos</button>
+          </div>
 
-        <!-- TAB: BUTTONS -->
-        <div class="tab-pane" id="add-pane-buttons">
-          <div class="field-group">
-            <span class="field-label" data-i18n="switchLabel">Switch</span>
-            <div class="btn-grid-3" id="add-switch-row"></div>
+          <!-- TAB: BUTTONS -->
+          <div class="tab-pane" id="add-pane-buttons">
+            <div class="field-group">
+              <span class="field-label" data-i18n="switchLabel">Switch</span>
+              <div class="btn-grid-3" id="add-switch-row"></div>
+            </div>
+            <div class="field-group" id="add-cap-style-group">
+              <span class="field-label" data-i18n="capStyleLabel">Capa</span>
+              <div class="btn-grid-3" id="add-cap-style-row"></div>
+              <p class="field-note" id="add-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com Cherry MX.</p>
+            </div>
+            <div class="field-group" id="add-cap-size-group">
+              <span class="field-label" data-i18n="capSizeLabel">Tamanho</span>
+              <div class="btn-grid-auto" id="add-cap-size-row"></div>
+            </div>
+            <button class="cta-btn" id="btn-add-button" data-i18n="addButton">+ Adicionar botão</button>
           </div>
-          <div class="field-group" id="add-cap-style-group">
-            <span class="field-label" data-i18n="capStyleLabel">Capa</span>
-            <div class="btn-grid-3" id="add-cap-style-row"></div>
-            <p class="field-note" id="add-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com Cherry MX.</p>
-          </div>
-          <div class="field-group" id="add-cap-size-group">
-            <span class="field-label" data-i18n="capSizeLabel">Tamanho</span>
-            <div class="btn-grid-auto" id="add-cap-size-row"></div>
-          </div>
-          <button class="cta-btn" id="btn-add-button" data-i18n="addButton">+ Adicionar botão</button>
-        </div>
 
-        <!-- TAB: MODULES -->
-        <div class="tab-pane" id="add-pane-modules" hidden>
-          <p class="field-desc" data-i18n="modulesDesc">Não contam no limite de 38 botões.</p>
-          <div class="module-grid">
-            <button class="module-btn" id="btn-add-oled">
-              <span class="mod-dot dot-oled"></span>
-              <strong>0.96" OLED</strong>
-              <span>25 × 15 mm</span>
-            </button>
-            <button class="module-btn" id="btn-add-analog">
-              <span class="mod-dot dot-analog"></span>
-              <strong data-i18n="modAnalogName">Analógico</strong>
-              <span>Ø 24 mm</span>
-            </button>
+          <!-- TAB: MODULES -->
+          <div class="tab-pane" id="add-pane-modules" hidden>
+            <p class="field-desc" data-i18n="modulesDesc">Não contam no limite de 38 botões.</p>
+            <div class="module-grid">
+              <button class="module-btn" id="btn-add-oled">
+                <span class="mod-dot dot-oled"></span>
+                <strong>0.96" OLED</strong>
+                <span>25 × 15 mm</span>
+              </button>
+              <button class="module-btn" id="btn-add-analog">
+                <span class="mod-dot dot-analog"></span>
+                <strong data-i18n="modAnalogName">Analógico</strong>
+                <span>Ø 24 mm</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

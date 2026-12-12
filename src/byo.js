@@ -55,7 +55,7 @@ const I18N = {
     legendRules: 'Margem 5 mm · Ponte mín. 3 mm',
     enclosureTitle: 'Caixa e Modelo',
     templatesTitle: 'Modelos iniciais',
-    addTitle: 'Adicionar',
+    addTitle: '+ Adicionar',
     tabButtons: 'Botões',
     tabModules: 'Módulos',
     modulesDesc: 'Não contam no limite de 38 botões.',
@@ -111,7 +111,7 @@ const I18N = {
     legendRules: '5 mm margin · 3 mm min bridge',
     enclosureTitle: 'Case & Template',
     templatesTitle: 'Starter templates',
-    addTitle: 'Add',
+    addTitle: '+ Add',
     tabButtons: 'Buttons',
     tabModules: 'Modules',
     modulesDesc: 'Modules do not count toward the 38-button limit.',
@@ -826,6 +826,8 @@ function renderInspector() {
   document.getElementById('insp-heading').textContent = isMod
     ? (btn.switchType === 'oled' ? '0.96" OLED' : t('modAnalogName'))
     : t('inspectorTitle');
+  presetSel.hidden = isMod;
+  presetSel.parentElement.classList.toggle('single', isMod);
   document.getElementById('insp-switch-group').hidden = isMod;
   document.getElementById('insp-cap-style-group').hidden = isMod || btn.switchType === 'tact';
   document.getElementById('insp-cap-size-group').hidden = isMod || btn.switchType === 'tact';
@@ -1180,6 +1182,15 @@ function openIn3d() {
   saveByoConfig(config);
   location.href = build3dUrl();
 }
+
+// Collapsible Add card
+const toggleAddBtn = document.getElementById('btn-toggle-add');
+const addBody = document.getElementById('add-body');
+toggleAddBtn.onclick = () => {
+  const open = addBody.hidden;
+  addBody.hidden = !open;
+  toggleAddBtn.setAttribute('aria-expanded', String(open));
+};
 
 // Segmented Add Tabs (Buttons vs Modules)
 document.querySelectorAll('[data-add-tab]').forEach(tab => {
