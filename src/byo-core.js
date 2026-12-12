@@ -19,7 +19,7 @@ export const ENCLOSURE_SIZES = [
 export const SWITCH_TYPES = [
   { id: 'choc',   label: { pt: 'Choc V2', en: 'Choc V2' } },
   { id: 'cherry', label: { pt: 'Cherry MX', en: 'Cherry MX' } },
-  { id: 'tact',   label: { pt: 'Auxiliar (Tact)', en: 'Aux (Tact)' } },
+  { id: 'tact',   label: { pt: 'Aux (Tact)', en: 'Aux (Tact)' } },
   { id: 'oled',   label: { pt: 'OLED 0.96"', en: '0.96" OLED' } },
   { id: 'analog', label: { pt: 'Analógico', en: 'Analog Stick' } },
 ];
@@ -398,7 +398,7 @@ export const BYO_TEMPLATES = {
   },
   hitbox: {
     id: 'hitbox',
-    name: { pt: 'Hitbox 12 + 6 Aux', en: 'Hitbox 12 + 6 Aux' },
+    name: { pt: 'Hitbox', en: 'Hitbox' },
     build(enclosureId) {
       // Authentic Ultra Arcade Hitbox FLAT / FLAT XL ergonomics (from enclosure_flat_layout.json & enclosure_flat_xl_layout.json)
       const yShift = enclosureId === 'regular' ? 0 : -15;
@@ -429,7 +429,7 @@ export const BYO_TEMPLATES = {
   },
   wasd: {
     id: 'wasd',
-    name: { pt: 'WASD + 8 Ação', en: 'WASD + 8 Action' },
+    name: { pt: 'WASD', en: 'WASD' },
     build(enclosureId) {
       const list = [
         { label: 'W',  switchType: 'cherry', capStyle: 'xda',    capSize: '1u', x: -61, y: -26 },
@@ -457,7 +457,7 @@ export const BYO_TEMPLATES = {
   },
   xl14: {
     id: 'xl14',
-    name: { pt: '14 Botões (XL)', en: '14-Button (XL)' },
+    name: { pt: '14 Botões', en: '14-Button' },
     build(enclosureId) {
       const targetEnc = enclosureId === 'regular' ? 'xl' : enclosureId;
       const list = [

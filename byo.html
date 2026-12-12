@@ -13,18 +13,28 @@
         <span aria-hidden="true">←</span>
         <strong data-i18n="brandTitle">Monte o Seu</strong>
       </a>
+
+      <div class="hud-group" role="toolbar" aria-label="Editor">
+        <button class="hud-btn icon-btn" id="btn-undo" title="Ctrl+Z" aria-label="Desfazer">↶</button>
+        <button class="hud-btn icon-btn" id="btn-redo" title="Ctrl+Y" aria-label="Refazer">↷</button>
+        <span class="hud-divider" aria-hidden="true"></span>
+        <button class="hud-btn active" id="btn-snap" aria-pressed="true" data-i18n="snapOn">Grade 1 mm</button>
+      </div>
+
       <div class="hud-actions">
-        <button class="hud-btn" id="btn-undo" title="Ctrl+Z" data-i18n="undo">Desfazer</button>
-        <button class="hud-btn" id="btn-redo" title="Ctrl+Y" data-i18n="redo">Refazer</button>
-        <button class="hud-btn active" id="btn-snap" aria-pressed="true" data-i18n="snapOn">Grade 1 mm: ON</button>
-        <button class="hud-btn" id="btn-save-json" data-i18n="saveLayout">Salvar</button>
-        <label class="hud-btn file-hud-btn">
-          <span data-i18n="loadLayout">Abrir</span>
-          <input type="file" id="input-load-json" accept="application/json,.json" hidden />
-        </label>
+        <div class="menu-wrap">
+          <button class="hud-btn" id="btn-file-menu" aria-expanded="false" aria-haspopup="menu" data-i18n="fileMenu">Arquivo ▾</button>
+          <div class="menu-pop" id="file-menu-pop" role="menu" hidden>
+            <button class="menu-item" id="btn-save-json" role="menuitem" data-i18n="saveLayout">Salvar (.json)</button>
+            <label class="menu-item" role="menuitem">
+              <span data-i18n="loadLayout">Abrir (.json)</span>
+              <input type="file" id="input-load-json" accept="application/json,.json" hidden />
+            </label>
+            <hr class="menu-sep" />
+            <button class="menu-item" id="btn-export-svg" role="menuitem" data-i18n="exportSvg">Baixar SVG (1:1 mm)</button>
+          </div>
+        </div>
         <button class="hud-btn" id="btn-share-byo" data-i18n="shareLayout">Compartilhar</button>
-        <button class="hud-btn" id="btn-export-svg" data-i18n="exportSvg">SVG</button>
-        <button class="hud-btn primary" id="hud-open-3d" data-i18n="open3dShort">Finalizar em 3D →</button>
         <a class="hud-btn" id="byo-lang" href="?lang=en" lang="en">EN</a>
       </div>
     </div>
@@ -53,40 +63,66 @@
       <!-- 1. ENCLOSURE & TEMPLATES -->
       <div class="card">
         <div class="card-head">
-          <span data-i18n="enclosureTitle">Tamanho da Caixa</span>
+          <span data-i18n="enclosureTitle">Caixa e Modelo</span>
           <span class="tag" id="enclosure-tag">XL</span>
         </div>
         <div class="size-grid" id="enclosure-grid"></div>
-        <div class="sub-head" data-i18n="templatesTitle">Começar de um modelo</div>
-        <div class="row wrap" id="template-row"></div>
+        <div class="sub-head" data-i18n="templatesTitle">Modelos iniciais</div>
+        <div class="template-grid" id="template-row"></div>
       </div>
 
-      <!-- 2. ADD BUTTON -->
+      <!-- 2. ADD (CATEGORIZED: BUTTONS vs MODULES) -->
       <div class="card">
         <div class="card-head">
-          <span data-i18n="addTitle">Adicionar Botão</span>
+          <span data-i18n="addTitle">Adicionar</span>
           <span class="tag" id="add-count-tag">0 / 38</span>
         </div>
-        <div class="field-group">
-          <span class="field-label" data-i18n="switchLabel">Switch / Módulo</span>
-          <div class="row wrap" id="add-switch-row"></div>
+
+        <div class="seg-tabs" role="tablist">
+          <button class="seg-tab active" data-add-tab="buttons" role="tab" aria-selected="true" data-i18n="tabButtons">Botões</button>
+          <button class="seg-tab" data-add-tab="modules" role="tab" aria-selected="false" data-i18n="tabModules">Módulos</button>
         </div>
-        <div class="field-group" id="add-cap-style-group">
-          <span class="field-label" data-i18n="capStyleLabel">Tipo de Capa</span>
-          <div class="row" id="add-cap-style-row"></div>
-          <p class="field-note" id="add-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com switch Cherry MX.</p>
+
+        <!-- TAB: BUTTONS -->
+        <div class="tab-pane" id="add-pane-buttons">
+          <div class="field-group">
+            <span class="field-label" data-i18n="switchLabel">Switch</span>
+            <div class="btn-grid-3" id="add-switch-row"></div>
+          </div>
+          <div class="field-group" id="add-cap-style-group">
+            <span class="field-label" data-i18n="capStyleLabel">Capa</span>
+            <div class="btn-grid-3" id="add-cap-style-row"></div>
+            <p class="field-note" id="add-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com Cherry MX.</p>
+          </div>
+          <div class="field-group" id="add-cap-size-group">
+            <span class="field-label" data-i18n="capSizeLabel">Tamanho</span>
+            <div class="btn-grid-auto" id="add-cap-size-row"></div>
+          </div>
+          <button class="cta-btn" id="btn-add-button" data-i18n="addButton">+ Adicionar botão</button>
         </div>
-        <div class="field-group" id="add-cap-size-group">
-          <span class="field-label" data-i18n="capSizeLabel">Tamanho</span>
-          <div class="row wrap" id="add-cap-size-row"></div>
+
+        <!-- TAB: MODULES -->
+        <div class="tab-pane" id="add-pane-modules" hidden>
+          <p class="field-desc" data-i18n="modulesDesc">Não contam no limite de 38 botões.</p>
+          <div class="module-grid">
+            <button class="module-btn" id="btn-add-oled">
+              <span class="mod-dot dot-oled"></span>
+              <strong>0.96" OLED</strong>
+              <span>25 × 15 mm</span>
+            </button>
+            <button class="module-btn" id="btn-add-analog">
+              <span class="mod-dot dot-analog"></span>
+              <strong data-i18n="modAnalogName">Analógico</strong>
+              <span>Ø 24 mm</span>
+            </button>
+          </div>
         </div>
-        <button class="cta-btn" id="btn-add-button" data-i18n="addButton">+ Adicionar botão</button>
       </div>
 
-      <!-- 3. SELECTED BUTTON INSPECTOR -->
+      <!-- 3. SELECTED ITEM INSPECTOR -->
       <div class="card" id="inspector-card" hidden>
         <div class="card-head">
-          <span data-i18n="inspectorTitle">Botão Selecionado</span>
+          <span id="insp-heading" data-i18n="inspectorTitle">Selecionado</span>
           <span class="tag" id="insp-id-tag">B1</span>
         </div>
 
@@ -100,20 +136,20 @@
           </label>
         </div>
 
-        <div class="field-group">
-          <span class="field-label" data-i18n="switchLabel">Switch / Módulo</span>
-          <div class="row wrap" id="insp-switch-row"></div>
+        <div class="field-group" id="insp-switch-group">
+          <span class="field-label" data-i18n="switchLabel">Switch</span>
+          <div class="btn-grid-3" id="insp-switch-row"></div>
         </div>
 
         <div class="field-group" id="insp-cap-style-group">
-          <span class="field-label" data-i18n="capStyleLabel">Tipo de Capa</span>
-          <div class="row" id="insp-cap-style-row"></div>
-          <p class="field-note" id="insp-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com switch Cherry MX.</p>
+          <span class="field-label" data-i18n="capStyleLabel">Capa</span>
+          <div class="btn-grid-3" id="insp-cap-style-row"></div>
+          <p class="field-note" id="insp-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com Cherry MX.</p>
         </div>
 
         <div class="field-group" id="insp-cap-size-group">
           <span class="field-label" data-i18n="capSizeLabel">Tamanho</span>
-          <div class="row wrap" id="insp-cap-size-row"></div>
+          <div class="btn-grid-auto" id="insp-cap-size-row"></div>
         </div>
 
         <div class="coords-grid">
@@ -133,7 +169,7 @@
             <input type="number" id="insp-rot-num" min="0" max="359" step="1" class="rot-num" />
           </div>
           <input type="range" id="insp-rot" min="0" max="359" step="1" value="0" />
-          <div class="row wrap" id="insp-rot-presets">
+          <div class="btn-grid-4" id="insp-rot-presets">
             <button class="pill-btn sm" data-rot-delta="-15">-15°</button>
             <button class="pill-btn sm" data-rot="0">0°</button>
             <button class="pill-btn sm" data-rot-delta="15">+15°</button>
@@ -141,7 +177,7 @@
           </div>
         </div>
 
-        <div class="row">
+        <div class="btn-grid-3">
           <button class="pill-btn" id="btn-dup" data-i18n="duplicate">Duplicar</button>
           <button class="pill-btn" id="btn-mirror" data-i18n="mirrorX">Espelhar X</button>
           <button class="pill-btn danger" id="btn-del" data-i18n="deleteBtn">Remover</button>
@@ -150,7 +186,7 @@
 
       <!-- EMPTY SELECTION HINT -->
       <div class="card hint-card" id="no-selection-card">
-        <p data-i18n="canvasTip">Clique em um botão para editar, arraste para mover, ou use as setas do teclado (Shift = 5 mm).</p>
+        <p data-i18n="canvasTip">Clique em um item para editar, arraste para mover ou use as setas (Shift = 5 mm).</p>
       </div>
 
       <!-- ISSUES LIST -->
@@ -164,8 +200,8 @@
     </div>
 
     <div class="panel-footer">
-      <button class="pill-btn" id="footer-svg" data-i18n="exportSvg">Baixar SVG</button>
-      <button class="cta-btn" id="btn-open-3d" data-i18n="open3d">Personalizar em 3D →</button>
+      <button class="pill-btn" id="footer-svg" data-i18n="exportSvgShort">SVG</button>
+      <button class="cta-btn" id="btn-open-3d" data-i18n="open3d">Finalizar em 3D →</button>
     </div>
   </aside>
 

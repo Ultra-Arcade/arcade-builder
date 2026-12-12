@@ -39,37 +39,42 @@ const I18N = {
     brandTitle: 'Monte o Seu',
     undo: 'Desfazer',
     redo: 'Refazer',
-    snapOn: 'Grade 1 mm: ON',
-    snapOff: 'Grade 1 mm: OFF',
+    snapOn: 'Grade 1 mm',
+    snapOff: 'Grade: OFF',
+    fileMenu: 'Arquivo ▾',
     saveLayout: 'Salvar (.json)',
     loadLayout: 'Abrir (.json)',
     shareLayout: 'Compartilhar',
-    exportSvg: 'Baixar SVG',
-    open3dShort: 'Finalizar em 3D →',
+    exportSvg: 'Baixar SVG (1:1 mm)',
+    exportSvgShort: 'SVG',
     toastSavedJson: 'Layout salvo em arquivo (.json)!',
     toastLoadedJson: 'Layout carregado!',
     toastInvalidJson: 'Arquivo de layout inválido.',
     toastShareCopied: 'Link da prévia 3D copiado!',
     toastShareUrl: 'Link atualizado na URL!',
     legendRules: 'Margem 5 mm · Ponte mín. 3 mm',
-    enclosureTitle: 'Tamanho da Caixa',
-    templatesTitle: 'Começar de um modelo',
-    addTitle: 'Adicionar Botão / Módulo',
-    switchLabel: 'Switch / Módulo',
-    capStyleLabel: 'Tipo de Capa',
+    enclosureTitle: 'Caixa e Modelo',
+    templatesTitle: 'Modelos iniciais',
+    addTitle: 'Adicionar',
+    tabButtons: 'Botões',
+    tabModules: 'Módulos',
+    modulesDesc: 'Não contam no limite de 38 botões.',
+    modAnalogName: 'Analógico',
+    switchLabel: 'Switch',
+    capStyleLabel: 'Capa',
     capSizeLabel: 'Tamanho',
-    xdaBlocked: 'XDA não pode ser usado com switch Choc V2.',
-    addButton: '+ Adicionar',
-    inspectorTitle: 'Botão Selecionado',
+    xdaBlocked: 'XDA só pode ser usado com Cherry MX.',
+    addButton: '+ Adicionar botão',
+    inspectorTitle: 'Selecionado',
     funcLabel: 'Função / Rótulo',
     presetPlaceholder: 'Sugestões...',
     rotationLabel: 'Rotação (°)',
     duplicate: 'Duplicar',
     mirrorX: 'Espelhar X',
     deleteBtn: 'Remover',
-    canvasTip: 'Clique em um botão para editar, arraste para mover ou use as setas do teclado (Shift = 5 mm).',
+    canvasTip: 'Clique em um item para editar, arraste para mover ou use as setas (Shift = 5 mm).',
     issuesTitle: 'Ajustes necessários',
-    open3d: 'Personalizar em 3D →',
+    open3d: 'Finalizar em 3D →',
     statusOk: 'Pronto para 3D e SVG',
     statusEmpty: 'Adicione ao menos 1 botão',
     statusIssues: '{n} ajuste(s)',
@@ -90,37 +95,42 @@ const I18N = {
     brandTitle: 'Build Your Own',
     undo: 'Undo',
     redo: 'Redo',
-    snapOn: '1 mm Grid: ON',
-    snapOff: '1 mm Grid: OFF',
+    snapOn: '1 mm Grid',
+    snapOff: 'Grid: OFF',
+    fileMenu: 'File ▾',
     saveLayout: 'Save (.json)',
     loadLayout: 'Load (.json)',
     shareLayout: 'Share',
-    exportSvg: 'Download SVG',
-    open3dShort: 'Finalize in 3D →',
+    exportSvg: 'Download SVG (1:1 mm)',
+    exportSvgShort: 'SVG',
     toastSavedJson: 'Layout saved to file (.json)!',
     toastLoadedJson: 'Layout loaded!',
     toastInvalidJson: 'Invalid layout file.',
     toastShareCopied: '3D build link copied!',
     toastShareUrl: 'Link saved to URL!',
     legendRules: '5 mm margin · 3 mm min bridge',
-    enclosureTitle: 'Enclosure Size',
-    templatesTitle: 'Start from a template',
-    addTitle: 'Add Button / Module',
-    switchLabel: 'Switch / Module',
-    capStyleLabel: 'Cap Style',
+    enclosureTitle: 'Case & Template',
+    templatesTitle: 'Starter templates',
+    addTitle: 'Add',
+    tabButtons: 'Buttons',
+    tabModules: 'Modules',
+    modulesDesc: 'Modules do not count toward the 38-button limit.',
+    modAnalogName: 'Analog Stick',
+    switchLabel: 'Switch',
+    capStyleLabel: 'Cap',
     capSizeLabel: 'Size',
-    xdaBlocked: 'XDA cannot be used on Choc V2 switches.',
-    addButton: '+ Add',
-    inspectorTitle: 'Selected Button',
+    xdaBlocked: 'XDA requires Cherry MX switches.',
+    addButton: '+ Add Button',
+    inspectorTitle: 'Selected',
     funcLabel: 'Function / Label',
     presetPlaceholder: 'Presets...',
     rotationLabel: 'Rotation (°)',
     duplicate: 'Duplicate',
     mirrorX: 'Mirror X',
     deleteBtn: 'Delete',
-    canvasTip: 'Click a button to edit, drag to move, or use arrow keys to nudge (Shift = 5 mm).',
+    canvasTip: 'Click an item to edit, drag to move, or use arrow keys (Shift = 5 mm).',
     issuesTitle: 'Needs adjustment',
-    open3d: 'Customize in 3D →',
+    open3d: 'Finalize in 3D →',
     statusOk: 'Ready for 3D & SVG',
     statusEmpty: 'Add at least 1 button',
     statusIssues: '{n} issue(s)',
@@ -716,19 +726,20 @@ function renderSwitchCapControls(prefix, target, onChange) {
   const sizeRow = document.getElementById(`${prefix}-cap-size-row`);
   const xdaNote = document.getElementById(`${prefix}-xda-note`);
 
+  const buttonSwitches = SWITCH_TYPES.filter(sw => !['oled', 'analog'].includes(sw.id));
   swRow.innerHTML = '';
-  for (const sw of SWITCH_TYPES) {
+  for (const sw of buttonSwitches) {
     const btn = document.createElement('button');
     btn.className = 'pill-btn sm' + (target.switchType === sw.id ? ' active' : '');
     btn.textContent = loc(sw.label);
     btn.onclick = () => {
       let converted = false;
       const next = { ...target, switchType: sw.id };
-      if (sw.id === 'tact' || sw.id === 'oled' || sw.id === 'analog') {
-        next.capStyle = sw.id;
-        next.capSize = sw.id === 'oled' ? '0.96' : sw.id === 'analog' ? 'box' : 'tact';
+      if (sw.id === 'tact') {
+        next.capStyle = 'tact';
+        next.capSize = 'tact';
       } else {
-        if (['tact', 'oled', 'analog'].includes(next.capStyle)) {
+        if (next.capStyle === 'tact') {
           next.capStyle = 'circle';
           next.capSize = '24';
         }
@@ -811,12 +822,21 @@ function renderInspector() {
   }
   presetSel.value = FUNCTION_PRESETS.includes(btn.label) ? btn.label : '';
 
-  renderSwitchCapControls('insp', btn, (next, converted) => {
-    pushHistory();
-    Object.assign(btn, normalizeButton({ ...btn, ...next }));
-    if (converted) showToast(t('toastXdaConverted'));
-    persistAndRefresh();
-  });
+  const isMod = isHardwareModule(btn);
+  document.getElementById('insp-heading').textContent = isMod
+    ? (btn.switchType === 'oled' ? '0.96" OLED' : t('modAnalogName'))
+    : t('inspectorTitle');
+  document.getElementById('insp-switch-group').hidden = isMod;
+  document.getElementById('insp-cap-style-group').hidden = isMod || btn.switchType === 'tact';
+  document.getElementById('insp-cap-size-group').hidden = isMod || btn.switchType === 'tact';
+  if (!isMod) {
+    renderSwitchCapControls('insp', btn, (next, converted) => {
+      pushHistory();
+      Object.assign(btn, normalizeButton({ ...btn, ...next }));
+      if (converted) showToast(t('toastXdaConverted'));
+      persistAndRefresh();
+    });
+  }
 
   const xInput = document.getElementById('insp-x');
   const yInput = document.getElementById('insp-y');
@@ -1161,12 +1181,67 @@ function openIn3d() {
   location.href = build3dUrl();
 }
 
-document.getElementById('btn-export-svg').onclick = downloadSVG;
+// Segmented Add Tabs (Buttons vs Modules)
+document.querySelectorAll('[data-add-tab]').forEach(tab => {
+  tab.onclick = () => {
+    const mode = tab.dataset.addTab;
+    document.querySelectorAll('[data-add-tab]').forEach(el => {
+      const active = el.dataset.addTab === mode;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-selected', String(active));
+    });
+    document.getElementById('add-pane-buttons').hidden = mode !== 'buttons';
+    document.getElementById('add-pane-modules').hidden = mode !== 'modules';
+  };
+});
+
+function addModuleItem(type) {
+  pushHistory();
+  const draft = normalizeButton({
+    id: nextButtonId(),
+    label: nextButtonLabel(type),
+    switchType: type,
+    capStyle: type,
+    capSize: type === 'oled' ? '0.96' : 'box',
+    x: 0,
+    y: 0,
+    rot: 0,
+  });
+  const spot = findFreePosition(draft);
+  draft.x = spot.x;
+  draft.y = spot.y;
+  config.buttons.push(draft);
+  selectedId = draft.id;
+  if (!spot.found) showToast(t('toastNoSpace'));
+  persistAndRefresh();
+}
+document.getElementById('btn-add-oled').onclick = () => addModuleItem('oled');
+document.getElementById('btn-add-analog').onclick = () => addModuleItem('analog');
+
+// File dropdown menu
+const fileMenuBtn = document.getElementById('btn-file-menu');
+const fileMenuPop = document.getElementById('file-menu-pop');
+const closeFileMenu = () => {
+  fileMenuPop.hidden = true;
+  fileMenuBtn.setAttribute('aria-expanded', 'false');
+};
+fileMenuBtn.onclick = e => {
+  e.stopPropagation();
+  const open = fileMenuPop.hidden;
+  fileMenuPop.hidden = !open;
+  fileMenuBtn.setAttribute('aria-expanded', String(open));
+};
+document.addEventListener('click', e => {
+  if (!fileMenuPop.hidden && !fileMenuPop.contains(e.target) && e.target !== fileMenuBtn) closeFileMenu();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFileMenu(); });
+
+document.getElementById('btn-export-svg').onclick = () => { closeFileMenu(); downloadSVG(); };
 document.getElementById('footer-svg').onclick = downloadSVG;
 document.getElementById('btn-open-3d').onclick = openIn3d;
-document.getElementById('hud-open-3d').onclick = openIn3d;
 
 document.getElementById('btn-save-json').onclick = () => {
+  closeFileMenu();
   const clean = saveByoConfig(config);
   const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -1179,6 +1254,7 @@ document.getElementById('btn-save-json').onclick = () => {
 };
 
 document.getElementById('input-load-json').onchange = async e => {
+  closeFileMenu();
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;

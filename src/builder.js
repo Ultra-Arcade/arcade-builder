@@ -1046,47 +1046,6 @@ function createEditor(part, index, panel, cropModal, label) {
     return group;
   }
 
-  function createOledScreenTexture() {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 128;
-    const g = c.getContext('2d');
-    g.fillStyle = '#040a12';
-    g.fillRect(0, 0, 256, 128);
-    // Top yellow-tinted zone (classic dual-color 0.96" SSD1306 OLED)
-    g.fillStyle = '#f5d442';
-    g.font = 'bold 20px monospace';
-    g.fillText('GP2040-CE', 12, 24);
-    g.font = 'bold 16px monospace';
-    g.textAlign = 'right';
-    g.fillText('XINPUT', 244, 24);
-    g.fillStyle = '#1b3a4b';
-    g.fillRect(8, 32, 240, 2);
-    // Main cyan-blue zone: mini controller graphic
-    g.strokeStyle = '#38e8ff';
-    g.fillStyle = '#38e8ff';
-    g.lineWidth = 2.5;
-    // Left directional dots
-    for (const [cx, cy, filled] of [[42, 68, false], [66, 68, false], [90, 78, true], [108, 104, false]]) {
-      g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2);
-      if (filled) g.fill(); else g.stroke();
-    }
-    // Right action dots
-    for (let r = 0; r < 2; r++) {
-      for (let col = 0; col < 4; col++) {
-        g.beginPath(); g.arc(146 + col * 26, 62 + r * 26, 8, 0, Math.PI * 2);
-        if (r === 0 && col === 0) g.fill(); else g.stroke();
-      }
-    }
-    g.textAlign = 'left';
-    g.font = '13px monospace';
-    g.fillText('1000Hz · SOCD:N', 12, 118);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-
-  let oledScreenTex = null;
-
   function buildOledModule3D(mod, topY) {
     const grp = new THREE.Group();
     const mountY = topY - 0.0046;
@@ -1121,22 +1080,21 @@ function createEditor(part, index, panel, cropModal, label) {
       grp.add(pin);
     }
 
-    // Glossy glass bezel + glowing active display
+    // Glossy glass bezel + turned-off dark OLED panel (no text)
     const glass = new THREE.Mesh(
       new THREE.BoxGeometry(0.0262, 0.0016, 0.0176),
-      new THREE.MeshPhysicalMaterial({ color: 0x070a10, roughness: 0.12, metalness: 0.05, clearcoat: 1.0 })
+      new THREE.MeshPhysicalMaterial({ color: 0x0b0e14, roughness: 0.14, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.06 })
     );
     glass.position.set(0, 0.0016, 0.0012);
     grp.add(glass);
 
-    if (!oledScreenTex) oledScreenTex = createOledScreenTexture();
-    const screen = new THREE.Mesh(
+    const screenOff = new THREE.Mesh(
       new THREE.PlaneGeometry(0.0242, 0.0138),
-      new THREE.MeshStandardMaterial({ map: oledScreenTex, emissive: 0xffffff, emissiveMap: oledScreenTex, emissiveIntensity: 0.85, roughness: 0.15 })
+      new THREE.MeshPhysicalMaterial({ color: 0x030508, roughness: 0.06, metalness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.04 })
     );
-    screen.rotation.x = -Math.PI / 2;
-    screen.position.set(0, 0.00245, 0.0012);
-    grp.add(screen);
+    screenOff.rotation.x = -Math.PI / 2;
+    screenOff.position.set(0, 0.00244, 0.0012);
+    grp.add(screenOff);
 
     return grp;
   }
@@ -1189,14 +1147,15 @@ function createEditor(part, index, panel, cropModal, label) {
     stalk.position.y = capBaseY + 0.0015;
     grp.add(stalk);
 
+    // Bottom-to-top LatheGeometry profile so outward normals face up & out
     const profile = [
-      new THREE.Vector2(0.0001, 0.0026),
-      new THREE.Vector2(0.0052, 0.0028),
-      new THREE.Vector2(0.0080, 0.0038),
-      new THREE.Vector2(0.0092, 0.0040),
-      new THREE.Vector2(0.0093, 0.0026),
-      new THREE.Vector2(0.0078, 0.0012),
       new THREE.Vector2(0.0030, 0.0000),
+      new THREE.Vector2(0.0078, 0.0010),
+      new THREE.Vector2(0.0093, 0.0024),
+      new THREE.Vector2(0.0092, 0.0038),
+      new THREE.Vector2(0.0078, 0.0040),
+      new THREE.Vector2(0.0050, 0.0030),
+      new THREE.Vector2(0.0001, 0.0026),
     ];
     const cap = new THREE.Mesh(new THREE.LatheGeometry(profile, 36), rubberMat);
     cap.position.y = capBaseY + 0.0042;
