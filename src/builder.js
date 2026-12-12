@@ -814,9 +814,6 @@ function updateButtonVisual(btnId) {
     slot.mesh.material = makeCapMaterialForButton(bState);
     slot.mesh.renderOrder = (bState.artTex || bState.spec.finish === 'swirl') ? 20 : 0;
   }
-  if (slot.legend) {
-    slot.legend.material.color.set(bState.spec.id === 'black' ? '#f0f0f0' : '#252525');
-  }
   if (slot.artDisc) {
     slot.artDisc.visible = !!bState.artTex;
     if (bState.artTex) slot.artDisc.material = new THREE.MeshStandardMaterial({ map: bState.artTex, roughness: 0.42, metalness: 0.0 });
@@ -842,23 +839,6 @@ async function rebuildCaps() {
     });
     slot.group.add(cap);
     if (isSquareCap(btn)) {
-      const glyph = document.createElement('canvas');
-      glyph.width = glyph.height = 96;
-      const ctx = glyph.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.font = '600 45px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(btn.id, 48, 48);
-      const texture = new THREE.CanvasTexture(glyph);
-      const legend = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.008), new THREE.MeshBasicMaterial({
-        map: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
-      }));
-      legend.rotation.x = -Math.PI / 2;
-      legend.position.set(-0.002, 0.0045, -0.002);
-      legend.renderOrder = 21;
-      slot.group.add(legend);
-      slot.legend = legend;
       updateButtonVisual(btn.id);
       continue;
     }
