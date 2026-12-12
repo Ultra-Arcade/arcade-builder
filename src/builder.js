@@ -213,7 +213,7 @@ const I18N = {
     downloadByoJson: 'Salvar layout (.json)',
     byoSvgSaved: 'SVG de recortes salvo!',
     byoJsonSaved: 'Layout salvo (.json)!',
-    byoOptionLabel: 'Monte o Seu (Personalizado)',
+    byoOptionLabel: 'Monte o Seu',
     grpKeycaps: 'Teclas',
     byoEnclosureSize: 'Caixa personalizada',
     byoSwitchMix: 'Switches no layout',

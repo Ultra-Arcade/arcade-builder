@@ -35,7 +35,7 @@ const loc = obj => (LANG === 'en' ? obj.en : obj.pt);
 
 const I18N = {
   'pt-BR': {
-    pageTitle: 'Ultra Arcade — Monte o Seu (Build Your Own)',
+    pageTitle: 'Montador Ultra Arcade — Monte o Seu',
     brandTitle: 'Monte o Seu',
     undo: 'Desfazer',
     redo: 'Refazer',
