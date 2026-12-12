@@ -8,6 +8,8 @@ import {
   saveByoConfig,
   encodeByoCompact,
   decodeByoCompact,
+  encodeBase64Json,
+  decodeBase64Json,
   generateCutoutSVG,
   getEnclosureById,
   getButtonGeometry,
@@ -30,7 +32,7 @@ const LANG = (urlLang === 'en') ? 'en' : 'pt-BR';
 function resolveByoConfig() {
   if (location.hash.startsWith('#byo=')) {
     try {
-      const decoded = decodeByoCompact(JSON.parse(atob(location.hash.slice(5))));
+      const decoded = decodeByoCompact(decodeBase64Json(location.hash.slice(5)));
       if (decoded) {
         saveByoConfig(decoded);
         return decoded;
@@ -39,7 +41,7 @@ function resolveByoConfig() {
   }
   if (location.hash.startsWith('#cfg=')) {
     try {
-      const cfg = JSON.parse(atob(location.hash.slice(5)));
+      const cfg = decodeBase64Json(location.hash.slice(5));
       if (cfg?.byo) {
         const decoded = decodeByoCompact(cfg.byo);
         if (decoded) {
@@ -208,7 +210,9 @@ const I18N = {
     badgeOpq: 'OP',
     editByo: '← Editar layout (2D)',
     downloadByoSvg: 'Baixar recortes (SVG 1:1 mm)',
+    downloadByoJson: 'Salvar layout (.json)',
     byoSvgSaved: 'SVG de recortes salvo!',
+    byoJsonSaved: 'Layout salvo (.json)!',
     byoOptionLabel: 'Monte o Seu (Personalizado)',
     grpKeycaps: 'Teclas',
     byoEnclosureSize: 'Caixa personalizada',
@@ -351,7 +355,9 @@ const I18N = {
     badgeOpq: 'OPQ',
     editByo: '← Edit layout (2D)',
     downloadByoSvg: 'Download cutouts (SVG 1:1 mm)',
+    downloadByoJson: 'Save layout (.json)',
     byoSvgSaved: 'Cutout SVG saved!',
+    byoJsonSaved: 'Layout saved (.json)!',
     byoOptionLabel: 'Build Your Own (Custom)',
     grpKeycaps: 'Keycaps',
     byoEnclosureSize: 'Custom enclosure',
@@ -384,7 +390,7 @@ function applyStaticI18N() {
     if (model.customByo) {
       const byoUrl = new URL('./byo.html', location.href);
       if (LANG === 'en') byoUrl.searchParams.set('lang', 'en');
-      try { byoUrl.hash = '#byo=' + btoa(JSON.stringify(encodeByoCompact(model.byoConfig))); } catch { /* ignore */ }
+      try { byoUrl.hash = '#byo=' + encodeBase64Json(encodeByoCompact(model.byoConfig)); } catch { /* ignore */ }
       editByoBtn.href = byoUrl.href;
     }
   }
@@ -1695,7 +1701,7 @@ function createEditor(part, index, panel, cropModal, label) {
   function applyShareConfigIfPresent() {
     if (!location.hash.startsWith('#cfg=')) return;
     try {
-      const config = JSON.parse(atob(location.hash.slice(5)));
+      const config = decodeBase64Json(location.hash.slice(5));
       const p = model.modules ? config.modules?.[part.moduleId] : config;
       if (!p) return;
       if ((p.m ?? catalog[0].id) !== model.id) return;
@@ -2222,6 +2228,21 @@ function createEditor(part, index, panel, cropModal, label) {
           showToast(t('byoSvgSaved'));
         };
       }
+      const jsonBtn = byId('download-byo-json');
+      if (jsonBtn) {
+        jsonBtn.classList.remove('hidden-block');
+        jsonBtn.onclick = () => {
+          const clean = saveByoConfig(model.byoConfig);
+          const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.download = `ultra-arcade-byo-${clean.enclosureId}.json`;
+          a.href = url;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(t('byoJsonSaved'));
+        };
+      }
     } else if (model.modules) {
       const groups = new Set(layout.buttons.map(button => button.group));
       state.target = layout.buttons[0].group;
@@ -2508,7 +2529,7 @@ document.getElementById('btn-share').onclick = async () => {
   const payload = model.modules
     ? { m: model.id, modules: Object.fromEntries(editors.map(editor => [editor.part.moduleId, editor.getShareData()])) }
     : editors[0].getShareData();
-  url.hash = '#cfg=' + btoa(JSON.stringify(payload));
+  url.hash = '#cfg=' + encodeBase64Json(payload);
   history.replaceState(null, '', url.href);
   try { await navigator.clipboard.writeText(location.href); showToast(t('toastShareCopied')); }
   catch { showToast(t('toastShareUrl')); }

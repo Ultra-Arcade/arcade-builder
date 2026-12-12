@@ -34,10 +34,10 @@ export const CIRCLE_SIZES = [
 ];
 
 export const KEYCAP_SIZES = [
-  { id: '1u',    label: { pt: '1u', en: '1u' },                     width: 18.0,  height: 18.0, units: 1 },
-  { id: '1.5u',  label: { pt: '1.5u', en: '1.5u' },                 width: 27.5,  height: 18.0, units: 1.5 },
-  { id: '2u',    label: { pt: '2u', en: '2u' },                     width: 37.0,  height: 18.0, units: 2 },
-  { id: '6.25u', label: { pt: 'Barra (6.25u)', en: 'Spacebar (6.25u)' }, width: 118.0, height: 18.0, units: 6.25 },
+  { id: '1u',    label: { pt: '1u', en: '1u' },       width: 18.0,  height: 18.0, units: 1 },
+  { id: '1.5u',  label: { pt: '1.5u', en: '1.5u' },   width: 27.5,  height: 18.0, units: 1.5 },
+  { id: '2u',    label: { pt: '2u', en: '2u' },       width: 37.0,  height: 18.0, units: 2 },
+  { id: '6.25u', label: { pt: '6.25u', en: '6.25u' }, width: 118.0, height: 18.0, units: 6.25 },
 ];
 
 export const FUNCTION_PRESETS = [
@@ -360,24 +360,26 @@ export const BYO_TEMPLATES = {
     id: 'hitbox',
     name: { pt: 'Hitbox 12 + 6 Aux', en: 'Hitbox 12 + 6 Aux' },
     build(enclosureId) {
+      // Authentic Ultra Arcade Hitbox FLAT / FLAT XL ergonomics (from enclosure_flat_layout.json & enclosure_flat_xl_layout.json)
+      const yShift = enclosureId === 'regular' ? 0 : -15;
       const list = [
-        { label: 'Left',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -82, y: -14 },
-        { label: 'Down',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -56, y: -14 },
-        { label: 'Right', switchType: 'choc', capStyle: 'circle', capSize: '24', x: -30, y: -14 },
-        { label: 'Up',    switchType: 'choc', capStyle: 'circle', capSize: '30', x: -16, y: 31 },
-        { label: 'LP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 10,  y: -14 },
-        { label: 'MP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 36,  y: -25 },
-        { label: 'HP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 63,  y: -25 },
-        { label: '3P',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 90,  y: -25 },
-        { label: 'LK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 8,   y: 13 },
-        { label: 'MK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 34,  y: 3 },
-        { label: 'HK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 61,  y: 3 },
-        { label: '3K',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 88,  y: 3 },
+        { label: 'Left',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -87, y: -25 + yShift },
+        { label: 'Down',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -58, y: -25 + yShift },
+        { label: 'Right', switchType: 'choc', capStyle: 'circle', capSize: '24', x: -31, y: -14 + yShift },
+        { label: 'Up',    switchType: 'choc', capStyle: 'circle', capSize: '30', x: -14, y: 39 + yShift },
+        { label: 'LP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 4,   y: -25 + yShift },
+        { label: 'MP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 30,  y: -37 + yShift },
+        { label: 'HP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 59,  y: -37 + yShift },
+        { label: '3P',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 88,  y: -37 + yShift },
+        { label: 'LK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: -2,  y: 6 + yShift },
+        { label: 'MK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 25,  y: -5 + yShift },
+        { label: 'HK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 54,  y: -5 + yShift },
+        { label: '3K',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 83,  y: -5 + yShift },
       ];
-      const auxY = -(getEnclosureById(enclosureId).depth / 2) + 12;
+      const auxY = -(getEnclosureById(enclosureId).depth / 2) + 11;
       const auxLabels = ['Start', 'Select', 'Home', 'L3', 'R3', 'Capture'];
       auxLabels.forEach((label, i) => {
-        list.push({ label, switchType: 'tact', capStyle: 'tact', capSize: 'tact', x: -80 + i * 10, y: Math.round(auxY) });
+        list.push({ label, switchType: 'tact', capStyle: 'tact', capSize: 'tact', x: -87 + i * 10, y: Math.round(auxY) });
       });
       return {
         enclosureId,
@@ -479,6 +481,19 @@ export function loadByoConfig() {
     console.warn('Could not read BYO config from localStorage', e);
   }
   return BYO_TEMPLATES.hitbox.build('xl');
+}
+
+export function encodeBase64Json(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+export function decodeBase64Json(b64) {
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 export function encodeByoCompact(config) {

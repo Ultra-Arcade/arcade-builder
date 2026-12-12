@@ -78,6 +78,8 @@ body {
 .brand-pill:hover,
 .hud-btn:hover { border-color: var(--accent); color: var(--accent); }
 .hud-btn.active { border-color: var(--accent); background: rgba(245, 197, 24, 0.14); color: var(--accent); }
+.hud-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 750; }
+.hud-btn.primary:hover { filter: brightness(1.06); color: var(--accent-text); }
 .hud-btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: auto; }
 
 .hud-actions { display: flex; flex-wrap: wrap; gap: 8px; }

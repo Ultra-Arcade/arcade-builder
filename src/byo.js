@@ -22,6 +22,8 @@ import {
   loadByoConfig,
   encodeByoCompact,
   decodeByoCompact,
+  encodeBase64Json,
+  decodeBase64Json,
   generateCutoutSVG,
 } from './byo-core.js';
 
@@ -37,7 +39,16 @@ const I18N = {
     redo: 'Refazer',
     snapOn: 'Grade 1 mm: ON',
     snapOff: 'Grade 1 mm: OFF',
+    saveLayout: 'Salvar (.json)',
+    loadLayout: 'Abrir (.json)',
+    shareLayout: 'Compartilhar',
     exportSvg: 'Baixar SVG',
+    open3dShort: 'Finalizar em 3D →',
+    toastSavedJson: 'Layout salvo em arquivo (.json)!',
+    toastLoadedJson: 'Layout carregado!',
+    toastInvalidJson: 'Arquivo de layout inválido.',
+    toastShareCopied: 'Link da prévia 3D copiado!',
+    toastShareUrl: 'Link atualizado na URL!',
     legendRules: 'Margem 5 mm · Ponte mín. 3 mm',
     enclosureTitle: 'Tamanho da Caixa',
     templatesTitle: 'Começar de um modelo',
@@ -79,7 +90,16 @@ const I18N = {
     redo: 'Redo',
     snapOn: '1 mm Grid: ON',
     snapOff: '1 mm Grid: OFF',
+    saveLayout: 'Save (.json)',
+    loadLayout: 'Load (.json)',
+    shareLayout: 'Share',
     exportSvg: 'Download SVG',
+    open3dShort: 'Finalize in 3D →',
+    toastSavedJson: 'Layout saved to file (.json)!',
+    toastLoadedJson: 'Layout loaded!',
+    toastInvalidJson: 'Invalid layout file.',
+    toastShareCopied: '3D build link copied!',
+    toastShareUrl: 'Link saved to URL!',
     legendRules: '5 mm margin · 3 mm min bridge',
     enclosureTitle: 'Enclosure Size',
     templatesTitle: 'Start from a template',
@@ -142,7 +162,7 @@ function applyI18n() {
 function loadInitialConfig() {
   if (location.hash.startsWith('#byo=')) {
     try {
-      const decoded = decodeByoCompact(JSON.parse(atob(location.hash.slice(5))));
+      const decoded = decodeByoCompact(decodeBase64Json(location.hash.slice(5)));
       if (decoded) {
         saveByoConfig(decoded);
         return decoded;
@@ -1050,21 +1070,76 @@ function downloadSVG() {
   showToast(t('toastSvgSaved'));
 }
 
-document.getElementById('btn-export-svg').onclick = downloadSVG;
-document.getElementById('footer-svg').onclick = downloadSVG;
-
-document.getElementById('btn-open-3d').onclick = () => {
-  const check = validateLayout(config);
-  if (check.empty) { showToast(t('toastEmpty')); return; }
-  if (!check.valid) { showToast(t('toastFixIssues')); return; }
-  saveByoConfig(config);
+function build3dUrl() {
   const target = new URL('./builder.html', location.href);
   target.searchParams.set('model', 'custom');
   if (LANG === 'en') target.searchParams.set('lang', 'en');
   try {
-    target.hash = '#byo=' + btoa(JSON.stringify(encodeByoCompact(config)));
+    target.hash = '#byo=' + encodeBase64Json(encodeByoCompact(config));
   } catch { /* localStorage already saved */ }
-  location.href = target.href;
+  return target.href;
+}
+
+function openIn3d() {
+  const check = validateLayout(config);
+  if (check.empty) { showToast(t('toastEmpty')); return; }
+  if (!check.valid) { showToast(t('toastFixIssues')); return; }
+  saveByoConfig(config);
+  location.href = build3dUrl();
+}
+
+document.getElementById('btn-export-svg').onclick = downloadSVG;
+document.getElementById('footer-svg').onclick = downloadSVG;
+document.getElementById('btn-open-3d').onclick = openIn3d;
+document.getElementById('hud-open-3d').onclick = openIn3d;
+
+document.getElementById('btn-save-json').onclick = () => {
+  const clean = saveByoConfig(config);
+  const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.download = `ultra-arcade-byo-${clean.enclosureId}.json`;
+  a.href = url;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t('toastSavedJson'));
+};
+
+document.getElementById('input-load-json').onchange = async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || !Array.isArray(parsed.buttons)) throw new Error('Invalid format');
+    pushHistory();
+    config = {
+      v: 1,
+      enclosureId: getEnclosureById(parsed.enclosureId).id,
+      buttons: parsed.buttons.slice(0, MAX_BUTTONS).map((b, i) => normalizeButton(b, i + 1)),
+    };
+    selectedId = config.buttons[0]?.id ?? null;
+    computeViewport();
+    persistAndRefresh();
+    showToast(t('toastLoadedJson'));
+  } catch {
+    showToast(t('toastInvalidJson'));
+  }
+};
+
+document.getElementById('btn-share-byo').onclick = async () => {
+  const check = validateLayout(config);
+  if (check.empty) { showToast(t('toastEmpty')); return; }
+  if (!check.valid) { showToast(t('toastFixIssues')); return; }
+  saveByoConfig(config);
+  const shareUrl = build3dUrl();
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast(t('toastShareCopied'));
+  } catch {
+    history.replaceState(null, '', '#byo=' + encodeBase64Json(encodeByoCompact(config)));
+    showToast(t('toastShareUrl'));
+  }
 };
 
 // Keyboard shortcuts

@@ -17,7 +17,14 @@
         <button class="hud-btn" id="btn-undo" title="Ctrl+Z" data-i18n="undo">Desfazer</button>
         <button class="hud-btn" id="btn-redo" title="Ctrl+Y" data-i18n="redo">Refazer</button>
         <button class="hud-btn active" id="btn-snap" aria-pressed="true" data-i18n="snapOn">Grade 1 mm: ON</button>
-        <button class="hud-btn" id="btn-export-svg" data-i18n="exportSvg">Baixar SVG</button>
+        <button class="hud-btn" id="btn-save-json" data-i18n="saveLayout">Salvar</button>
+        <label class="hud-btn file-hud-btn">
+          <span data-i18n="loadLayout">Abrir</span>
+          <input type="file" id="input-load-json" accept="application/json,.json" hidden />
+        </label>
+        <button class="hud-btn" id="btn-share-byo" data-i18n="shareLayout">Compartilhar</button>
+        <button class="hud-btn" id="btn-export-svg" data-i18n="exportSvg">SVG</button>
+        <button class="hud-btn primary" id="hud-open-3d" data-i18n="open3dShort">Finalizar em 3D →</button>
         <a class="hud-btn" id="byo-lang" href="?lang=en" lang="en">EN</a>
       </div>
     </div>
