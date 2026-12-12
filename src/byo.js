@@ -1,0 +1,1114 @@
+import {
+  MAX_BUTTONS,
+  EDGE_MARGIN_MM,
+  MIN_LASER_BRIDGE_MM,
+  CORNER_RADIUS_MM,
+  ENCLOSURE_SIZES,
+  SWITCH_TYPES,
+  CAP_STYLES,
+  CIRCLE_SIZES,
+  KEYCAP_SIZES,
+  FUNCTION_PRESETS,
+  BYO_TEMPLATES,
+  getEnclosureById,
+  getButtonGeometry,
+  isCapAllowedForSwitch,
+  normalizeButton,
+  snapValue,
+  roundCoord,
+  clampButtonToMargin,
+  validateLayout,
+  saveByoConfig,
+  loadByoConfig,
+  encodeByoCompact,
+  decodeByoCompact,
+  generateCutoutSVG,
+} from './byo-core.js';
+
+const urlParams = new URLSearchParams(location.search);
+const LANG = urlParams.get('lang') === 'en' ? 'en' : 'pt-BR';
+const loc = obj => (LANG === 'en' ? obj.en : obj.pt);
+
+const I18N = {
+  'pt-BR': {
+    pageTitle: 'Ultra Arcade — Monte o Seu (Build Your Own)',
+    brandTitle: 'Monte o Seu',
+    undo: 'Desfazer',
+    redo: 'Refazer',
+    snapOn: 'Grade 1 mm: ON',
+    snapOff: 'Grade 1 mm: OFF',
+    exportSvg: 'Baixar SVG',
+    legendRules: 'Margem 5 mm · Ponte mín. 3 mm',
+    enclosureTitle: 'Tamanho da Caixa',
+    templatesTitle: 'Começar de um modelo',
+    addTitle: 'Adicionar Botão',
+    switchLabel: 'Switch',
+    capStyleLabel: 'Tipo de Capa',
+    capSizeLabel: 'Tamanho',
+    xdaBlocked: 'XDA não pode ser usado com switch Choc V2.',
+    addButton: '+ Adicionar botão',
+    inspectorTitle: 'Botão Selecionado',
+    funcLabel: 'Função / Rótulo',
+    presetPlaceholder: 'Sugestões...',
+    rotationLabel: 'Rotação (°)',
+    duplicate: 'Duplicar',
+    mirrorX: 'Espelhar X',
+    deleteBtn: 'Remover',
+    canvasTip: 'Clique em um botão para editar, arraste para mover ou use as setas do teclado (Shift = 5 mm).',
+    issuesTitle: 'Ajustes necessários',
+    open3d: 'Personalizar em 3D →',
+    statusOk: 'Pronto para 3D e SVG',
+    statusEmpty: 'Adicione ao menos 1 botão',
+    statusIssues: '{n} ajuste(s)',
+    toastMaxButtons: 'Limite máximo de 38 botões (incluindo auxiliares) atingido.',
+    toastNoSpace: 'Sem espaço livre automático; mova o botão para uma posição válida.',
+    toastXdaConverted: 'XDA não é compatível com Choc V2 — alterado para Low Profile.',
+    toastSvgSaved: 'SVG de recortes (1:1 mm) salvo!',
+    toastFixIssues: 'Corrija os avisos em vermelho antes de continuar.',
+    toastEmpty: 'Adicione pelo menos 1 botão primeiro.',
+    issueMargin: 'fora da margem de 5 mm',
+    issueClearance: 'ponte < 3 mm',
+    issueOverlap: 'capas sobrepostas',
+    issueIncompat: 'XDA incompatível com Choc V2',
+    buttonsCount: '{n} / 38 botões',
+  },
+  'en': {
+    pageTitle: 'Ultra Arcade — Build Your Own',
+    brandTitle: 'Build Your Own',
+    undo: 'Undo',
+    redo: 'Redo',
+    snapOn: '1 mm Grid: ON',
+    snapOff: '1 mm Grid: OFF',
+    exportSvg: 'Download SVG',
+    legendRules: '5 mm margin · 3 mm min bridge',
+    enclosureTitle: 'Enclosure Size',
+    templatesTitle: 'Start from a template',
+    addTitle: 'Add Button',
+    switchLabel: 'Switch',
+    capStyleLabel: 'Cap Style',
+    capSizeLabel: 'Size',
+    xdaBlocked: 'XDA cannot be used on Choc V2 switches.',
+    addButton: '+ Add Button',
+    inspectorTitle: 'Selected Button',
+    funcLabel: 'Function / Label',
+    presetPlaceholder: 'Presets...',
+    rotationLabel: 'Rotation (°)',
+    duplicate: 'Duplicate',
+    mirrorX: 'Mirror X',
+    deleteBtn: 'Delete',
+    canvasTip: 'Click a button to edit, drag to move, or use arrow keys to nudge (Shift = 5 mm).',
+    issuesTitle: 'Needs adjustment',
+    open3d: 'Customize in 3D →',
+    statusOk: 'Ready for 3D & SVG',
+    statusEmpty: 'Add at least 1 button',
+    statusIssues: '{n} issue(s)',
+    toastMaxButtons: 'Maximum of 38 buttons (including aux switches) reached.',
+    toastNoSpace: 'No automatic free spot found; drag the button to a valid position.',
+    toastXdaConverted: 'XDA is not compatible with Choc V2 — switched to Low Profile.',
+    toastSvgSaved: 'Cutout SVG (1:1 mm) downloaded!',
+    toastFixIssues: 'Resolve the highlighted red issues before continuing.',
+    toastEmpty: 'Add at least 1 button first.',
+    issueMargin: 'outside 5 mm margin',
+    issueClearance: 'bridge < 3 mm',
+    issueOverlap: 'caps overlap',
+    issueIncompat: 'XDA incompatible with Choc V2',
+    buttonsCount: '{n} / 38 buttons',
+  },
+};
+const t = key => I18N[LANG]?.[key] ?? I18N['pt-BR'][key] ?? key;
+
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.title = t('pageTitle');
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    el.textContent = t(el.dataset.i18n);
+  }
+  const home = document.getElementById('byo-home');
+  home.href = LANG === 'en' ? './?lang=en' : './';
+  const langBtn = document.getElementById('byo-lang');
+  if (LANG === 'en') {
+    langBtn.textContent = 'PT';
+    langBtn.href = './byo.html';
+    langBtn.lang = 'pt-BR';
+  } else {
+    langBtn.textContent = 'EN';
+    langBtn.href = './byo.html?lang=en';
+    langBtn.lang = 'en';
+  }
+}
+
+// --- Load initial config (from URL hash #byo= or localStorage) ---
+
+function loadInitialConfig() {
+  if (location.hash.startsWith('#byo=')) {
+    try {
+      const decoded = decodeByoCompact(JSON.parse(atob(location.hash.slice(5))));
+      if (decoded) {
+        saveByoConfig(decoded);
+        return decoded;
+      }
+    } catch (e) {
+      console.warn('Invalid #byo hash', e);
+    }
+  }
+  return loadByoConfig();
+}
+
+let config = loadInitialConfig();
+let selectedId = config.buttons[0]?.id ?? null;
+let snapEnabled = true;
+
+// Add-button tool defaults
+const addDraft = {
+  switchType: 'choc',
+  capStyle: 'circle',
+  capSize: '24',
+};
+
+// Undo / Redo stacks
+const history = [];
+const redoStack = [];
+const MAX_HISTORY = 60;
+
+function pushHistory() {
+  history.push(JSON.stringify(config));
+  if (history.length > MAX_HISTORY) history.shift();
+  redoStack.length = 0;
+  updateUndoButtons();
+}
+
+function undo() {
+  if (!history.length) return;
+  redoStack.push(JSON.stringify(config));
+  config = JSON.parse(history.pop());
+  if (selectedId && !config.buttons.some(b => b.id === selectedId)) {
+    selectedId = config.buttons[0]?.id ?? null;
+  }
+  persistAndRefresh();
+  updateUndoButtons();
+}
+
+function redo() {
+  if (!redoStack.length) return;
+  history.push(JSON.stringify(config));
+  config = JSON.parse(redoStack.pop());
+  if (selectedId && !config.buttons.some(b => b.id === selectedId)) {
+    selectedId = config.buttons[0]?.id ?? null;
+  }
+  persistAndRefresh();
+  updateUndoButtons();
+}
+
+function updateUndoButtons() {
+  document.getElementById('btn-undo').disabled = history.length === 0;
+  document.getElementById('btn-redo').disabled = redoStack.length === 0;
+}
+
+// --- Toast ---
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// --- Canvas & Viewport Transform ---
+const canvas = document.getElementById('byo-canvas');
+const ctx = canvas.getContext('2d');
+let view = { scale: 2.5, originX: 0, originY: 0, cssW: 800, cssH: 600 };
+
+function computeViewport() {
+  const wrap = document.getElementById('canvas-wrap');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const enc = getEnclosureById(config.enclosureId);
+  const padX = 96;
+  const padTop = 104;
+  const padBottom = 90;
+  const availW = Math.max(120, w - padX * 2);
+  const availH = Math.max(120, h - padTop - padBottom);
+  const scale = Math.min(availW / enc.width, availH / enc.depth);
+  const originX = w / 2;
+  const originY = padTop + availH / 2;
+  view = { scale, originX, originY, cssW: w, cssH: h };
+}
+
+const mmToPxX = x => view.originX + x * view.scale;
+const mmToPxY = y => view.originY + y * view.scale;
+const pxToMmX = px => (px - view.originX) / view.scale;
+const pxToMmY = py => (py - view.originY) / view.scale;
+
+function getRotationHandlePx(btn) {
+  const g = getButtonGeometry(btn);
+  if (g.capShape !== 'rect') return null;
+  const distMm = g.capHalfH + 11 / Math.max(0.5, view.scale) + 7;
+  const rad = ((btn.rot || 0) * Math.PI) / 180;
+  // Local "up" vector is (0, -distMm) rotated by rad
+  const hx = btn.x + Math.sin(rad) * distMm;
+  const hy = btn.y - Math.cos(rad) * distMm;
+  return { x: mmToPxX(hx), y: mmToPxY(hy) };
+}
+
+function hitTestButton(mmX, mmY) {
+  // Reverse order so top-most drawn button is picked first
+  for (let i = config.buttons.length - 1; i >= 0; i--) {
+    const btn = config.buttons[i];
+    const g = getButtonGeometry(btn);
+    if (g.capShape === 'circle') {
+      const r = Math.max(g.capRadius, g.cutoutRadius, 5);
+      if (Math.hypot(mmX - btn.x, mmY - btn.y) <= r) return btn;
+    } else {
+      const rad = -((btn.rot || 0) * Math.PI) / 180;
+      const dx = mmX - btn.x;
+      const dy = mmY - btn.y;
+      const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+      if (Math.abs(lx) <= g.capHalfW + 1 && Math.abs(ly) <= g.capHalfH + 1) return btn;
+    }
+  }
+  return null;
+}
+
+function drawRoundedRectPath(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
+let lastValidation = validateLayout(config);
+
+function renderCanvas() {
+  const enc = getEnclosureById(config.enclosureId);
+  const { scale, cssW, cssH } = view;
+  const W = enc.width;
+  const D = enc.depth;
+  const left = mmToPxX(-W / 2);
+  const top = mmToPxY(-D / 2);
+  const pxW = W * scale;
+  const pxD = D * scale;
+
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  // Subtle drop shadow under enclosure
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 12;
+  drawRoundedRectPath(ctx, left, top, pxW, pxD, CORNER_RADIUS_MM * scale);
+  ctx.fillStyle = '#181c27';
+  ctx.fill();
+  ctx.restore();
+
+  // Clip inside enclosure for grid and 5mm margin band
+  ctx.save();
+  drawRoundedRectPath(ctx, left, top, pxW, pxD, CORNER_RADIUS_MM * scale);
+  ctx.clip();
+
+  // 5mm no-placement margin band (subtle red/amber tint around outer 5mm)
+  const mPx = EDGE_MARGIN_MM * scale;
+  ctx.fillStyle = 'rgba(242, 95, 92, 0.11)';
+  ctx.fillRect(left, top, pxW, mPx);
+  ctx.fillRect(left, top + pxD - mPx, pxW, mPx);
+  ctx.fillRect(left, top + mPx, mPx, pxD - mPx * 2);
+  ctx.fillRect(left + pxW - mPx, top + mPx, mPx, pxD - mPx * 2);
+
+  // Grid lines (1mm minor if scale >= 3.2, 5mm medium, 10mm major)
+  if (scale >= 3.2) {
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1;
+    for (let x = Math.ceil(-W / 2); x <= Math.floor(W / 2); x += 1) {
+      const px = mmToPxX(x);
+      ctx.moveTo(px, top); ctx.lineTo(px, top + pxD);
+    }
+    for (let y = Math.ceil(-D / 2); y <= Math.floor(D / 2); y += 1) {
+      const py = mmToPxY(y);
+      ctx.moveTo(left, py); ctx.lineTo(left + pxW, py);
+    }
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(255,255,255,0.065)';
+  ctx.lineWidth = 1;
+  for (let x = Math.ceil(-W / 2 / 5) * 5; x <= W / 2; x += 5) {
+    const px = mmToPxX(x);
+    ctx.moveTo(px, top); ctx.lineTo(px, top + pxD);
+  }
+  for (let y = Math.ceil(-D / 2 / 5) * 5; y <= D / 2; y += 5) {
+    const py = mmToPxY(y);
+    ctx.moveTo(left, py); ctx.lineTo(left + pxW, py);
+  }
+  ctx.stroke();
+
+  // Center crosshairs (0, 0)
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(245, 197, 24, 0.16)';
+  ctx.setLineDash([4, 4]);
+  ctx.moveTo(mmToPxX(0), top); ctx.lineTo(mmToPxX(0), top + pxD);
+  ctx.moveTo(left, mmToPxY(0)); ctx.lineTo(left + pxW, mmToPxY(0));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 5mm safe-zone inner border
+  ctx.strokeStyle = 'rgba(242, 95, 92, 0.55)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([5, 4]);
+  ctx.strokeRect(left + mPx, top + mPx, pxW - mPx * 2, pxD - mPx * 2);
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Outer enclosure crisp stroke
+  drawRoundedRectPath(ctx, left, top, pxW, pxD, CORNER_RADIUS_MM * scale);
+  ctx.strokeStyle = '#5c667d';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Dimension rulers (top & left)
+  ctx.save();
+  ctx.fillStyle = '#7f89a0';
+  ctx.strokeStyle = '#384052';
+  ctx.font = '10px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const step = scale >= 2.2 ? 20 : 40;
+  for (let x = Math.ceil(-W / 2 / step) * step; x <= W / 2; x += step) {
+    const px = mmToPxX(x);
+    ctx.beginPath(); ctx.moveTo(px, top - 6); ctx.lineTo(px, top - 1); ctx.stroke();
+    ctx.fillText(`${x}`, px, top - 9);
+  }
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let y = Math.ceil(-D / 2 / step) * step; y <= D / 2; y += step) {
+    const py = mmToPxY(y);
+    ctx.beginPath(); ctx.moveTo(left - 6, py); ctx.lineTo(left - 1, py); ctx.stroke();
+    ctx.fillText(`${y}`, left - 9, py);
+  }
+  ctx.restore();
+
+  // Conflict connector lines
+  if (lastValidation.conflictPairs.length) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(242, 95, 92, 0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 3]);
+    for (const [idA, idB] of lastValidation.conflictPairs) {
+      const a = config.buttons.find(b => b.id === idA);
+      const b = config.buttons.find(b => b.id === idB);
+      if (!a || !b) continue;
+      ctx.beginPath();
+      ctx.moveTo(mmToPxX(a.x), mmToPxY(a.y));
+      ctx.lineTo(mmToPxX(b.x), mmToPxY(b.y));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw buttons
+  for (const btn of config.buttons) {
+    const g = getButtonGeometry(btn);
+    const px = mmToPxX(btn.x);
+    const py = mmToPxY(btn.y);
+    const isSel = btn.id === selectedId;
+    const hasErr = lastValidation.issuesByButton.has(btn.id);
+
+    const palette = btn.switchType === 'cherry'
+      ? { fill: 'rgba(76, 201, 240, 0.22)', stroke: '#4cc9f0', badge: '#9ee4fb' }
+      : btn.switchType === 'tact'
+        ? { fill: 'rgba(192, 132, 252, 0.26)', stroke: '#c084fc', badge: '#e4c7ff' }
+        : { fill: 'rgba(245, 197, 24, 0.20)', stroke: '#f5c518', badge: '#fde27c' };
+
+    ctx.save();
+    ctx.translate(px, py);
+    if (btn.rot) ctx.rotate((btn.rot * Math.PI) / 180);
+
+    // 1. Cap silhouette
+    if (g.capShape === 'circle') {
+      ctx.beginPath();
+      ctx.arc(0, 0, g.capRadius * scale, 0, Math.PI * 2);
+      ctx.fillStyle = hasErr ? 'rgba(242, 95, 92, 0.30)' : palette.fill;
+      ctx.fill();
+      ctx.strokeStyle = hasErr ? '#f25f5c' : isSel ? '#ffffff' : palette.stroke;
+      ctx.lineWidth = isSel ? 2.4 : 1.4;
+      ctx.stroke();
+
+      // Laser cutout outline (dashed)
+      ctx.beginPath();
+      ctx.arc(0, 0, g.cutoutRadius * scale, 0, Math.PI * 2);
+      ctx.strokeStyle = hasErr ? 'rgba(242, 95, 92, 0.85)' : 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      const rw = g.capHalfW * 2 * scale;
+      const rh = g.capHalfH * 2 * scale;
+      drawRoundedRectPath(ctx, -rw / 2, -rh / 2, rw, rh, 2.5 * scale);
+      ctx.fillStyle = hasErr ? 'rgba(242, 95, 92, 0.30)' : palette.fill;
+      ctx.fill();
+      ctx.strokeStyle = hasErr ? '#f25f5c' : isSel ? '#ffffff' : palette.stroke;
+      ctx.lineWidth = isSel ? 2.4 : 1.4;
+      ctx.stroke();
+
+      // XDA inner dish indicator vs Low Profile flat
+      if (btn.capStyle === 'xda') {
+        drawRoundedRectPath(ctx, -rw / 2 + 2.5 * scale, -rh / 2 + 2.5 * scale, rw - 5 * scale, rh - 5 * scale, 1.5 * scale);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // 14x14mm switch plate cutout (dashed)
+      const sw = g.cutoutHalfW * 2 * scale;
+      ctx.strokeStyle = hasErr ? 'rgba(242, 95, 92, 0.85)' : 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.strokeRect(-sw / 2, -sw / 2, sw, sw);
+      ctx.setLineDash([]);
+    }
+
+    // Label text (keep upright if small or follow cap)
+    ctx.fillStyle = '#f8f9fc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = btn.switchType === 'tact'
+      ? Math.max(8, Math.min(10, 3.2 * scale))
+      : Math.max(9, Math.min(12.5, 4.2 * scale));
+    ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+    if (btn.switchType === 'tact') {
+      ctx.fillText(btn.label, 0, -g.capRadius * scale - 6);
+    } else {
+      ctx.fillText(btn.label, 0, -2.5);
+      ctx.fillStyle = palette.badge;
+      ctx.font = `600 ${Math.max(7.5, fontSize - 2.5)}px system-ui, sans-serif`;
+      const swShort = btn.switchType === 'cherry' ? 'MX' : 'CHOC';
+      const capShort = btn.capStyle === 'circle' ? `${btn.capSize}` : btn.capStyle === 'xda' ? `XDA ${btn.capSize}` : `LP ${btn.capSize}`;
+      ctx.fillText(`${swShort}·${capShort}`, 0, fontSize * 0.72);
+    }
+    ctx.restore();
+
+    // Rotation handle for selected rectangular keycap
+    if (isSel && g.capShape === 'rect') {
+      const handle = getRotationHandlePx(btn);
+      if (handle) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(handle.x, handle.y);
+        ctx.strokeStyle = '#f5c518';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(handle.x, handle.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#f5c518';
+        ctx.fill();
+        ctx.strokeStyle = '#14151a';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+}
+
+// --- Smart Auto-Placement for New Buttons ---
+
+function findFreePosition(templateBtn) {
+  const enc = getEnclosureById(config.enclosureId);
+  const sel = config.buttons.find(b => b.id === selectedId);
+  const seedX = sel ? sel.x + 26 : 0;
+  const seedY = sel ? sel.y : 0;
+
+  // Test spiral candidate offsets on a 2mm step
+  const maxR = Math.hypot(enc.width, enc.depth);
+  const candidates = [[seedX, seedY], [0, 0]];
+  for (let r = 8; r <= maxR; r += 6) {
+    const steps = Math.max(8, Math.round((2 * Math.PI * r) / 8));
+    for (let k = 0; k < steps; k++) {
+      const a = (k / steps) * Math.PI * 2;
+      candidates.push([
+        snapValue(seedX + Math.cos(a) * r, true),
+        snapValue(seedY + Math.sin(a) * r, true),
+      ]);
+    }
+  }
+
+  for (const [cx, cy] of candidates) {
+    const testBtn = { ...templateBtn, x: cx, y: cy };
+    const clamped = clampButtonToMargin(testBtn, enc);
+    testBtn.x = snapValue(clamped.x, snapEnabled);
+    testBtn.y = snapValue(clamped.y, snapEnabled);
+    const res = validateLayout({ ...config, buttons: [...config.buttons, testBtn] });
+    if (!res.issuesByButton.has(testBtn.id)) {
+      return { x: testBtn.x, y: testBtn.y, found: true };
+    }
+  }
+  const fallback = clampButtonToMargin({ ...templateBtn, x: 0, y: 0 }, enc);
+  return { x: snapValue(fallback.x, snapEnabled), y: snapValue(fallback.y, snapEnabled), found: false };
+}
+
+function nextButtonId() {
+  let n = config.buttons.length + 1;
+  while (config.buttons.some(b => b.id === `b${n}`)) n++;
+  return `b${n}`;
+}
+
+function nextButtonLabel(switchType) {
+  if (switchType === 'tact') {
+    let n = config.buttons.filter(b => b.switchType === 'tact').length + 1;
+    while (config.buttons.some(b => b.label === `Aux ${n}`)) n++;
+    return `Aux ${n}`;
+  }
+  let n = config.buttons.filter(b => b.switchType !== 'tact').length + 1;
+  while (config.buttons.some(b => b.label === `B${n}`)) n++;
+  return `B${n}`;
+}
+
+// --- UI Rendering ---
+
+function renderEnclosurePicker() {
+  const grid = document.getElementById('enclosure-grid');
+  const current = getEnclosureById(config.enclosureId);
+  document.getElementById('enclosure-tag').textContent = loc(current.name);
+  grid.innerHTML = '';
+  for (const enc of ENCLOSURE_SIZES) {
+    const btn = document.createElement('button');
+    btn.className = 'size-btn' + (enc.id === config.enclosureId ? ' active' : '');
+    btn.innerHTML = `<strong>${loc(enc.name)}</strong><span>${enc.width} × ${enc.depth} mm</span>`;
+    btn.onclick = () => {
+      if (config.enclosureId === enc.id) return;
+      pushHistory();
+      config.enclosureId = enc.id;
+      computeViewport();
+      persistAndRefresh();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+function renderTemplateRow() {
+  const row = document.getElementById('template-row');
+  row.innerHTML = '';
+  for (const tpl of Object.values(BYO_TEMPLATES)) {
+    const btn = document.createElement('button');
+    btn.className = 'pill-btn sm';
+    btn.textContent = loc(tpl.name);
+    btn.onclick = () => {
+      pushHistory();
+      config = tpl.build(config.enclosureId);
+      selectedId = config.buttons[0]?.id ?? null;
+      computeViewport();
+      persistAndRefresh();
+    };
+    row.appendChild(btn);
+  }
+}
+
+function renderSwitchCapControls(prefix, target, onChange) {
+  const swRow = document.getElementById(`${prefix}-switch-row`);
+  const styleGroup = document.getElementById(`${prefix}-cap-style-group`);
+  const styleRow = document.getElementById(`${prefix}-cap-style-row`);
+  const sizeGroup = document.getElementById(`${prefix}-cap-size-group`);
+  const sizeRow = document.getElementById(`${prefix}-cap-size-row`);
+  const xdaNote = document.getElementById(`${prefix}-xda-note`);
+
+  swRow.innerHTML = '';
+  for (const sw of SWITCH_TYPES) {
+    const btn = document.createElement('button');
+    btn.className = 'pill-btn sm' + (target.switchType === sw.id ? ' active' : '');
+    btn.textContent = loc(sw.label);
+    btn.onclick = () => {
+      let converted = false;
+      const next = { ...target, switchType: sw.id };
+      if (sw.id === 'tact') {
+        next.capStyle = 'tact';
+        next.capSize = 'tact';
+      } else {
+        if (next.capStyle === 'tact') {
+          next.capStyle = 'circle';
+          next.capSize = '24';
+        }
+        if (sw.id === 'choc' && next.capStyle === 'xda') {
+          next.capStyle = 'low-profile';
+          converted = true;
+        }
+      }
+      onChange(next, converted);
+    };
+    swRow.appendChild(btn);
+  }
+
+  const isTact = target.switchType === 'tact';
+  styleGroup.hidden = isTact;
+  sizeGroup.hidden = isTact;
+  if (isTact) return;
+
+  xdaNote.hidden = target.switchType !== 'choc';
+
+  styleRow.innerHTML = '';
+  for (const st of CAP_STYLES) {
+    const allowed = isCapAllowedForSwitch(target.switchType, st.id);
+    const btn = document.createElement('button');
+    btn.className = 'pill-btn sm' + (target.capStyle === st.id ? ' active' : '');
+    btn.textContent = loc(st.label);
+    btn.disabled = !allowed;
+    if (!allowed) btn.title = t('xdaBlocked');
+    btn.onclick = () => {
+      if (!allowed) return;
+      const next = { ...target, capStyle: st.id };
+      if (st.id === 'circle') {
+        if (!['24', '30'].includes(next.capSize)) next.capSize = '24';
+      } else {
+        if (!KEYCAP_SIZES.some(k => k.id === next.capSize)) next.capSize = '1u';
+      }
+      onChange(next, false);
+    };
+    styleRow.appendChild(btn);
+  }
+
+  sizeRow.innerHTML = '';
+  const sizeList = target.capStyle === 'circle' ? CIRCLE_SIZES : KEYCAP_SIZES;
+  for (const sz of sizeList) {
+    const btn = document.createElement('button');
+    btn.className = 'pill-btn sm' + (target.capSize === sz.id ? ' active' : '');
+    btn.textContent = typeof sz.label === 'string' ? sz.label : loc(sz.label);
+    btn.onclick = () => onChange({ ...target, capSize: sz.id }, false);
+    sizeRow.appendChild(btn);
+  }
+}
+
+function renderAddCard() {
+  const count = config.buttons.length;
+  document.getElementById('add-count-tag').textContent = `${count} / ${MAX_BUTTONS}`;
+  document.getElementById('btn-add-button').disabled = count >= MAX_BUTTONS;
+  renderSwitchCapControls('add', addDraft, (next, converted) => {
+    Object.assign(addDraft, next);
+    if (converted) showToast(t('toastXdaConverted'));
+    renderAddCard();
+  });
+}
+
+function renderInspector() {
+  const card = document.getElementById('inspector-card');
+  const hint = document.getElementById('no-selection-card');
+  const btn = config.buttons.find(b => b.id === selectedId);
+  card.hidden = !btn;
+  hint.hidden = !!btn;
+  if (!btn) return;
+
+  document.getElementById('insp-id-tag').textContent = btn.label || btn.id;
+  const labelInput = document.getElementById('insp-label');
+  if (document.activeElement !== labelInput) labelInput.value = btn.label;
+
+  const presetSel = document.getElementById('insp-label-preset');
+  if (!presetSel.options.length) {
+    presetSel.appendChild(new Option(t('presetPlaceholder'), ''));
+    for (const p of FUNCTION_PRESETS) presetSel.appendChild(new Option(p, p));
+  }
+  presetSel.value = FUNCTION_PRESETS.includes(btn.label) ? btn.label : '';
+
+  renderSwitchCapControls('insp', btn, (next, converted) => {
+    pushHistory();
+    Object.assign(btn, normalizeButton({ ...btn, ...next }));
+    if (converted) showToast(t('toastXdaConverted'));
+    persistAndRefresh();
+  });
+
+  const xInput = document.getElementById('insp-x');
+  const yInput = document.getElementById('insp-y');
+  if (document.activeElement !== xInput) xInput.value = btn.x;
+  if (document.activeElement !== yInput) yInput.value = btn.y;
+
+  const rotGroup = document.getElementById('insp-rot-group');
+  const showRot = btn.capStyle === 'xda' || btn.capStyle === 'low-profile';
+  rotGroup.hidden = !showRot;
+  if (showRot) {
+    document.getElementById('insp-rot').value = btn.rot || 0;
+    const rotNum = document.getElementById('insp-rot-num');
+    if (document.activeElement !== rotNum) rotNum.value = btn.rot || 0;
+  }
+
+  document.getElementById('btn-dup').disabled = config.buttons.length >= MAX_BUTTONS;
+}
+
+function renderValidationStatus() {
+  lastValidation = validateLayout(config);
+  const enc = getEnclosureById(config.enclosureId);
+  document.getElementById('count-pill').textContent = t('buttonsCount').replace('{n}', config.buttons.length);
+  document.getElementById('size-pill').textContent = `${loc(enc.name)} · ${enc.width} × ${enc.depth} mm`;
+
+  const pill = document.getElementById('validation-pill');
+  const issuesCard = document.getElementById('issues-card');
+  const issuesList = document.getElementById('issues-list');
+
+  if (lastValidation.empty) {
+    pill.textContent = t('statusEmpty');
+    pill.className = 'status-pill';
+    issuesCard.hidden = true;
+  } else if (lastValidation.valid) {
+    pill.textContent = t('statusOk');
+    pill.className = 'status-pill ok';
+    issuesCard.hidden = true;
+  } else {
+    pill.textContent = t('statusIssues').replace('{n}', lastValidation.issueCount);
+    pill.className = 'status-pill err';
+    issuesCard.hidden = false;
+    document.getElementById('issues-count-tag').textContent = String(lastValidation.issueCount);
+    issuesList.innerHTML = '';
+    const seen = new Set();
+    for (const [id, list] of lastValidation.issuesByButton.entries()) {
+      const btn = config.buttons.find(b => b.id === id);
+      for (const issue of list) {
+        const key = `${issue.type}:${issue.detail}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const li = document.createElement('li');
+        const label = btn ? btn.label : id;
+        const msg = issue.type === 'margin' ? `${label}: ${t('issueMargin')}`
+          : issue.type === 'clearance' ? `${issue.detail}`
+          : issue.type === 'overlap' ? `${issue.detail}`
+          : `${label}: ${t('issueIncompat')}`;
+        li.textContent = msg;
+        issuesList.appendChild(li);
+      }
+    }
+  }
+}
+
+function persistAndRefresh() {
+  config = saveByoConfig(config);
+  renderEnclosurePicker();
+  renderAddCard();
+  renderInspector();
+  renderValidationStatus();
+  renderCanvas();
+}
+
+// --- Canvas Pointer Interaction (Drag & Rotate) ---
+
+let dragState = null;
+
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+
+  // Check rotation handle on selected button first
+  const sel = config.buttons.find(b => b.id === selectedId);
+  if (sel) {
+    const handle = getRotationHandlePx(sel);
+    if (handle && Math.hypot(px - handle.x, py - handle.y) <= 11) {
+      pushHistory();
+      dragState = { mode: 'rotate', btn: sel };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+  }
+
+  const mmX = pxToMmX(px);
+  const mmY = pxToMmY(py);
+  const hit = hitTestButton(mmX, mmY);
+  if (hit) {
+    selectedId = hit.id;
+    pushHistory();
+    dragState = {
+      mode: 'move',
+      btn: hit,
+      offsetX: mmX - hit.x,
+      offsetY: mmY - hit.y,
+      moved: false,
+    };
+    canvas.setPointerCapture(e.pointerId);
+    renderInspector();
+    renderCanvas();
+  } else {
+    selectedId = null;
+    renderInspector();
+    renderCanvas();
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+
+  if (!dragState) {
+    const sel = config.buttons.find(b => b.id === selectedId);
+    const handle = sel ? getRotationHandlePx(sel) : null;
+    if (handle && Math.hypot(px - handle.x, py - handle.y) <= 11) {
+      canvas.style.cursor = 'grab';
+    } else if (hitTestButton(pxToMmX(px), pxToMmY(py))) {
+      canvas.style.cursor = 'move';
+    } else {
+      canvas.style.cursor = 'default';
+    }
+    return;
+  }
+
+  if (dragState.mode === 'move') {
+    const enc = getEnclosureById(config.enclosureId);
+    const rawX = snapValue(pxToMmX(px) - dragState.offsetX, snapEnabled);
+    const rawY = snapValue(pxToMmY(py) - dragState.offsetY, snapEnabled);
+    // Soft clamp inside outer enclosure bounds so user can never lose a button off-board
+    const maxX = enc.width / 2 - 2;
+    const maxY = enc.depth / 2 - 2;
+    dragState.btn.x = roundCoord(Math.max(-maxX, Math.min(maxX, rawX)));
+    dragState.btn.y = roundCoord(Math.max(-maxY, Math.min(maxY, rawY)));
+    dragState.moved = true;
+    renderInspector();
+    renderValidationStatus();
+    renderCanvas();
+  } else if (dragState.mode === 'rotate') {
+    const cx = mmToPxX(dragState.btn.x);
+    const cy = mmToPxY(dragState.btn.y);
+    let deg = Math.atan2(px - cx, -(py - cy)) * (180 / Math.PI);
+    deg = ((deg % 360) + 360) % 360;
+    const step = e.shiftKey ? 15 : 1;
+    dragState.btn.rot = Math.round(deg / step) * step % 360;
+    renderInspector();
+    renderValidationStatus();
+    renderCanvas();
+  }
+});
+
+canvas.addEventListener('pointerup', () => {
+  if (!dragState) return;
+  if (dragState.mode === 'move' && !dragState.moved) {
+    history.pop(); // no movement occurred
+    updateUndoButtons();
+  } else {
+    saveByoConfig(config);
+  }
+  dragState = null;
+});
+
+canvas.addEventListener('lostpointercapture', () => {
+  if (dragState) {
+    saveByoConfig(config);
+    dragState = null;
+  }
+});
+
+// --- Button & Control Wiring ---
+
+document.getElementById('btn-undo').onclick = undo;
+document.getElementById('btn-redo').onclick = redo;
+
+document.getElementById('btn-snap').onclick = e => {
+  snapEnabled = !snapEnabled;
+  e.currentTarget.classList.toggle('active', snapEnabled);
+  e.currentTarget.setAttribute('aria-pressed', String(snapEnabled));
+  e.currentTarget.textContent = snapEnabled ? t('snapOn') : t('snapOff');
+};
+
+document.getElementById('btn-add-button').onclick = () => {
+  if (config.buttons.length >= MAX_BUTTONS) {
+    showToast(t('toastMaxButtons'));
+    return;
+  }
+  pushHistory();
+  const draft = normalizeButton({
+    id: nextButtonId(),
+    label: nextButtonLabel(addDraft.switchType),
+    switchType: addDraft.switchType,
+    capStyle: addDraft.capStyle,
+    capSize: addDraft.capSize,
+    x: 0,
+    y: 0,
+    rot: 0,
+  });
+  const spot = findFreePosition(draft);
+  draft.x = spot.x;
+  draft.y = spot.y;
+  config.buttons.push(draft);
+  selectedId = draft.id;
+  if (!spot.found) showToast(t('toastNoSpace'));
+  persistAndRefresh();
+};
+
+document.getElementById('insp-label').addEventListener('input', e => {
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!btn) return;
+  btn.label = e.target.value.slice(0, 18);
+  document.getElementById('insp-id-tag').textContent = btn.label || btn.id;
+  saveByoConfig(config);
+  renderCanvas();
+});
+
+document.getElementById('insp-label-preset').addEventListener('change', e => {
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!btn || !e.target.value) return;
+  pushHistory();
+  btn.label = e.target.value;
+  persistAndRefresh();
+});
+
+for (const axis of ['x', 'y']) {
+  document.getElementById(`insp-${axis}`).addEventListener('change', e => {
+    const btn = config.buttons.find(b => b.id === selectedId);
+    if (!btn) return;
+    const val = parseFloat(e.target.value);
+    if (Number.isNaN(val)) return;
+    pushHistory();
+    btn[axis] = roundCoord(val);
+    persistAndRefresh();
+  });
+}
+
+document.getElementById('insp-rot').addEventListener('input', e => {
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!btn) return;
+  btn.rot = ((parseInt(e.target.value, 10) || 0) % 360 + 360) % 360;
+  document.getElementById('insp-rot-num').value = btn.rot;
+  renderValidationStatus();
+  renderCanvas();
+});
+document.getElementById('insp-rot').addEventListener('change', () => saveByoConfig(config));
+
+document.getElementById('insp-rot-num').addEventListener('change', e => {
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!btn) return;
+  pushHistory();
+  btn.rot = ((parseInt(e.target.value, 10) || 0) % 360 + 360) % 360;
+  persistAndRefresh();
+});
+
+document.getElementById('insp-rot-presets').addEventListener('click', e => {
+  const target = e.target.closest('button');
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!target || !btn) return;
+  pushHistory();
+  if (target.dataset.rot !== undefined) {
+    btn.rot = parseInt(target.dataset.rot, 10);
+  } else if (target.dataset.rotDelta !== undefined) {
+    btn.rot = ((btn.rot + parseInt(target.dataset.rotDelta, 10)) % 360 + 360) % 360;
+  }
+  persistAndRefresh();
+});
+
+document.getElementById('btn-dup').onclick = duplicateSelected;
+function duplicateSelected() {
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!btn) return;
+  if (config.buttons.length >= MAX_BUTTONS) {
+    showToast(t('toastMaxButtons'));
+    return;
+  }
+  pushHistory();
+  const copy = normalizeButton({ ...btn, id: nextButtonId(), label: nextButtonLabel(btn.switchType) });
+  const spot = findFreePosition(copy);
+  copy.x = spot.x;
+  copy.y = spot.y;
+  config.buttons.push(copy);
+  selectedId = copy.id;
+  if (!spot.found) showToast(t('toastNoSpace'));
+  persistAndRefresh();
+}
+
+document.getElementById('btn-mirror').onclick = () => {
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!btn) return;
+  pushHistory();
+  btn.x = roundCoord(-btn.x);
+  if (btn.rot) btn.rot = (360 - btn.rot) % 360;
+  persistAndRefresh();
+};
+
+document.getElementById('btn-del').onclick = deleteSelected;
+function deleteSelected() {
+  if (!selectedId) return;
+  pushHistory();
+  config.buttons = config.buttons.filter(b => b.id !== selectedId);
+  selectedId = config.buttons[config.buttons.length - 1]?.id ?? null;
+  persistAndRefresh();
+}
+
+function downloadSVG() {
+  const check = validateLayout(config);
+  if (check.empty) { showToast(t('toastEmpty')); return; }
+  if (!check.valid) { showToast(t('toastFixIssues')); return; }
+  const svg = generateCutoutSVG(config);
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.download = `ultra-arcade-byo-${config.enclosureId}.svg`;
+  a.href = url;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t('toastSvgSaved'));
+}
+
+document.getElementById('btn-export-svg').onclick = downloadSVG;
+document.getElementById('footer-svg').onclick = downloadSVG;
+
+document.getElementById('btn-open-3d').onclick = () => {
+  const check = validateLayout(config);
+  if (check.empty) { showToast(t('toastEmpty')); return; }
+  if (!check.valid) { showToast(t('toastFixIssues')); return; }
+  saveByoConfig(config);
+  const target = new URL('./builder.html', location.href);
+  target.searchParams.set('model', 'custom');
+  if (LANG === 'en') target.searchParams.set('lang', 'en');
+  try {
+    target.hash = '#byo=' + btoa(JSON.stringify(encodeByoCompact(config)));
+  } catch { /* localStorage already saved */ }
+  location.href = target.href;
+};
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement?.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) {
+    e.preventDefault();
+    redo();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && !typing) {
+    e.preventDefault();
+    duplicateSelected();
+    return;
+  }
+  if (typing) return;
+
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (selectedId) { e.preventDefault(); deleteSelected(); }
+    return;
+  }
+  const btn = config.buttons.find(b => b.id === selectedId);
+  if (!btn) return;
+  const step = e.shiftKey ? 5 : 1;
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); pushHistory(); btn.x = roundCoord(btn.x - step); persistAndRefresh(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); pushHistory(); btn.x = roundCoord(btn.x + step); persistAndRefresh(); }
+  if (e.key === 'ArrowUp')    { e.preventDefault(); pushHistory(); btn.y = roundCoord(btn.y - step); persistAndRefresh(); }
+  if (e.key === 'ArrowDown')  { e.preventDefault(); pushHistory(); btn.y = roundCoord(btn.y + step); persistAndRefresh(); }
+});
+
+window.addEventListener('resize', () => {
+  computeViewport();
+  renderCanvas();
+});
+
+// Boot
+applyI18n();
+renderTemplateRow();
+updateUndoButtons();
+computeViewport();
+persistAndRefresh();
