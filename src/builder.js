@@ -943,6 +943,31 @@ function createEditor(part, index, panel, cropModal, label) {
       hole.absarc(aux.position_m[0], -aux.position_m[2], (aux.hole_diameter_mm || 3.7) / 2000, 0, Math.PI * 2, true);
       shape.holes.push(hole);
     }
+    for (const mod of (customLayout.modules || [])) {
+      const g = getButtonGeometry(mod.byo);
+      const bx = mod.byo.x;
+      const by = mod.byo.y;
+      if (mode === 'top' && g.topCutoutShape === 'circle') {
+        const hole = new THREE.Path();
+        hole.absarc(bx / 1000, -by / 1000, g.topCutoutRadius / 1000, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+      } else {
+        const hw = mode === 'top' ? g.topCutoutHalfW : g.cutoutHalfW;
+        const hh = mode === 'top' ? g.topCutoutHalfH : g.cutoutHalfH;
+        const rad = ((mod.byo.rot || 0) * Math.PI) / 180;
+        const c = Math.cos(rad), s = Math.sin(rad);
+        const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([lx, ly]) => {
+          const wx = bx + lx * c - ly * s;
+          const wy = by + lx * s + ly * c;
+          return [wx / 1000, -wy / 1000];
+        });
+        const hole = new THREE.Path();
+        hole.moveTo(corners[0][0], corners[0][1]);
+        for (let k = 1; k < 4; k++) hole.lineTo(corners[k][0], corners[k][1]);
+        hole.closePath();
+        shape.holes.push(hole);
+      }
+    }
   }
 
   function buildProceduralEnclosure(customLayout) {
@@ -1003,7 +1028,7 @@ function createEditor(part, index, panel, cropModal, label) {
     const bUvs = new Float32Array(bPos.count * 2);
     for (let k = 0; k < bPos.count; k++) {
       bUvs[k * 2] = 1 - (bPos.getX(k) + w_m / 2) / w_m;
-      bUvs[k * 2 + 1] = (bPos.getY(k) + d_m / 2) / d_m;
+      bUvs[k * 2 + 1] = 1 - (bPos.getY(k) + d_m / 2) / d_m;
     }
     backGeo.setAttribute('uv', new THREE.BufferAttribute(bUvs, 2));
     backGeo.rotateX(Math.PI / 2);
@@ -1019,6 +1044,166 @@ function createEditor(part, index, panel, cropModal, label) {
     group.add(artBackPaper);
 
     return group;
+  }
+
+  function createOledScreenTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#040a12';
+    g.fillRect(0, 0, 256, 128);
+    // Top yellow-tinted zone (classic dual-color 0.96" SSD1306 OLED)
+    g.fillStyle = '#f5d442';
+    g.font = 'bold 20px monospace';
+    g.fillText('GP2040-CE', 12, 24);
+    g.font = 'bold 16px monospace';
+    g.textAlign = 'right';
+    g.fillText('XINPUT', 244, 24);
+    g.fillStyle = '#1b3a4b';
+    g.fillRect(8, 32, 240, 2);
+    // Main cyan-blue zone: mini controller graphic
+    g.strokeStyle = '#38e8ff';
+    g.fillStyle = '#38e8ff';
+    g.lineWidth = 2.5;
+    // Left directional dots
+    for (const [cx, cy, filled] of [[42, 68, false], [66, 68, false], [90, 78, true], [108, 104, false]]) {
+      g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2);
+      if (filled) g.fill(); else g.stroke();
+    }
+    // Right action dots
+    for (let r = 0; r < 2; r++) {
+      for (let col = 0; col < 4; col++) {
+        g.beginPath(); g.arc(146 + col * 26, 62 + r * 26, 8, 0, Math.PI * 2);
+        if (r === 0 && col === 0) g.fill(); else g.stroke();
+      }
+    }
+    g.textAlign = 'left';
+    g.font = '13px monospace';
+    g.fillText('1000Hz · SOCD:N', 12, 118);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  let oledScreenTex = null;
+
+  function buildOledModule3D(mod, topY) {
+    const grp = new THREE.Group();
+    const mountY = topY - 0.0046;
+    grp.position.set(mod.position_m[0], mountY, mod.position_m[2]);
+    if (mod.rotation_deg) grp.rotation.y = -THREE.MathUtils.degToRad(mod.rotation_deg);
+    grp.userData.mountY = mountY;
+
+    // 27.3 x 27.3 x 1.6 mm matte blue-black OLED PCB
+    const pcbMat = new THREE.MeshStandardMaterial({ color: 0x10253f, roughness: 0.48, metalness: 0.15 });
+    const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.0273, 0.0016, 0.0273), pcbMat);
+    pcb.castShadow = true; pcb.receiveShadow = true;
+    grp.add(pcb);
+
+    // 4 gold M2 corner mounting pads
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b355, roughness: 0.3, metalness: 0.85 });
+    for (const [mx, mz] of [[-0.0112, -0.0112], [0.0112, -0.0112], [-0.0112, 0.0112], [0.0112, 0.0112]]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0018, 16), goldMat);
+      pad.position.set(mx, 0, mz);
+      grp.add(pad);
+    }
+
+    // 4-pin I2C header along rear edge (-Z)
+    const hdrPlastic = new THREE.Mesh(
+      new THREE.BoxGeometry(0.0105, 0.0024, 0.0025),
+      new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.6 })
+    );
+    hdrPlastic.position.set(0, -0.0018, -0.0114);
+    grp.add(hdrPlastic);
+    for (let i = -1.5; i <= 1.5; i += 1) {
+      const pin = new THREE.Mesh(new THREE.BoxGeometry(0.0006, 0.004, 0.0006), goldMat);
+      pin.position.set(i * 0.00254, 0.0005, -0.0114);
+      grp.add(pin);
+    }
+
+    // Glossy glass bezel + glowing active display
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.0262, 0.0016, 0.0176),
+      new THREE.MeshPhysicalMaterial({ color: 0x070a10, roughness: 0.12, metalness: 0.05, clearcoat: 1.0 })
+    );
+    glass.position.set(0, 0.0016, 0.0012);
+    grp.add(glass);
+
+    if (!oledScreenTex) oledScreenTex = createOledScreenTexture();
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.0242, 0.0138),
+      new THREE.MeshStandardMaterial({ map: oledScreenTex, emissive: 0xffffff, emissiveMap: oledScreenTex, emissiveIntensity: 0.85, roughness: 0.15 })
+    );
+    screen.rotation.x = -Math.PI / 2;
+    screen.position.set(0, 0.00245, 0.0012);
+    grp.add(screen);
+
+    return grp;
+  }
+
+  function buildAnalogStickBox3D(mod, topY) {
+    const grp = new THREE.Group();
+    const mountY = 0.0062;
+    grp.position.set(mod.position_m[0], mountY, mod.position_m[2]);
+    if (mod.rotation_deg) grp.rotation.y = -THREE.MathUtils.degToRad(mod.rotation_deg);
+    grp.userData.mountY = mountY;
+
+    // 25.5 x 25.5 x 1.6 mm breakout PCB
+    const pcb = new THREE.Mesh(
+      new THREE.BoxGeometry(0.0255, 0.0016, 0.0255),
+      new THREE.MeshStandardMaterial({ color: 0x16221c, roughness: 0.5, metalness: 0.15 })
+    );
+    pcb.position.y = 0.0008;
+    grp.add(pcb);
+
+    // Metallic Alps/Hall gimbal box (16 x 16 x 11.5 mm)
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x8f96a3, roughness: 0.34, metalness: 0.82 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.0115, 0.016), metalMat);
+    box.position.y = 0.0016 + 0.00575;
+    box.castShadow = true;
+    grp.add(box);
+
+    // Two side potentiometer / Hall sensor pods
+    const potMat = new THREE.MeshStandardMaterial({ color: 0x1e8a5c, roughness: 0.45, metalness: 0.1 });
+    const potX = new THREE.Mesh(new THREE.BoxGeometry(0.0032, 0.0095, 0.011), potMat);
+    potX.position.set(0.0096, 0.0016 + 0.005, 0);
+    grp.add(potX);
+    const potZ = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.0095, 0.0032), potMat);
+    potZ.position.set(0, 0.0016 + 0.005, -0.0096);
+    grp.add(potZ);
+
+    // Smooth dark dome skirt sitting inside the 24mm circular gate
+    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x1d2026, roughness: 0.72, metalness: 0.04 });
+    const domeY = topY - mountY - 0.0045;
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0106, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x262a33, roughness: 0.45, metalness: 0.08 })
+    );
+    dome.position.y = domeY;
+    dome.castShadow = true;
+    grp.add(dome);
+
+    // Tapered stalk + concave thumbstick cap (Ø 18.5 mm) above top acrylic
+    const capBaseY = topY - mountY + 0.002;
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0034, 0.007, 20), rubberMat);
+    stalk.position.y = capBaseY + 0.0015;
+    grp.add(stalk);
+
+    const profile = [
+      new THREE.Vector2(0.0001, 0.0026),
+      new THREE.Vector2(0.0052, 0.0028),
+      new THREE.Vector2(0.0080, 0.0038),
+      new THREE.Vector2(0.0092, 0.0040),
+      new THREE.Vector2(0.0093, 0.0026),
+      new THREE.Vector2(0.0078, 0.0012),
+      new THREE.Vector2(0.0030, 0.0000),
+    ];
+    const cap = new THREE.Mesh(new THREE.LatheGeometry(profile, 36), rubberMat);
+    cap.position.y = capBaseY + 0.0042;
+    cap.castShadow = true; cap.receiveShadow = true;
+    grp.add(cap);
+
+    return grp;
   }
 
   function buildProceduralPcb(customLayout) {
@@ -1441,10 +1626,14 @@ function createEditor(part, index, panel, cropModal, label) {
     const mx = btns.filter(b => b.switchType === 'cherry').length;
     const choc = btns.filter(b => b.switchType === 'choc').length;
     const tact = btns.filter(b => b.switchType === 'tact').length;
+    const oled = btns.filter(b => b.switchType === 'oled').length;
+    const analog = btns.filter(b => b.switchType === 'analog').length;
     const parts = [];
     if (mx) parts.push(`${mx}× Cherry MX`);
     if (choc) parts.push(`${choc}× Choc V2`);
     if (tact) parts.push(`${tact}× Aux (Tact)`);
+    if (oled) parts.push(`${oled}× 0.96" OLED`);
+    if (analog) parts.push(`${analog}× Analog Stick`);
     return parts.join(' · ') || '—';
   }
 
@@ -1522,6 +1711,14 @@ function createEditor(part, index, panel, cropModal, label) {
       return [id, art ? `${t('colorClear')} · ${art}` :
         isSquareCap(button) ? `${colors[btn.spec.id]} · ${t('capProfile')}` : colors[btn.spec.id]];
     });
+    if (model.customByo && layout.modules?.length) {
+      for (const mod of layout.modules) {
+        const b = mod.byo;
+        const kind = mod.type === 'oled' ? '0.96" OLED (25×15 / 27.5×27.5 mm)' : 'Analog Stick Box (Ø24 / 22×22 mm)';
+        const rot = b.rot ? ` · ${b.rot}°` : '';
+        main.push([b.label || mod.id, `${kind} · (${b.x}, ${b.y} mm)${rot}`]);
+      }
+    }
     const auxiliary = state.tactCapsEnabled
       ? (layout.aux ?? []).map(aux => {
         const labelText = aux.label ?? aux.id.replace('Aux_', 'A');
@@ -1855,6 +2052,23 @@ function createEditor(part, index, panel, cropModal, label) {
     }
     for (const a of (layout.aux || [])) {
       cropCtx.beginPath(); cropCtx.arc(toX(a.position_m[0]), toY(a.position_m[2]), ((a.hole_diameter_mm ?? 4.4) * 0.0005 / w_m) * cw, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
+    }
+    for (const mod of (layout.modules || [])) {
+      const g = getButtonGeometry(mod.byo);
+      if (g.topCutoutShape === 'circle') {
+        cropCtx.beginPath();
+        cropCtx.arc(toX(mod.position_m[0]), toY(mod.position_m[2]), (g.topCutoutRadius * 0.001 / w_m) * cw, 0, Math.PI * 2);
+        cropCtx.fill(); cropCtx.stroke();
+      } else {
+        const rw = (g.topCutoutHalfW * 2 * 0.001 / w_m) * cw;
+        const rh = (g.topCutoutHalfH * 2 * 0.001 / h_m) * ch;
+        cropCtx.save();
+        cropCtx.translate(toX(mod.position_m[0]), toY(mod.position_m[2]));
+        if (mod.rotation_deg) cropCtx.rotate((mod.rotation_deg * Math.PI) / 180);
+        cropCtx.fillRect(-rw / 2, -rh / 2, rw, rh);
+        cropCtx.strokeRect(-rw / 2, -rh / 2, rw, rh);
+        cropCtx.restore();
+      }
     }
     cropCtx.restore();
   }
@@ -2391,6 +2605,15 @@ function createEditor(part, index, panel, cropModal, label) {
       });
       grp.add(tc); rootGroup.add(grp);
       tactSlots[aux.id] = { group: grp, meta: aux };
+    }
+
+    if (model.customByo && layout.modules?.length) {
+      const topY = layout.dimensions_mm.height / 1000;
+      for (const mod of layout.modules) {
+        const obj = mod.type === 'oled' ? buildOledModule3D(mod, topY) : buildAnalogStickBox3D(mod, topY);
+        rootGroup.add(obj);
+        switchInstances.push(obj);
+      }
     }
 
     byId('tact-toggle-row').closest('.card').hidden = !(layout.aux || []).length;

@@ -20,7 +20,12 @@ export const SWITCH_TYPES = [
   { id: 'choc',   label: { pt: 'Choc V2', en: 'Choc V2' } },
   { id: 'cherry', label: { pt: 'Cherry MX', en: 'Cherry MX' } },
   { id: 'tact',   label: { pt: 'Auxiliar (Tact)', en: 'Aux (Tact)' } },
+  { id: 'oled',   label: { pt: 'OLED 0.96"', en: '0.96" OLED' } },
+  { id: 'analog', label: { pt: 'Analógico', en: 'Analog Stick' } },
 ];
+
+export const isHardwareModule = item => item?.switchType === 'oled' || item?.switchType === 'analog';
+export const countSwitchButtons = list => (list ?? []).filter(item => !isHardwareModule(item)).length;
 
 export const CAP_STYLES = [
   { id: 'circle',      label: { pt: 'Redondo', en: 'Circle' } },
@@ -56,15 +61,17 @@ export function getEnclosureById(id) {
 
 export function isCapAllowedForSwitch(switchType, capStyle) {
   if (switchType === 'tact') return capStyle === 'tact';
+  if (switchType === 'oled') return capStyle === 'oled';
+  if (switchType === 'analog') return capStyle === 'analog';
   if (switchType === 'choc' && capStyle === 'xda') return false;
   return capStyle === 'circle' || capStyle === 'low-profile' || capStyle === 'xda';
 }
 
 export function normalizeButton(raw, fallbackIndex = 1) {
-  const sw = ['cherry', 'choc', 'tact'].includes(raw.switchType) ? raw.switchType : 'choc';
-  let capStyle = raw.capStyle ?? (sw === 'tact' ? 'tact' : 'circle');
-  if (sw === 'tact') {
-    capStyle = 'tact';
+  const sw = ['cherry', 'choc', 'tact', 'oled', 'analog'].includes(raw.switchType) ? raw.switchType : 'choc';
+  let capStyle = raw.capStyle ?? (['tact', 'oled', 'analog'].includes(sw) ? sw : 'circle');
+  if (sw === 'tact' || sw === 'oled' || sw === 'analog') {
+    capStyle = sw;
   } else {
     if (!['circle', 'low-profile', 'xda'].includes(capStyle)) capStyle = 'circle';
     if (sw === 'choc' && capStyle === 'xda') capStyle = 'low-profile';
@@ -72,6 +79,10 @@ export function normalizeButton(raw, fallbackIndex = 1) {
   let capSize = raw.capSize;
   if (capStyle === 'tact') {
     capSize = 'tact';
+  } else if (capStyle === 'oled') {
+    capSize = '0.96';
+  } else if (capStyle === 'analog') {
+    capSize = 'box';
   } else if (capStyle === 'circle') {
     capSize = capSize === '30' ? '30' : '24';
   } else {
@@ -82,7 +93,7 @@ export function normalizeButton(raw, fallbackIndex = 1) {
     : (((Number(raw.rot) || 0) % 360) + 360) % 360;
   return {
     id: String(raw.id || `btn_${fallbackIndex}`),
-    label: String(raw.label ?? `B${fallbackIndex}`).slice(0, 18),
+    label: String(raw.label ?? (sw === 'oled' ? 'OLED' : sw === 'analog' ? 'L-Stick' : `B${fallbackIndex}`)).slice(0, 18),
     switchType: sw,
     capStyle,
     capSize,
@@ -100,8 +111,37 @@ export function snapValue(v, enabled = true, step = SNAP_GRID_MM) {
   return enabled ? Math.round(v / step) * step : roundCoord(v);
 }
 
-// Geometry descriptors in mm for a placed button
+// Geometry descriptors in mm for a placed button or hardware module
 export function getButtonGeometry(btn) {
+  if (btn.switchType === 'oled' || btn.capStyle === 'oled') {
+    return {
+      capShape: 'rect',
+      capHalfW: 13.75,   // 27.5 x 27.5 mm standard 0.96" SSD1306 OLED PCB
+      capHalfH: 13.75,
+      cutoutShape: 'rect',
+      cutoutHalfW: 13.75,
+      cutoutHalfH: 13.75,
+      topCutoutShape: 'rect',
+      topCutoutHalfW: 12.5, // 25.0 x 15.0 mm active glass viewing window
+      topCutoutHalfH: 7.5,
+      width: 27.5,
+      height: 27.5,
+    };
+  }
+  if (btn.switchType === 'analog' || btn.capStyle === 'analog') {
+    return {
+      capShape: 'rect',
+      capHalfW: 13.0,    // 26 x 26 mm analog stick breakout box footprint
+      capHalfH: 13.0,
+      cutoutShape: 'rect',
+      cutoutHalfW: 11.0, // 22 x 22 mm gimbal box pocket
+      cutoutHalfH: 11.0,
+      topCutoutShape: 'circle',
+      topCutoutRadius: 12.0, // 24.0 mm circular thumbstick gate opening
+      width: 26.0,
+      height: 26.0,
+    };
+  }
   if (btn.switchType === 'tact' || btn.capStyle === 'tact') {
     return {
       capShape: 'circle',
@@ -248,8 +288,8 @@ export function getButtonAABBHalfExtents(btn) {
   const rad = ((btn.rot || 0) * Math.PI) / 180;
   const c = Math.abs(Math.cos(rad));
   const s = Math.abs(Math.sin(rad));
-  const hw = Math.max(g.capHalfW, g.topCutoutHalfW);
-  const hh = Math.max(g.capHalfH, g.topCutoutHalfH);
+  const hw = Math.max(g.capHalfW, g.topCutoutShape === 'rect' ? g.topCutoutHalfW : (g.topCutoutRadius ?? 0));
+  const hh = Math.max(g.capHalfH, g.topCutoutShape === 'rect' ? g.topCutoutHalfH : (g.topCutoutRadius ?? 0));
   return {
     ex: hw * c + hh * s,
     ey: hw * s + hh * c,
@@ -335,7 +375,7 @@ export function validateLayout(config) {
     }
   }
 
-  const tooMany = buttons.length > MAX_BUTTONS;
+  const tooMany = countSwitchButtons(buttons) > MAX_BUTTONS;
   return {
     valid: !tooMany && issuesByButton.size === 0 && buttons.length > 0,
     empty: buttons.length === 0,
@@ -454,7 +494,7 @@ export function saveByoConfig(config) {
   const clean = {
     v: 1,
     enclosureId: getEnclosureById(config.enclosureId).id,
-    buttons: (config.buttons ?? []).slice(0, MAX_BUTTONS).map((b, i) => normalizeButton(b, i + 1)),
+    buttons: (config.buttons ?? []).map((b, i) => normalizeButton(b, i + 1)),
   };
   try {
     localStorage.setItem(BYO_STORAGE_KEY, JSON.stringify(clean));
@@ -473,7 +513,7 @@ export function loadByoConfig() {
         return {
           v: 1,
           enclosureId: getEnclosureById(parsed.enclosureId).id,
-          buttons: parsed.buttons.slice(0, MAX_BUTTONS).map((b, i) => normalizeButton(b, i + 1)),
+          buttons: parsed.buttons.map((b, i) => normalizeButton(b, i + 1)),
         };
       }
     }
@@ -497,11 +537,11 @@ export function decodeBase64Json(b64) {
 }
 
 export function encodeByoCompact(config) {
-  const swMap = { choc: 0, cherry: 1, tact: 2 };
-  const stMap = { circle: 0, 'low-profile': 1, xda: 2, tact: 3 };
+  const swMap = { choc: 0, cherry: 1, tact: 2, oled: 3, analog: 4 };
+  const stMap = { circle: 0, 'low-profile': 1, xda: 2, tact: 3, oled: 4, analog: 5 };
   return {
     e: getEnclosureById(config.enclosureId).id,
-    b: (config.buttons ?? []).slice(0, MAX_BUTTONS).map(btn => [
+    b: (config.buttons ?? []).map(btn => [
       btn.id,
       btn.label,
       swMap[btn.switchType] ?? 0,
@@ -516,12 +556,12 @@ export function encodeByoCompact(config) {
 
 export function decodeByoCompact(data) {
   if (!data || !Array.isArray(data.b)) return null;
-  const swRev = ['choc', 'cherry', 'tact'];
-  const stRev = ['circle', 'low-profile', 'xda', 'tact'];
+  const swRev = ['choc', 'cherry', 'tact', 'oled', 'analog'];
+  const stRev = ['circle', 'low-profile', 'xda', 'tact', 'oled', 'analog'];
   return {
     v: 1,
     enclosureId: getEnclosureById(data.e).id,
-    buttons: data.b.slice(0, MAX_BUTTONS).map((row, i) => normalizeButton({
+    buttons: data.b.map((row, i) => normalizeButton({
       id: row[0],
       label: row[1],
       switchType: swRev[row[2]] ?? 'choc',
@@ -538,18 +578,30 @@ export function decodeByoCompact(data) {
 
 export function buildCustomLayoutFor3D(config) {
   const enc = getEnclosureById(config.enclosureId);
-  const buttons = (config.buttons ?? []).slice(0, MAX_BUTTONS).map((b, i) => normalizeButton(b, i + 1));
-  const hasCherry = buttons.some(b => b.switchType === 'cherry');
-  const layerCount = hasCherry ? 7 : 5;
+  const buttons = (config.buttons ?? []).map((b, i) => normalizeButton(b, i + 1));
+  const hasTallHardware = buttons.some(b => b.switchType === 'cherry' || b.switchType === 'analog');
+  const layerCount = hasTallHardware ? 7 : 5;
   const heightMm = layerCount * 3.0;
   const topY = heightMm / 1000;
 
   const mainButtons = [];
   const auxButtons = [];
+  const modules = [];
 
   for (const btn of buttons) {
     const x_m = btn.x / 1000;
     const z_m = btn.y / 1000;
+    if (btn.switchType === 'oled' || btn.switchType === 'analog') {
+      modules.push({
+        id: btn.id,
+        type: btn.switchType,
+        label: btn.label,
+        rotation_deg: btn.rot || 0,
+        position_m: [x_m, topY, z_m],
+        byo: btn,
+      });
+      continue;
+    }
     if (btn.switchType === 'tact') {
       auxButtons.push({
         id: btn.id,
@@ -562,21 +614,24 @@ export function buildCustomLayoutFor3D(config) {
     }
 
     const geom = getButtonGeometry(btn);
-    // Compute physically consistent switch & cap Y heights for 5-layer (15mm) or 7-layer (21mm) acrylic stack
+    // Exact Y placement derived from GLB vertex bounds:
+    // switch_cherry_mx.glb: MX_Housing top = +10.90mm, MX_Stem top = +15.60mm
+    // switch_choc.glb: Switch_Body top = +1.70mm, Switch_Stem top = +5.00mm
+    // cap_xda.glb: 0..9.10mm | cap_xvx_low_profile.glb: 0..4.50mm | cap_20_9/26_15: 0.36..6.38mm
     let switchY, capY;
     if (btn.switchType === 'cherry') {
-      switchY = topY - 0.012; // sits deep in 7-layer stack (0.009m on 21mm)
+      switchY = topY - 0.012; // 9.0mm on 21mm stack -> MX_Stem top at 24.6mm
       capY = btn.capStyle === 'xda'
-        ? topY - 0.0015
+        ? topY - 0.0015       // 19.5mm -> top at 28.6mm (4.0mm clear above stem)
         : btn.capStyle === 'low-profile'
-          ? topY - 0.001
-          : topY - 0.002;
+          ? switchY + 0.0124  // 21.4mm -> top at 25.9mm (1.3mm clear above stem, zero clipping)
+          : switchY + 0.0114; // 20.4mm -> top at 26.78mm (2.18mm clear above stem, zero clipping)
     } else {
-      // Choc V2
-      switchY = topY - 0.003; // sits on upper plate (0.012m on 15mm, 0.018m on 21mm)
+      // Choc V2: Switch_Stem top at switchY + 5.0mm
+      switchY = topY - 0.003; // Stem top at topY + 2.0mm
       capY = btn.capStyle === 'low-profile'
-        ? topY - 0.001
-        : topY - 0.003;
+        ? topY - 0.001        // top at topY + 3.5mm (1.5mm clear above stem)
+        : topY - 0.003;       // top at topY + 3.38mm (1.38mm clear above stem)
     }
 
     const entry = {
@@ -614,6 +669,7 @@ export function buildCustomLayoutFor3D(config) {
     layer_count: layerCount,
     buttons: mainButtons,
     aux: auxButtons,
+    modules,
     bolts: [],
     pcb_offset_m: [0, 0, 0],
   };
@@ -635,7 +691,7 @@ export function generateCutoutSVG(config) {
   const D = enc.depth;
   const cx = W / 2;
   const cy = D / 2;
-  const buttons = (config.buttons ?? []).slice(0, MAX_BUTTONS).map((b, i) => normalizeButton(b, i + 1));
+  const buttons = (config.buttons ?? []).map((b, i) => normalizeButton(b, i + 1));
 
   const switchCutouts = [];
   const topCutouts = [];
@@ -646,22 +702,34 @@ export function generateCutoutSVG(config) {
     const px = roundCoord(cx + btn.x);
     const py = roundCoord(cy + btn.y);
     const rotAttr = btn.rot ? ` transform="rotate(${btn.rot} ${px} ${py})"` : '';
-    const swTag = btn.switchType === 'cherry' ? 'MX' : btn.switchType === 'choc' ? 'CHOC' : 'AUX';
-    const capTag = btn.capStyle === 'circle' ? `${btn.capSize}mm` : btn.capStyle === 'tact' ? 'Tact' : `${btn.capStyle.toUpperCase()} ${btn.capSize}`;
+    const swTag = btn.switchType === 'cherry' ? 'MX'
+      : btn.switchType === 'choc' ? 'CHOC'
+      : btn.switchType === 'oled' ? 'OLED'
+      : btn.switchType === 'analog' ? 'ANALOG'
+      : 'AUX';
+    const capTag = btn.capStyle === 'circle' ? `${btn.capSize}mm`
+      : btn.capStyle === 'tact' ? 'Tact'
+      : btn.capStyle === 'oled' ? '0.96"'
+      : btn.capStyle === 'analog' ? 'Box'
+      : `${btn.capStyle.toUpperCase()} ${btn.capSize}`;
 
     if (g.cutoutShape === 'circle') {
       switchCutouts.push(
         `    <circle cx="${px}" cy="${py}" r="${g.cutoutRadius}" data-label="${escapeXml(btn.label)}" data-switch="${swTag}" />`
       );
-      topCutouts.push(
-        `    <circle cx="${px}" cy="${py}" r="${g.topCutoutRadius}" data-label="${escapeXml(btn.label)}" />`
-      );
     } else {
       const sx = roundCoord(px - g.cutoutHalfW);
       const sy = roundCoord(py - g.cutoutHalfH);
       switchCutouts.push(
-        `    <rect x="${sx}" y="${sy}" width="${g.cutoutHalfW * 2}" height="${g.cutoutHalfH * 2}" rx="0.5"${rotAttr} data-label="${escapeXml(btn.label)}" data-switch="${swTag}" />`
+        `    <rect x="${sx}" y="${sy}" width="${roundCoord(g.cutoutHalfW * 2)}" height="${roundCoord(g.cutoutHalfH * 2)}" rx="0.5"${rotAttr} data-label="${escapeXml(btn.label)}" data-switch="${swTag}" />`
       );
+    }
+
+    if (g.topCutoutShape === 'circle') {
+      topCutouts.push(
+        `    <circle cx="${px}" cy="${py}" r="${g.topCutoutRadius}" data-label="${escapeXml(btn.label)}" />`
+      );
+    } else {
       const tx = roundCoord(px - g.topCutoutHalfW);
       const ty = roundCoord(py - g.topCutoutHalfH);
       topCutouts.push(

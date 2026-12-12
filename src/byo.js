@@ -10,6 +10,8 @@ import {
   KEYCAP_SIZES,
   FUNCTION_PRESETS,
   BYO_TEMPLATES,
+  isHardwareModule,
+  countSwitchButtons,
   getEnclosureById,
   getButtonGeometry,
   isCapAllowedForSwitch,
@@ -52,12 +54,12 @@ const I18N = {
     legendRules: 'Margem 5 mm · Ponte mín. 3 mm',
     enclosureTitle: 'Tamanho da Caixa',
     templatesTitle: 'Começar de um modelo',
-    addTitle: 'Adicionar Botão',
-    switchLabel: 'Switch',
+    addTitle: 'Adicionar Botão / Módulo',
+    switchLabel: 'Switch / Módulo',
     capStyleLabel: 'Tipo de Capa',
     capSizeLabel: 'Tamanho',
     xdaBlocked: 'XDA não pode ser usado com switch Choc V2.',
-    addButton: '+ Adicionar botão',
+    addButton: '+ Adicionar',
     inspectorTitle: 'Botão Selecionado',
     funcLabel: 'Função / Rótulo',
     presetPlaceholder: 'Sugestões...',
@@ -103,12 +105,12 @@ const I18N = {
     legendRules: '5 mm margin · 3 mm min bridge',
     enclosureTitle: 'Enclosure Size',
     templatesTitle: 'Start from a template',
-    addTitle: 'Add Button',
-    switchLabel: 'Switch',
+    addTitle: 'Add Button / Module',
+    switchLabel: 'Switch / Module',
     capStyleLabel: 'Cap Style',
     capSizeLabel: 'Size',
     xdaBlocked: 'XDA cannot be used on Choc V2 switches.',
-    addButton: '+ Add Button',
+    addButton: '+ Add',
     inspectorTitle: 'Selected Button',
     funcLabel: 'Function / Label',
     presetPlaceholder: 'Presets...',
@@ -447,14 +449,70 @@ function renderCanvas() {
       ? { fill: 'rgba(76, 201, 240, 0.22)', stroke: '#4cc9f0', badge: '#9ee4fb' }
       : btn.switchType === 'tact'
         ? { fill: 'rgba(192, 132, 252, 0.26)', stroke: '#c084fc', badge: '#e4c7ff' }
-        : { fill: 'rgba(245, 197, 24, 0.20)', stroke: '#f5c518', badge: '#fde27c' };
+        : btn.switchType === 'oled'
+          ? { fill: 'rgba(45, 212, 191, 0.16)', stroke: '#2dd4bf', badge: '#99f6e4' }
+          : btn.switchType === 'analog'
+            ? { fill: 'rgba(52, 211, 153, 0.16)', stroke: '#34d399', badge: '#a7f3d0' }
+            : { fill: 'rgba(245, 197, 24, 0.20)', stroke: '#f5c518', badge: '#fde27c' };
 
     ctx.save();
     ctx.translate(px, py);
     if (btn.rot) ctx.rotate((btn.rot * Math.PI) / 180);
 
-    // 1. Cap silhouette
-    if (g.capShape === 'circle') {
+    // 1. Cap / Module silhouette
+    if (btn.switchType === 'oled') {
+      const rw = g.capHalfW * 2 * scale;
+      const rh = g.capHalfH * 2 * scale;
+      drawRoundedRectPath(ctx, -rw / 2, -rh / 2, rw, rh, 2 * scale);
+      ctx.fillStyle = hasErr ? 'rgba(242, 95, 92, 0.30)' : '#0f1722';
+      ctx.fill();
+      ctx.strokeStyle = hasErr ? '#f25f5c' : isSel ? '#ffffff' : palette.stroke;
+      ctx.lineWidth = isSel ? 2.4 : 1.5;
+      ctx.stroke();
+
+      // 4-pin I2C header dots at top
+      ctx.fillStyle = '#d4a11c';
+      for (let h = -1.5; h <= 1.5; h += 1) {
+        ctx.beginPath();
+        ctx.arc(h * 2.54 * scale, -rh / 2 + 2.4 * scale, 0.8 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Active 25 x 15 mm glass screen window
+      const vw = g.topCutoutHalfW * 2 * scale;
+      const vh = g.topCutoutHalfH * 2 * scale;
+      ctx.fillStyle = '#06111c';
+      ctx.fillRect(-vw / 2, -vh / 2 + 1.2 * scale, vw, vh);
+      ctx.strokeStyle = hasErr ? 'rgba(242, 95, 92, 0.85)' : '#2dd4bf';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-vw / 2, -vh / 2 + 1.2 * scale, vw, vh);
+    } else if (btn.switchType === 'analog') {
+      const rw = g.capHalfW * 2 * scale;
+      const rh = g.capHalfH * 2 * scale;
+      drawRoundedRectPath(ctx, -rw / 2, -rh / 2, rw, rh, 2.5 * scale);
+      ctx.fillStyle = hasErr ? 'rgba(242, 95, 92, 0.30)' : palette.fill;
+      ctx.fill();
+      ctx.strokeStyle = hasErr ? '#f25f5c' : isSel ? '#ffffff' : palette.stroke;
+      ctx.lineWidth = isSel ? 2.4 : 1.5;
+      ctx.stroke();
+
+      // 24 mm circular top gate cutout (dashed)
+      ctx.beginPath();
+      ctx.arc(0, 0, g.topCutoutRadius * scale, 0, Math.PI * 2);
+      ctx.strokeStyle = hasErr ? 'rgba(242, 95, 92, 0.85)' : 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([3, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Thumbstick cap (18.5 mm OD)
+      ctx.beginPath();
+      ctx.arc(0, 0, 9.25 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20, 24, 34, 0.85)';
+      ctx.fill();
+      ctx.strokeStyle = palette.stroke;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else if (g.capShape === 'circle') {
       ctx.beginPath();
       ctx.arc(0, 0, g.capRadius * scale, 0, Math.PI * 2);
       ctx.fillStyle = hasErr ? 'rgba(242, 95, 92, 0.30)' : palette.fill;
@@ -508,6 +566,16 @@ function renderCanvas() {
     ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
     if (btn.switchType === 'tact') {
       ctx.fillText(btn.label, 0, -g.capRadius * scale - 6);
+    } else if (btn.switchType === 'oled') {
+      ctx.fillStyle = '#5eead4';
+      ctx.fillText(btn.label || 'OLED', 0, -1 * scale);
+      ctx.font = `600 ${Math.max(7, fontSize - 2.5)}px system-ui, sans-serif`;
+      ctx.fillText('0.96" OLED', 0, 3.8 * scale);
+    } else if (btn.switchType === 'analog') {
+      ctx.fillText(btn.label || 'L-Stick', 0, -2);
+      ctx.fillStyle = palette.badge;
+      ctx.font = `600 ${Math.max(7, fontSize - 2.5)}px system-ui, sans-serif`;
+      ctx.fillText('ANALOG', 0, fontSize * 0.72);
     } else {
       ctx.fillText(btn.label, 0, -2.5);
       ctx.fillStyle = palette.badge;
@@ -585,12 +653,17 @@ function nextButtonId() {
 }
 
 function nextButtonLabel(switchType) {
+  if (switchType === 'oled') return 'OLED';
+  if (switchType === 'analog') {
+    const count = config.buttons.filter(b => b.switchType === 'analog').length;
+    return count === 0 ? 'L-Stick' : count === 1 ? 'R-Stick' : `Stick ${count + 1}`;
+  }
   if (switchType === 'tact') {
     let n = config.buttons.filter(b => b.switchType === 'tact').length + 1;
     while (config.buttons.some(b => b.label === `Aux ${n}`)) n++;
     return `Aux ${n}`;
   }
-  let n = config.buttons.filter(b => b.switchType !== 'tact').length + 1;
+  let n = config.buttons.filter(b => !isHardwareModule(b) && b.switchType !== 'tact').length + 1;
   while (config.buttons.some(b => b.label === `B${n}`)) n++;
   return `B${n}`;
 }
@@ -651,11 +724,11 @@ function renderSwitchCapControls(prefix, target, onChange) {
     btn.onclick = () => {
       let converted = false;
       const next = { ...target, switchType: sw.id };
-      if (sw.id === 'tact') {
-        next.capStyle = 'tact';
-        next.capSize = 'tact';
+      if (sw.id === 'tact' || sw.id === 'oled' || sw.id === 'analog') {
+        next.capStyle = sw.id;
+        next.capSize = sw.id === 'oled' ? '0.96' : sw.id === 'analog' ? 'box' : 'tact';
       } else {
-        if (next.capStyle === 'tact') {
+        if (['tact', 'oled', 'analog'].includes(next.capStyle)) {
           next.capStyle = 'circle';
           next.capSize = '24';
         }
@@ -669,10 +742,10 @@ function renderSwitchCapControls(prefix, target, onChange) {
     swRow.appendChild(btn);
   }
 
-  const isTact = target.switchType === 'tact';
-  styleGroup.hidden = isTact;
-  sizeGroup.hidden = isTact;
-  if (isTact) return;
+  const noCapOptions = ['tact', 'oled', 'analog'].includes(target.switchType);
+  styleGroup.hidden = noCapOptions;
+  sizeGroup.hidden = noCapOptions;
+  if (noCapOptions) return;
 
   xdaNote.hidden = target.switchType !== 'choc';
 
@@ -709,9 +782,9 @@ function renderSwitchCapControls(prefix, target, onChange) {
 }
 
 function renderAddCard() {
-  const count = config.buttons.length;
+  const count = countSwitchButtons(config.buttons);
   document.getElementById('add-count-tag').textContent = `${count} / ${MAX_BUTTONS}`;
-  document.getElementById('btn-add-button').disabled = count >= MAX_BUTTONS;
+  document.getElementById('btn-add-button').disabled = !isHardwareModule(addDraft) && count >= MAX_BUTTONS;
   renderSwitchCapControls('add', addDraft, (next, converted) => {
     Object.assign(addDraft, next);
     if (converted) showToast(t('toastXdaConverted'));
@@ -751,7 +824,7 @@ function renderInspector() {
   if (document.activeElement !== yInput) yInput.value = btn.y;
 
   const rotGroup = document.getElementById('insp-rot-group');
-  const showRot = btn.capStyle === 'xda' || btn.capStyle === 'low-profile';
+  const showRot = ['xda', 'low-profile', 'oled', 'analog'].includes(btn.capStyle);
   rotGroup.hidden = !showRot;
   if (showRot) {
     document.getElementById('insp-rot').value = btn.rot || 0;
@@ -759,13 +832,13 @@ function renderInspector() {
     if (document.activeElement !== rotNum) rotNum.value = btn.rot || 0;
   }
 
-  document.getElementById('btn-dup').disabled = config.buttons.length >= MAX_BUTTONS;
+  document.getElementById('btn-dup').disabled = !isHardwareModule(btn) && countSwitchButtons(config.buttons) >= MAX_BUTTONS;
 }
 
 function renderValidationStatus() {
   lastValidation = validateLayout(config);
   const enc = getEnclosureById(config.enclosureId);
-  document.getElementById('count-pill').textContent = t('buttonsCount').replace('{n}', config.buttons.length);
+  document.getElementById('count-pill').textContent = t('buttonsCount').replace('{n}', countSwitchButtons(config.buttons));
   document.getElementById('size-pill').textContent = `${loc(enc.name)} · ${enc.width} × ${enc.depth} mm`;
 
   const pill = document.getElementById('validation-pill');
@@ -934,7 +1007,7 @@ document.getElementById('btn-snap').onclick = e => {
 };
 
 document.getElementById('btn-add-button').onclick = () => {
-  if (config.buttons.length >= MAX_BUTTONS) {
+  if (!isHardwareModule(addDraft) && countSwitchButtons(config.buttons) >= MAX_BUTTONS) {
     showToast(t('toastMaxButtons'));
     return;
   }
@@ -1022,7 +1095,7 @@ document.getElementById('btn-dup').onclick = duplicateSelected;
 function duplicateSelected() {
   const btn = config.buttons.find(b => b.id === selectedId);
   if (!btn) return;
-  if (config.buttons.length >= MAX_BUTTONS) {
+  if (!isHardwareModule(btn) && countSwitchButtons(config.buttons) >= MAX_BUTTONS) {
     showToast(t('toastMaxButtons'));
     return;
   }

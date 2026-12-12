@@ -129,6 +129,8 @@ body {
 .dot-choc { background: var(--choc); }
 .dot-cherry { background: var(--cherry); }
 .dot-tact { background: var(--tact); }
+.dot-oled { background: #2dd4bf; }
+.dot-analog { background: #34d399; }
 .legend-sep { opacity: 0.45; }
 
 aside {
