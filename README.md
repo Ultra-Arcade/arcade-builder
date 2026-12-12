@@ -1,6 +1,6 @@
 # Ultra Arcade Builder
 
-Configure a Hitbox FLAT, FLAT XL, FLAT WXL, FLAT WXL MX, FLAT XL14, FLAT WMX, FLAT PLAT, or FLAT PLAT ALT in 3D. Change the materials, buttons, artwork, and hardware, then download a PNG build sheet from **Revisão → Baixar ficha (PNG)**. The sheet includes front and rear views and the order selections. Customers still need the original files for custom artwork.
+Configure a Hitbox FLAT, FLAT XL, FLAT WXL, FLAT WXL MX, FLAT XL14, FLAT WMX, FLAT PLAT, FLAT PLAT ALT, or FLAT Split in 3D. Change the materials, buttons, artwork, and hardware, then download a PNG build sheet from **Revisão → Baixar ficha (PNG)**. The sheet includes front and rear views and the order selections. Customers still need the original files for custom artwork.
 
 The interface defaults to Brazilian Portuguese. Add `?lang=en` for English.
 
@@ -28,3 +28,9 @@ The renderer defaults to five layers. The PLAT preview uses six 3 mm plates and 
 The previous Construct 2 project and its original instructions are under [legacy/](legacy/README.md).
 
 The repository retains its GPL-3.0 [license](LICENSE). The vendored Three.js code has its own [MIT license](vendor/three/LICENSE).
+
+## Split builds
+
+Each split entry in `assets/controllers.json` references exactly two IDs from [the module catalog](assets/modules.json), left first. Register each module once with its side, name, layout, enclosure and PCB. Use local coordinates centered on its own enclosure. Another pair can reuse either ID. The 22 mm gap is for the preview.
+
+Choose the editing module or click one of its buttons. Materials, artwork, switch choice and controls belong to that module. Quantity and console options apply to the pair. Both switch choices are required for one combined build sheet. Shared links store settings by module ID. Uploaded artwork stays local.

@@ -1,0 +1,150 @@
+{
+  "model": "LeftLeverless",
+  "units": "meters",
+  "dimensions_mm": {
+    "width": 135,
+    "depth": 168,
+    "height": 15
+  },
+  "layer_thickness_mm": 3,
+  "buttons": [
+    {
+      "id": "Left",
+      "group": "directional",
+      "size_mm": 24,
+      "position_m": [
+        -0.0372963,
+        0.012,
+        -0.0598156
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "Down",
+      "group": "directional",
+      "size_mm": 24,
+      "position_m": [
+        -0.0082013,
+        0.012,
+        -0.0596956
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "Right",
+      "group": "directional",
+      "size_mm": 24,
+      "position_m": [
+        0.0183987,
+        0.012,
+        -0.0483456
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "Up",
+      "group": "directional",
+      "size_mm": 30,
+      "position_m": [
+        0.0358987,
+        0.012,
+        0.0047544
+      ],
+      "hole_diameter_mm": 27.15
+    }
+  ],
+  "bolts": [
+    {
+      "id": "Bolt_1",
+      "position_m": [
+        -0.06,
+        0,
+        -0.0765
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_2",
+      "position_m": [
+        -0.06,
+        0,
+        -0.0383538
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_3",
+      "position_m": [
+        -0.06,
+        0,
+        0.0235
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_4",
+      "position_m": [
+        -0.06,
+        0,
+        0.0764983
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_5",
+      "position_m": [
+        0.0,
+        0,
+        0.0764983
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_6",
+      "position_m": [
+        0.0151911,
+        0,
+        0.0235
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_7",
+      "position_m": [
+        0.06,
+        0,
+        -0.0765
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_8",
+      "position_m": [
+        0.06,
+        0,
+        0.0235
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_9",
+      "position_m": [
+        0.06,
+        0,
+        0.0764983
+      ],
+      "hole_diameter_mm": 3.6
+    }
+  ],
+  "aux": [],
+  "pcb_offset_m": [
+    0,
+    0.006,
+    0
+  ],
+  "exploded_offsets_m": {
+    "pcb": 0.022,
+    "switch": 0.038,
+    "cap": 0.072
+  }
+}

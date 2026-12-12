@@ -152,5 +152,25 @@
     },
     "cropRearArtwork": true,
     "rgbButtons": false
+  },
+  {
+    "id": "flat-split",
+    "name": "Hitbox FLAT Split",
+    "modules": [
+      "left-leverless",
+      "right-vewlix"
+    ],
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true,
+    "rgbButtons": false
   }
 ]
