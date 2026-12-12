@@ -1963,6 +1963,11 @@ async function init() {
   for (const bolt of layout.bolts) {
     const [x, y, z] = bolt.position_m;
     const b = boltProto.clone(true); b.position.set(x, y, z);
+    if (layerCount === 7) {
+      // Extend the barrel to meet the raised screw while keeping its base flush.
+      const barrel = b.getObjectByName('Chicago_BottomNut');
+      if (barrel) barrel.scale.y = 1.5;
+    }
     if (bolt.bottom_nut === false) {
       const nut = b.getObjectByName('Chicago_BottomNut');
       if (nut) nut.visible = false;
