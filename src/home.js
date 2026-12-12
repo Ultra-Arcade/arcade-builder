@@ -13,10 +13,10 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
 
   if (english) {
     const copy = {
+      brandSub: 'BUILDER',
       storeBr: 'BR Store',
       storeEu: 'EU Store',
-      eyebrow: 'OFFICIAL 3D CUSTOMIZER',
-      title: 'Build your controller <span>in 3D.</span>',
+      title: 'Ultra Arcade <span>Builder</span>',
       description: 'Choose your acrylic, artwork, buttons, switches, and console support. Inspect every angle and download a PNG build sheet for your order.',
       step1: '1. Customize colors & art',
       step2: '2. View inside in 3D',

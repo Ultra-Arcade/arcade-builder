@@ -7,8 +7,7 @@
   --text: #f6f7fb;
   --muted: #a6aec2;
   --accent: #ffd000;
-  --accent-warm: #f59e0b;
-  --magenta: #ff1f8e;
+  --accent-warm: #f97316;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -22,8 +21,8 @@ body {
   grid-template-rows: auto 1fr auto;
   margin: 0;
   background:
-    radial-gradient(ellipse 65% 42% at 12% 0%, rgba(255, 208, 0, 0.085), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(255, 31, 142, 0.085), transparent 65%),
+    radial-gradient(ellipse 65% 42% at 12% 0%, rgba(255, 208, 0, 0.09), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(249, 115, 22, 0.08), transparent 65%),
     var(--background);
   color: var(--text);
 }
@@ -132,9 +131,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 }
 .icon-link svg { width: 16px; height: 16px; }
 .icon-link:hover {
-  border-color: var(--magenta);
+  border-color: var(--accent-warm);
   color: #fff;
-  background: rgba(255, 31, 142, 0.14);
+  background: rgba(249, 115, 22, 0.16);
 }
 
 .lang-switch {
@@ -180,16 +179,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   gap: clamp(24px, 4vw, 48px);
 }
 
-.eyebrow {
-  display: inline-block;
-  margin-bottom: 12px;
-  font-size: 0.74rem;
-  font-weight: 850;
-  letter-spacing: 0.12em;
-  color: var(--magenta);
-  text-transform: uppercase;
-}
-
 .hero-copy h1 {
   margin: 0 0 16px;
   font-size: clamp(2.5rem, 5.2vw, 4.4rem);
@@ -198,7 +187,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   line-height: 0.98;
 }
 .hero-copy h1 span {
-  background: linear-gradient(95deg, var(--accent) 15%, var(--magenta) 100%);
+  background: linear-gradient(95deg, var(--accent) 15%, var(--accent-warm) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -223,7 +212,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   font-weight: 600;
   color: var(--text);
 }
-.dot-sep { color: var(--magenta); }
+.dot-sep { color: var(--accent-warm); }
 
 .byo-spotlight {
   position: relative;
@@ -234,7 +223,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   border-radius: 16px;
   border: 1px solid rgba(255, 208, 0, 0.45);
   background:
-    radial-gradient(circle at 95% 0%, rgba(255, 31, 142, 0.14), transparent 55%),
+    radial-gradient(circle at 95% 0%, rgba(249, 115, 22, 0.14), transparent 55%),
     linear-gradient(155deg, rgba(255, 208, 0, 0.08), var(--surface) 52%);
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
   transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
@@ -348,7 +337,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .model-card:hover {
   transform: translateY(-3px);
   border-color: var(--accent);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 31, 142, 0.25);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(249, 115, 22, 0.32);
 }
 
 .card-media {
