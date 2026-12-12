@@ -358,8 +358,8 @@ const KEYCAP_PLA = [
   { id: 'pla_white',  pt: 'Branco (PLA)',   en: 'White (PLA)',  hex: '#eceef0', finish: 'pla' },
 ];
 const ALL_KEYCAPS = [...KEYCAP_STANDARD, ...KEYCAP_PLA];
-const XVX_COLORS = KEYCAP_STANDARD.filter(spec => spec.id === 'black' || spec.id === 'white');
-const isSquareCap = button => button?.cap_profile === 'xvx-low-profile';
+const SQUARE_COLORS = KEYCAP_STANDARD.filter(spec => spec.id === 'black' || spec.id === 'white');
+const isSquareCap = button => ['xvx-low-profile', 'xda'].includes(button?.cap_profile);
 
 // 3 Categories: matte_opaque | transparent | special (Neon moved to Special!)
 const ACRYLIC_ITEMS = [
@@ -502,6 +502,9 @@ function glideCamera(presetKey, immediate = false) {
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === presetKey));
   const fromTarget = controls.target.clone();
   const toTarget = new THREE.Vector3(...preset.target);
+  if (presetKey === 'inside' && layout?.exploded_offsets_m) {
+    toTarget.y += (explodedOffsets.cap - 0.072) * 0.325;
+  }
   const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromTarget));
   const to = new THREE.Spherical().setFromVector3(new THREE.Vector3(...preset.pos).sub(toTarget));
   const halfWidth = (layout?.dimensions_mm.width ?? 218) * 0.0005;
@@ -643,6 +646,11 @@ const plaBumpTex = createPLABumpTexture();
 const glitterTex = { red: createGlitterTextures('red'), gold: createGlitterTextures('gold') };
 
 let layout = null;
+let layerCount = 5;
+let layerOffsets = [];
+let topBoltLift = 0;
+let frontArtOffset = 0.046;
+let explodedOffsets;
 const encLayers = {}, encEdges = {};
 let artFrontMesh = null, artFrontPaperMesh = null, artBackMesh = null, artBackPaperMesh = null;
 let pcbGroup = null;
@@ -765,7 +773,7 @@ function updateSelectionRings() {
         new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(btn.position_m[0], btn.position_m[1] + (square ? 0.0046 : 0.0035) + e * 0.072, btn.position_m[2]);
+      ring.position.set(btn.position_m[0], btn.position_m[1] + (btn.cap_profile === 'xda' ? 0.0093 : square ? 0.0046 : 0.0035) + e * explodedOffsets.cap, btn.position_m[2]);
       selectionRingGroup.add(ring);
     }
   } else if (state.step === 4 && state.tactCapsEnabled) {
@@ -777,7 +785,7 @@ function updateSelectionRings() {
         new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(aux.position_m[0], aux.position_m[1] + 0.0004 + e * 0.072, aux.position_m[2]);
+      ring.position.set(aux.position_m[0], aux.position_m[1] + 0.0004 + e * explodedOffsets.cap, aux.position_m[2]);
       selectionRingGroup.add(ring);
     }
   }
@@ -821,15 +829,16 @@ function updateButtonVisual(btnId) {
 }
 
 async function rebuildCaps() {
-  const [cap20, cap26, capXVX] = await Promise.all([
-    loadGLB('lib/cap_20_9.glb'),
-    loadGLB('lib/cap_26_15.glb'),
-    layout.buttons.some(isSquareCap) ? loadGLB('lib/cap_xvx_low_profile.glb') : null,
+  const roundButtons = layout.buttons.filter(button => !isSquareCap(button));
+  const [cap20, cap26, squareCap] = await Promise.all([
+    roundButtons.some(button => button.size_mm !== 30) ? loadGLB('lib/cap_20_9.glb') : null,
+    roundButtons.some(button => button.size_mm === 30) ? loadGLB('lib/cap_26_15.glb') : null,
+    layout.buttons.some(isSquareCap) ? loadGLB(model.squareCap ?? 'lib/cap_xvx_low_profile.glb') : null,
   ]);
   for (const btn of layout.buttons) {
     const slot = capSlots[btn.id];
     while (slot.group.children.length) slot.group.remove(slot.group.children[0]);
-    const cap = (isSquareCap(btn) ? capXVX : btn.size_mm === 30 ? cap26 : cap20).clone(true);
+    const cap = (isSquareCap(btn) ? squareCap : btn.size_mm === 30 ? cap26 : cap20).clone(true);
     cap.traverse(o => {
       if (o.isMesh) {
         o.castShadow = true; o.receiveShadow = true;
@@ -917,8 +926,8 @@ function applyCaseMaterials() {
   const artCoverMatSet = makeArtCoverMaterials();
   const bodyMatSet = makeAcrylicMaterials(state.acrylic);
   const clearTop = state.frontArtMode !== 'none', clearBot = state.backArtMode !== 'none';
-  for (let i = 1; i <= 5; i++) {
-    const useClearCover = (i === 5 && clearTop) || (i === 1 && clearBot);
+  for (let i = 1; i <= layerCount; i++) {
+    const useClearCover = (i === layerCount && clearTop) || (i === 1 && clearBot);
     const matSet = useClearCover ? artCoverMatSet : bodyMatSet;
     if (encLayers[i]) {
       encLayers[i].traverse(o => {
@@ -1017,24 +1026,23 @@ function applyTactCapStyles() {
 
 function applyExplodeValue(e) {
   shadowPlane.position.y = -0.0015 - e * 0.045;
-  if (pcbGroup) { pcbGroup.visible = true; pcbGroup.position.y = (layout.pcb_offset_m?.[1] ?? 0) + e * 0.018; }
-  const layerOffsets = { 1: -0.024, 2: -0.008, 3: 0.012, 4: 0.032, 5: 0.058 };
-  for (let i = 1; i <= 5; i++) {
-    if (encLayers[i]) encLayers[i].position.y = e * layerOffsets[i];
-    if (encEdges[i]) encEdges[i].position.y = e * layerOffsets[i];
+  if (pcbGroup) { pcbGroup.visible = true; pcbGroup.position.y = (layout.pcb_offset_m?.[1] ?? 0) + e * explodedOffsets.pcb; }
+  for (let i = 1; i <= layerCount; i++) {
+    if (encLayers[i]) encLayers[i].position.y = e * layerOffsets[i - 1];
+    if (encEdges[i]) encEdges[i].position.y = e * layerOffsets[i - 1];
   }
   if (artBackMesh) artBackMesh.position.y = e * -0.016;
   if (artBackPaperMesh) artBackPaperMesh.position.y = e * -0.016;
-  if (artFrontMesh) artFrontMesh.position.y = e * 0.046;
-  if (artFrontPaperMesh) artFrontPaperMesh.position.y = e * 0.046;
-  for (const sw of switchInstances) sw.position.y = sw.userData.mountY + e * 0.038;
-  for (const btn of (layout?.buttons || [])) capSlots[btn.id].group.position.y = btn.position_m[1] + e * 0.072;
+  if (artFrontMesh) artFrontMesh.position.y = e * frontArtOffset;
+  if (artFrontPaperMesh) artFrontPaperMesh.position.y = e * frontArtOffset;
+  for (const sw of switchInstances) sw.position.y = sw.userData.mountY + e * explodedOffsets.switch;
+  for (const btn of (layout?.buttons || [])) capSlots[btn.id].group.position.y = btn.position_m[1] + e * explodedOffsets.cap;
   for (const aux of (layout?.aux || [])) {
-    if (tactSlots[aux.id]) tactSlots[aux.id].group.position.y = aux.position_m[1] - 0.0002 + e * 0.072;
+    if (tactSlots[aux.id]) tactSlots[aux.id].group.position.y = aux.position_m[1] - 0.0002 + e * explodedOffsets.cap;
   }
   for (const b of boltInstances) {
     b.traverse(o => {
-      if (o.name === 'Chicago_TopBolt' || o.name === 'Chicago_Recess') o.position.y = e * 0.070;
+      if (o.name === 'Chicago_TopBolt' || o.name === 'Chicago_Recess') o.position.y = topBoltLift + e * 0.070;
       else if (o.name === 'Chicago_BottomNut') o.position.y = e * -0.036;
     });
   }
@@ -1055,7 +1063,7 @@ function getTargetButtonIds() {
 function applyCapSpecToTarget(spec) {
   buttonArtworkRevision++;
   for (const id of getTargetButtonIds()) {
-    if (isSquareCap(capSlots[id].meta) && !XVX_COLORS.includes(spec)) continue;
+    if (isSquareCap(capSlots[id].meta) && !SQUARE_COLORS.includes(spec)) continue;
     state.buttons[id].spec = spec;
     state.buttons[id].artTex = null;
     state.buttons[id].artLabel = null;
@@ -1362,7 +1370,7 @@ function applyShareConfigIfPresent() {
     if (p.k) {
       for (const [id, specId] of Object.entries(p.k)) {
         const sp = ALL_KEYCAPS.find(x => x.id === specId);
-        if (sp && state.buttons[id] && (!isSquareCap(capSlots[id].meta) || XVX_COLORS.includes(sp))) {
+        if (sp && state.buttons[id] && (!isSquareCap(capSlots[id].meta) || SQUARE_COLORS.includes(sp))) {
           state.buttons[id].spec = sp;
           updateButtonVisual(id);
         }
@@ -1431,7 +1439,7 @@ function applyPreset(name, silent = false) {
   state.tactCapsEnabled = true;
   const spec = KEYCAP_STANDARD.find(k => k.id === preset.cap);
   for (const btn of layout.buttons) {
-    const compatibleSpec = isSquareCap(btn) && !XVX_COLORS.includes(spec)
+    const compatibleSpec = isSquareCap(btn) && !SQUARE_COLORS.includes(spec)
       ? KEYCAP_STANDARD.find(cap => cap.id === (name === 'transparente' ? 'white' : 'black'))
       : spec;
     state.buttons[btn.id] = { spec: compatibleSpec, artTex: null, artLabel: null };
@@ -1599,7 +1607,7 @@ function renderCapControls(followSelection = true) {
 function renderCapPalette(selectedSpec, squareOnly = false) {
   const wrap = document.getElementById('btn-swatches');
   wrap.innerHTML = '';
-  const list = squareOnly ? XVX_COLORS : state.capMode === 'pla' ? KEYCAP_PLA : KEYCAP_STANDARD;
+  const list = squareOnly ? SQUARE_COLORS : state.capMode === 'pla' ? KEYCAP_PLA : KEYCAP_STANDARD;
   for (const spec of list) {
     const d = document.createElement('button');
     d.className = 'swatch' + (spec.id === 'clear' ? ' clear-swatch' : '');
@@ -1863,8 +1871,25 @@ async function init() {
 
   layout =
     await (await fetch(`./assets/${model.layout}`)).json();
+  layerCount = layout.layer_count ?? 5;
+  topBoltLift = (layout.dimensions_mm.height - 15) / 1000;
+  explodedOffsets = layout.exploded_offsets_m ?? { pcb: 0.018, switch: 0.038, cap: 0.072 };
+  // Distribute additional support plates below the front artwork and cover.
+  layerOffsets = [-0.024, -0.008, 0.012];
+  for (let i = 4; i < layerCount; i++) {
+    layerOffsets.push(0.032 + (i - 4) * 0.026 / (layerCount - 4));
+  }
+  layerOffsets.push(0.058);
+  frontArtOffset = (layerOffsets.at(-2) + layerOffsets.at(-1)) / 2;
   const hasSquareCaps = layout.buttons.some(isSquareCap);
-  document.querySelector('[data-target=round]').hidden = !hasSquareCaps;
+  if (layout.buttons.some(button => button.cap_profile === 'xda')) {
+    I18N[LANG].capProfile = 'XDA · 1u';
+    document.getElementById('cap-profile-note').textContent = t('capProfile');
+    for (const option of document.querySelectorAll('#switch-type option[value]:not([value=""])')) {
+      option.textContent = 'Cherry MX ' + option.textContent;
+    }
+  }
+  document.querySelector('[data-target=round]').hidden = !hasSquareCaps || layout.buttons.every(isSquareCap);
   if (hasSquareCaps) {
     document.querySelector('[data-target=directional]').textContent = t('grpWasd');
     document.getElementById('btn-target-label').textContent = t('grpWasd');
@@ -1882,7 +1907,7 @@ async function init() {
 
   const [encScene, switchProto, boltProto, tactCapProto, pcbProto] = await Promise.all([
     loadGLB(model.enclosure),
-    loadGLB('lib/switch_choc.glb'),
+    loadGLB(model.switch ?? 'lib/switch_choc.glb'),
     loadGLB('lib/chicago_bolt.glb'),
     loadGLB('lib/tact_cap.glb'),
     model.pcb ? loadGLB(model.pcb) : null,
@@ -1894,7 +1919,7 @@ async function init() {
       if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
       o.castShadow = true; o.receiveShadow = true;
     }
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= layerCount; i++) {
       if (o.name === `ENC_Layer${i}`) {
         encLayers[i] = o;
         if (o.isMesh && o.geometry) {
@@ -1964,6 +1989,17 @@ async function init() {
   await Promise.all([rebuildCaps(), preloadArtwork()]);
   applyPreset('padrao', true);
   applyShareConfigIfPresent();
+  applyExplodeValue(0);
+  const stems = switchInstances.map(sw => sw.getObjectByName('MX_Stem')).filter(Boolean);
+  if (stems.length) {
+    const selector = document.getElementById('switch-type');
+    const colors = { red: 0xb32927, blue: 0x3276bc, brown: 0x84523b };
+    const updateStems = () => {
+      for (const stem of stems) stem.material.color.setHex(colors[selector.value] ?? 0x62656b);
+    };
+    selector.addEventListener('change', updateStems);
+    updateStems();
+  }
   if (cameraPreset) glideCamera(cameraPreset, true);
   document.getElementById('loading-overlay').classList.add('hidden');
   document.getElementById('download-build').onclick = downloadBuildSheet;

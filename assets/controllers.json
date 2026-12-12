@@ -93,5 +93,26 @@
     },
     "cropRearArtwork": true,
     "rgbButtons": false
+  },
+  {
+    "id": "flat-wmx",
+    "name": "Hitbox FLAT WMX",
+    "layout": "enclosure_flat_wmx_layout.json",
+    "enclosure": "enclosure_flat_wmx.glb",
+    "pcb": "pcb_flat_wmx.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true,
+    "rgbButtons": false,
+    "switch": "lib/switch_cherry_mx.glb",
+    "squareCap": "lib/cap_xda.glb"
   }
 ]
