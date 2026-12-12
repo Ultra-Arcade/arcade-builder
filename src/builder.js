@@ -39,7 +39,6 @@ const I18N = {
     hardware: 'Switches e compatibilidade',
     nativeCompatibility: 'PS3 / PS4 / PS5 Legacy / Switch / PC',
     switchType: 'Switch',
-    chooseSwitch: 'Selecione o switch',
     switchBlue: 'Blue (Clique)',
     switchBrown: 'Brown (Tátil)',
     switchRed: 'Red (Silencioso)',
@@ -51,7 +50,6 @@ const I18N = {
     buttonNotes: 'Observações',
     reviewBuild: 'Revise sua configuração',
     quantity: 'Quantidade',
-    artCommissioned: 'Arte Comissionada',
     artCustom: 'Arte Customizada',
     material: 'Material da caixa',
     acrylicMaterial: 'Acrílico',
@@ -104,6 +102,9 @@ const I18N = {
     grpTop: 'Ação Sup.',
     grpBot: 'Ação Inf.',
     grpAll: 'Todos',
+    grpRound: 'Redondos',
+    grpWasd: 'WASD',
+    capProfile: 'XVX / Womier · perfil baixo',
     btnTip: 'Dica: clique em qualquer botão direto no 3D para pintar individualmente.',
     capTypeColor: 'Tipo e Cor dos Botões',
     modeStd: 'Padrão',
@@ -174,7 +175,6 @@ const I18N = {
     hardware: 'Switches and compatibility',
     nativeCompatibility: 'PS3 / PS4 / PS5 Legacy / Switch / PC',
     switchType: 'Switch',
-    chooseSwitch: 'Choose a switch',
     switchBlue: 'Blue (Clicky)',
     switchBrown: 'Brown (Tactile)',
     switchRed: 'Red (Silent)',
@@ -186,7 +186,6 @@ const I18N = {
     buttonNotes: 'Notes',
     reviewBuild: 'Review your configuration',
     quantity: 'Quantity',
-    artCommissioned: 'Commissioned artwork',
     artCustom: 'Custom artwork',
     material: 'Case material',
     acrylicMaterial: 'Acrylic',
@@ -239,6 +238,9 @@ const I18N = {
     grpTop: 'Top Row',
     grpBot: 'Bottom Row',
     grpAll: 'All',
+    grpRound: 'Round buttons',
+    grpWasd: 'WASD',
+    capProfile: 'XVX / Womier · low profile',
     btnTip: 'Tip: click any button directly on the 3D model to color it individually.',
     capTypeColor: 'Button Type & Color',
     modeStd: 'Standard',
@@ -307,7 +309,10 @@ function applyStaticI18N() {
   picker.replaceChildren(...catalog.map(entry => new Option(entry.name, entry.id)));
   picker.value = model.id;
   document.getElementById('viewer-model').textContent = model.name;
-  document.getElementById('build-product-link').href = model.productUrl;
+  document.getElementById('rgb-option').hidden = model.rgbButtons === false;
+  const productLink = document.getElementById('build-product-link');
+  productLink.hidden = !model.productUrl;
+  if (model.productUrl) productLink.href = model.productUrl;
   picker.onchange = () => {
     const url = new URL(location.href);
     url.searchParams.set('model', picker.value);
@@ -349,6 +354,8 @@ const KEYCAP_PLA = [
   { id: 'pla_white',  pt: 'Branco (PLA)',   en: 'White (PLA)',  hex: '#eceef0', finish: 'pla' },
 ];
 const ALL_KEYCAPS = [...KEYCAP_STANDARD, ...KEYCAP_PLA];
+const SQUARE_COLORS = KEYCAP_STANDARD.filter(spec => spec.id === 'black' || spec.id === 'white');
+const isSquareCap = button => ['xvx-low-profile', 'xda'].includes(button?.cap_profile);
 
 // 3 Categories: matte_opaque | transparent | special (Neon moved to Special!)
 const ACRYLIC_ITEMS = [
@@ -405,27 +412,6 @@ const TACT_PRESETS = {
   clear: { pt: 'Transparente', en: 'Clear', hex: '#e8eff7', clear: true  },
   white: { pt: 'Branco',       en: 'White', hex: '#f2f3f5', clear: false },
   red:   { pt: 'Vermelho',     en: 'Red',   hex: '#d92638', clear: false },
-};
-
-const state = {
-  step: 1,
-  acrylicCat: 'transparent',
-  acrylic: ACRYLIC_ITEMS.find(a => a.code === 'UA-000'),
-  target: 'directional',
-  capMode: 'standard',
-  boltFinish: 'silver',      // Padrão: parafusos cinza/prata
-  tactCapsEnabled: true,
-  tactTarget: 'all',
-  tactColors: {},
-  frontArtMode: 'default',
-  backArtMode: 'default',
-  artScale: 1.0,
-  artOx: 0.0,
-  artOy: 0.0,
-  exploded: false,
-  explodeCurrent: 0.0,
-  explodeTarget: 0.0,
-  buttons: {},
 };
 
 function showToast(msg) {
@@ -485,19 +471,27 @@ const CAM_PRESETS = {
 };
 
 function glideCamera(presetKey, immediate = false) {
-  const preset = CAM_PRESETS[presetKey];
+  const inspectPort = model.id.startsWith('flat-plat') && presetKey === 'usb';
+  const preset = inspectPort
+    ? { pos: [0.009, 0.023, -0.202], target: [0, 0.0106, -0.08] }
+    : CAM_PRESETS[presetKey];
   if (!preset) return;
   cameraPreset = presetKey;
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === presetKey));
   const fromTarget = controls.target.clone();
   const toTarget = new THREE.Vector3(...preset.target);
+  if (presetKey === 'inside' && viewLayout?.exploded_offsets_m) {
+    toTarget.y += (viewLayout.exploded_offsets_m.cap - 0.072) * 0.325;
+  }
   const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromTarget));
   const to = new THREE.Spherical().setFromVector3(new THREE.Vector3(...preset.pos).sub(toTarget));
-  const halfWidth = (layout?.dimensions_mm.width ?? 218) * 0.0005;
-  const halfDepth = (layout?.dimensions_mm.depth ?? 127) * 0.0005;
+  const halfWidth = (viewLayout?.dimensions_mm.width ?? 218) * 0.0005;
+  const halfDepth = (viewLayout?.dimensions_mm.depth ?? 127) * 0.0005;
   const projectedHalfWidth = Math.abs(Math.cos(to.theta)) * halfWidth + Math.abs(Math.sin(to.theta)) * halfDepth;
   const horizontalTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-  to.radius = Math.max(to.radius, projectedHalfWidth / (horizontalTangent * 0.83) + halfDepth * 0.45);
+  if (!inspectPort) {
+    to.radius = Math.max(to.radius, projectedHalfWidth / (horizontalTangent * 0.83) + halfDepth * 0.45);
+  }
   if (immediate || reducedMotion.matches) {
     camAnim = null;
     controls.target.copy(toTarget);
@@ -534,12 +528,6 @@ shadowPlane.position.y = -0.0015;
 shadowPlane.receiveShadow = true;
 shadowPlane.renderOrder = -1;
 scene.add(shadowPlane);
-
-const rootGroup = new THREE.Group();
-scene.add(rootGroup);
-
-const selectionRingGroup = new THREE.Group();
-rootGroup.add(selectionRingGroup);
 
 // --- Asset Loading ---
 const loader = new GLTFLoader();
@@ -631,1164 +619,1555 @@ const swirlTex = createSwirlCapTextures();
 const plaBumpTex = createPLABumpTexture();
 const glitterTex = { red: createGlitterTextures('red'), gold: createGlitterTextures('gold') };
 
-let layout = null;
-const encLayers = {}, encEdges = {};
-let artFrontMesh = null, artFrontPaperMesh = null, artBackMesh = null, artBackPaperMesh = null;
-let pcbGroup = null;
-const switchInstances = [], boltInstances = [];
-const tactSlots = {}, capSlots = {};
-let clickableTargets = [];
 
-const artCanvas = document.createElement('canvas');
-artCanvas.width = 1920; artCanvas.height = 1118;
-const artCtx = artCanvas.getContext('2d');
-const frontArtTex = new THREE.CanvasTexture(artCanvas);
-frontArtTex.flipY = true; frontArtTex.colorSpace = THREE.SRGBColorSpace; frontArtTex.anisotropy = 8;
+const editors = [];
+let activeIndex = 0;
+let viewLayout;
+const motion = { exploded: false, explodeCurrent: 0, explodeTarget: 0 };
 
-let frontSourceImg = null, backSourceTex = null;
-
-function drawArtOntoContext(ctx, cw, ch, img, scale, ox, oy) {
-  ctx.fillStyle = '#111';
-  ctx.fillRect(0, 0, cw, ch);
-  if (!img) return;
-  const imgRatio = img.width / img.height, canRatio = cw / ch;
-  let drawW, drawH;
-  if (imgRatio > canRatio) { drawH = ch * scale; drawW = drawH * imgRatio; }
-  else { drawW = cw * scale; drawH = drawW / imgRatio; }
-  ctx.drawImage(img, (cw - drawW) / 2 + ox * cw, (ch - drawH) / 2 + oy * ch, drawW, drawH);
+function activateModule(index) {
+  if (index === activeIndex || !viewLayout) return;
+  const previous = editors[activeIndex];
+  const keepFocus = document.activeElement?.id === 'module-picker';
+  const next = editors[index];
+  previous.rings.visible = false;
+  previous.panel.replaceWith(next.panel);
+  previous.cropModal.replaceWith(next.cropModal);
+  activeIndex = index;
+  next.rings.visible = true;
+  next.panel.querySelector('#module-picker').value = next.part.moduleId;
+  next.goToStep(previous.state.step);
+  if (keepFocus) next.panel.querySelector('#module-picker').focus();
 }
 
-function redrawFrontArtwork() {
-  drawArtOntoContext(artCtx, artCanvas.width, artCanvas.height, frontSourceImg, state.artScale, state.artOx, state.artOy);
-  frontArtTex.needsUpdate = true;
-  for (const btn of (layout?.buttons ?? [])) {
-    const cap = state.buttons[btn.id];
-    if (!cap?.frontCrop) continue;
-    cap.artTex.dispose();
-    cap.artTex = frontSourceImg ? cropFrontArtForButton(btn) : null;
-    if (!cap.artTex) {
-      cap.frontCrop = false;
-      cap.artLabel = null;
-    }
-    updateButtonVisual(btn.id);
+function createEditor(part, index, panel, cropModal, label) {
+  // Detached panels retain their own file inputs, textures and editing state.
+  const byId = id => panel.querySelector('#' + id) ?? cropModal.querySelector('#' + id);
+  const state = {
+    step: 1,
+    acrylicCat: 'transparent',
+    acrylic: ACRYLIC_ITEMS.find(a => a.code === 'UA-000'),
+    target: 'directional',
+    capMode: 'standard',
+    boltFinish: 'silver',      // Padrão: parafusos cinza/prata
+    tactCapsEnabled: true,
+    tactTarget: 'all',
+    tactColors: {},
+    frontArtMode: 'default',
+    backArtMode: 'default',
+    artScale: 1.0,
+    artOx: 0.0,
+    artOy: 0.0,
+    buttons: {},
+  };
+
+  const rootGroup = new THREE.Group();
+  scene.add(rootGroup);
+
+  const selectionRingGroup = new THREE.Group();
+  rootGroup.add(selectionRingGroup);
+
+  let layout = null;
+  let layerCount = 5;
+  let layerOffsets = [];
+  let topBoltLift = 0;
+  let frontArtOffset = 0.046;
+  let explodedOffsets;
+  const encLayers = {}, encEdges = {};
+  let artFrontMesh = null, artFrontPaperMesh = null, artBackMesh = null, artBackPaperMesh = null;
+  let pcbGroup = null;
+  const switchInstances = [], boltInstances = [];
+  const tactSlots = {}, capSlots = {};
+  let clickableTargets = [];
+
+  const artCanvas = document.createElement('canvas');
+  artCanvas.width = 1920; artCanvas.height = 1118;
+  const artCtx = artCanvas.getContext('2d');
+  const frontArtTex = new THREE.CanvasTexture(artCanvas);
+  frontArtTex.flipY = true; frontArtTex.colorSpace = THREE.SRGBColorSpace; frontArtTex.anisotropy = 8;
+
+  let frontSourceImg = null, backSourceTex = null;
+
+  function drawArtOntoContext(ctx, cw, ch, img, scale, ox, oy) {
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 0, cw, ch);
+    if (!img) return;
+    const imgRatio = img.width / img.height, canRatio = cw / ch;
+    let drawW, drawH;
+    if (imgRatio > canRatio) { drawH = ch * scale; drawW = drawH * imgRatio; }
+    else { drawW = cw * scale; drawH = drawW / imgRatio; }
+    ctx.drawImage(img, (cw - drawW) / 2 + ox * cw, (ch - drawH) / 2 + oy * ch, drawW, drawH);
   }
-}
 
-function loadImage(url) {
-  return new Promise((res, rej) => {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => res(img); img.onerror = rej; img.src = url;
-  });
-}
-
-const BUILT_IN_ART = model.artwork ?? {};
-const builtinImages = {};
-const artworkRevision = { front: 0, back: 0 };
-const artworkFiles = { front: null, back: null };
-
-async function preloadArtwork() {
-  const files = Object.values(BUILT_IN_ART).flatMap(art => Object.values(art));
-  await Promise.all(files.map(async file => {
-    builtinImages[file] = await loadImage(`./assets/artworks/${file}`);
-  }));
-}
-
-function setArtwork(side, mode, customImage = null, file = null) {
-  artworkRevision[side]++;
-  artworkFiles[side] = file;
-  if (mode !== 'none' && mode !== 'commissioned' && !customImage && !BUILT_IN_ART[mode]?.[side]) mode = 'none';
-  const img = customImage || builtinImages[BUILT_IN_ART[mode]?.[side]] || null;
-  if (side === 'front') {
-    state.frontArtMode = mode;
-    frontSourceImg = img;
-    state.artScale = 1; state.artOx = 0; state.artOy = 0;
-    redrawFrontArtwork();
-  } else {
-    state.backArtMode = mode;
-    backSourceTex?.dispose();
-    backSourceTex = null;
-    if (img && model.cropRearArtwork) {
-      const rearCanvas = document.createElement('canvas');
-      rearCanvas.width = artCanvas.width;
-      rearCanvas.height = artCanvas.height;
-      drawArtOntoContext(rearCanvas.getContext('2d'), rearCanvas.width, rearCanvas.height, img, 1, 0, 0);
-      backSourceTex = new THREE.CanvasTexture(rearCanvas);
-    } else if (img) {
-      backSourceTex = new THREE.Texture(img);
-    }
-    if (backSourceTex) {
-      backSourceTex.colorSpace = THREE.SRGBColorSpace;
-      backSourceTex.needsUpdate = true;
+  function redrawFrontArtwork() {
+    drawArtOntoContext(artCtx, artCanvas.width, artCanvas.height, frontSourceImg, state.artScale, state.artOx, state.artOy);
+    frontArtTex.needsUpdate = true;
+    for (const btn of (layout?.buttons ?? [])) {
+      const cap = state.buttons[btn.id];
+      if (!cap?.frontCrop) continue;
+      cap.artTex.dispose();
+      cap.artTex = frontSourceImg ? cropFrontArtForButton(btn) : null;
+      if (!cap.artTex) {
+        cap.frontCrop = false;
+        cap.artLabel = null;
+      }
+      updateButtonVisual(btn.id);
     }
   }
-}
 
-function refreshArtwork() {
-  for (const side of ['front', 'back']) {
-    const mode = state[`${side}ArtMode`];
-    document.querySelectorAll(`[data-${side}]`).forEach(button => {
-      button.hidden = !['none', 'commissioned'].includes(button.dataset[side]) && !BUILT_IN_ART[button.dataset[side]]?.[side];
-      const active = button.dataset[side] === mode;
+  function loadImage(url) {
+    return new Promise((res, rej) => {
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => res(img); img.onerror = rej; img.src = url;
+    });
+  }
+
+  const BUILT_IN_ART = model.artwork ?? {};
+  const builtinImages = {};
+  const artworkRevision = { front: 0, back: 0 };
+  const artworkFiles = { front: null, back: null };
+
+  async function preloadArtwork() {
+    const files = Object.values(BUILT_IN_ART).flatMap(art => Object.values(art));
+    await Promise.all(files.map(async file => {
+      builtinImages[file] = await loadImage(`./assets/artworks/${file}`);
+    }));
+  }
+
+  function setArtwork(side, mode, customImage = null, file = null) {
+    artworkRevision[side]++;
+    artworkFiles[side] = file;
+    if (mode !== 'none' && !customImage && !BUILT_IN_ART[mode]?.[side]) mode = 'none';
+    let img = customImage || builtinImages[BUILT_IN_ART[mode]?.[side]] || null;
+    // Fit the stock logo inside the lower-left margin, keeping its aspect ratio.
+    // Extend only the background beyond the logo to fill wider enclosures.
+    if (img && mode === 'default' && !customImage && side === 'front') {
+      const fitted = document.createElement('canvas');
+      const width = fitted.width = artCanvas.width * (model.modules ? 2 : 1);
+      const height = fitted.height = artCanvas.height;
+      const ctx = fitted.getContext('2d');
+      const scale = Math.min(width / img.width, height / img.height) * 0.96;
+      const cutX = Math.round(img.width * 0.4), cutY = Math.round(img.height * 0.55);
+      const bottom = Math.round(height * 0.98);
+      const x = Math.round(cutX * scale), y = bottom - Math.round((img.height - cutY) * scale);
+      for (const [sx, sw, dx, dw] of [[0, cutX, 0, x], [cutX, img.width - cutX, x, width - x]]) {
+        ctx.drawImage(img, sx, 0, sw, cutY, dx, 0, dw, y);
+        ctx.drawImage(img, sx, cutY, sw, img.height - cutY, dx, y, dw, bottom - y);
+      }
+      ctx.drawImage(img, 0, img.height - 1, img.width, 1, 0, bottom, width, height - bottom);
+      img = fitted;
+    }
+    // Keep uploaded images local to their module. The stock designs span the pair.
+    if (model.modules && img && !customImage) {
+      const half = document.createElement('canvas');
+      half.width = Math.floor(img.width / 2);
+      half.height = img.height;
+      const column = side === 'front' ? index : 1 - index;
+      half.getContext('2d').drawImage(img, -column * half.width, 0);
+      img = half;
+    }
+    if (side === 'front') {
+      state.frontArtMode = mode;
+      frontSourceImg = img;
+      state.artScale = 1; state.artOx = 0; state.artOy = 0;
+      redrawFrontArtwork();
+    } else {
+      state.backArtMode = mode;
+      backSourceTex?.dispose();
+      backSourceTex = null;
+      if (img && model.cropRearArtwork) {
+        const rearCanvas = document.createElement('canvas');
+        rearCanvas.width = artCanvas.width;
+        rearCanvas.height = artCanvas.height;
+        drawArtOntoContext(rearCanvas.getContext('2d'), rearCanvas.width, rearCanvas.height, img, 1, 0, 0);
+        backSourceTex = new THREE.CanvasTexture(rearCanvas);
+      } else if (img) {
+        backSourceTex = new THREE.Texture(img);
+      }
+      if (backSourceTex) {
+        backSourceTex.colorSpace = THREE.SRGBColorSpace;
+        backSourceTex.needsUpdate = true;
+      }
+    }
+  }
+
+  function refreshArtwork() {
+    for (const side of ['front', 'back']) {
+      const mode = state[`${side}ArtMode`];
+      panel.querySelectorAll(`[data-${side}]`).forEach(button => {
+        button.hidden = button.dataset[side] !== 'none' && !BUILT_IN_ART[button.dataset[side]]?.[side];
+        const active = button.dataset[side] === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', active);
+      });
+    }
+    applyArtworkMaterials();
+    byId('btn-art-from-front').disabled = !frontSourceImg;
+  }
+
+  // =========================================================================
+  // 4. SELECTION RINGS & MATERIALS
+  // =========================================================================
+  function updateSelectionRings() {
+    while (selectionRingGroup.children.length) selectionRingGroup.remove(selectionRingGroup.children[0]);
+    if (!layout) return;
+    const e = motion.explodeCurrent;
+    if (state.step === 3) {
+      for (const id of getTargetButtonIds()) {
+        const btn = layout.buttons.find(b => b.id === id);
+        const square = isSquareCap(btn);
+        const r = square ? 0.013 : btn.size_mm === 30 ? 0.0140 : 0.0114;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(r, r + (square ? 0.0007 : 0.0012), square ? 4 : 36, 1, square ? Math.PI / 4 : 0),
+          new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        const capOffset = btn.cap_profile === 'xda' ? 0.0093 : square ? 0.0046 : 0.0035;
+        const selectionY = Math.max(btn.position_m[1] + capOffset, layout.dimensions_mm.height / 1000 + 0.0005);
+        ring.position.set(btn.position_m[0], selectionY + e * explodedOffsets.cap, btn.position_m[2]);
+        selectionRingGroup.add(ring);
+      }
+    } else if (state.step === 4 && state.tactCapsEnabled) {
+      for (const id of getTargetTactIds()) {
+        const aux = layout.aux.find(a => a.id === id);
+        if (!aux) continue;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.0033, 0.0041, 24),
+          new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(aux.position_m[0], aux.position_m[1] + 0.0004 + e * explodedOffsets.cap, aux.position_m[2]);
+        selectionRingGroup.add(ring);
+      }
+    }
+  }
+
+  function makeCapMaterialForButton(btnState) {
+    if (btnState.artTex) {
+      return new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#eef4fa'), roughness: 0.14, metalness: 0.0,
+        clearcoat: 1.0, clearcoatRoughness: 0.08, transparent: true, opacity: 0.34, depthWrite: false,
+      });
+    }
+    const spec = btnState.spec;
+    if (spec.finish === 'swirl') {
+      return new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(spec.hex), map: swirlTex.colorTex,
+        roughness: spec.id === 'clear' ? 0.30 : 0.34, roughnessMap: swirlTex.roughTex,
+        bumpMap: swirlTex.bumpTex, bumpScale: 0.0028, metalness: 0.0,
+        clearcoat: 0.65, clearcoatRoughness: 0.18, transparent: true, opacity: spec.opacity || 0.96, depthWrite: true,
+      });
+    }
+    if (spec.finish === 'pla') {
+      return new THREE.MeshStandardMaterial({
+        color: new THREE.Color(spec.hex), roughness: 0.68, metalness: 0.0, bumpMap: plaBumpTex, bumpScale: 0.00075,
+      });
+    }
+    return new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.hex), roughness: 0.54, metalness: 0.02 });
+  }
+
+  function updateButtonVisual(btnId) {
+    const slot = capSlots[btnId], bState = state.buttons[btnId];
+    if (!slot || !bState) return;
+    if (slot.mesh) {
+      slot.mesh.material = makeCapMaterialForButton(bState);
+      slot.mesh.renderOrder = (bState.artTex || bState.spec.finish === 'swirl') ? 20 : 0;
+    }
+    if (slot.artDisc) {
+      slot.artDisc.visible = !!bState.artTex;
+      if (bState.artTex) slot.artDisc.material = new THREE.MeshStandardMaterial({ map: bState.artTex, roughness: 0.42, metalness: 0.0 });
+    }
+  }
+
+  async function rebuildCaps() {
+    const roundButtons = layout.buttons.filter(button => !isSquareCap(button));
+    const [cap20, cap26, squareCap] = await Promise.all([
+      roundButtons.some(button => button.size_mm !== 30) ? loadGLB('lib/cap_20_9.glb') : null,
+      roundButtons.some(button => button.size_mm === 30) ? loadGLB('lib/cap_26_15.glb') : null,
+      layout.buttons.some(isSquareCap) ? loadGLB(part.squareCap ?? 'lib/cap_xvx_low_profile.glb') : null,
+    ]);
+    for (const btn of layout.buttons) {
+      const slot = capSlots[btn.id];
+      while (slot.group.children.length) slot.group.remove(slot.group.children[0]);
+      const cap = (isSquareCap(btn) ? squareCap : btn.size_mm === 30 ? cap26 : cap20).clone(true);
+      cap.traverse(o => {
+        if (o.isMesh) {
+          o.castShadow = true; o.receiveShadow = true;
+          o.userData.pickType = 'button'; o.userData.pickId = btn.id;
+          clickableTargets.push(o); slot.mesh = o;
+        }
+      });
+      slot.group.add(cap);
+      if (isSquareCap(btn)) {
+        updateButtonVisual(btn.id);
+        continue;
+      }
+      const discGeo = new THREE.CircleGeometry(btn.size_mm === 30 ? 0.0112 : 0.0089, 36);
+      discGeo.rotateX(-Math.PI / 2);
+      const disc = new THREE.Mesh(discGeo, new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      disc.position.y = 0.00565; disc.visible = false;
+      slot.group.add(disc); slot.artDisc = disc;
+      updateButtonVisual(btn.id);
+    }
+  }
+
+  function makeAcrylicMaterials(spec) {
+    const col = new THREE.Color(spec.hex);
+    if (spec.type === 'clear') {
+      return {
+        isTranslucent: true, showEdgeLine: true,
+        flat: new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xdce8f5), roughness: 0.14, metalness: 0.0, transparent: true, opacity: 0.28, ior: 1.49, clearcoat: 1.0, clearcoatRoughness: 0.08, depthWrite: false }),
+        edge: new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc8d4e3), emissive: new THREE.Color(0x6d8299), emissiveIntensity: 0.06, roughness: 0.56, metalness: 0.04, transparent: true, opacity: 0.80, depthWrite: false }),
+      };
+    }
+    if (spec.type === 'frosted') {
+      return {
+        isTranslucent: true, showEdgeLine: false,
+        flat: new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.58, metalness: 0.0, transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide }),
+        edge: new THREE.MeshStandardMaterial({ color: col, roughness: 0.65, metalness: 0.0, transparent: true, opacity: 0.90, depthWrite: true }),
+      };
+    }
+    if (spec.type === 'smoke') {
+      return {
+        isTranslucent: true, showEdgeLine: false,
+        flat: new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.14, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.08, transparent: true, opacity: 0.52, depthWrite: false, side: THREE.DoubleSide }),
+        edge: new THREE.MeshStandardMaterial({ color: col, roughness: 0.48, metalness: 0.04, transparent: true, opacity: 0.86, depthWrite: true }),
+      };
+    }
+    if (spec.type === 'transparent') {
+      return {
+        isTranslucent: true, showEdgeLine: false,
+        flat: new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: 0.14, roughness: 0.14, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.06, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }),
+        edge: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.16, roughness: 0.42, metalness: 0.04, transparent: true, opacity: 0.90, depthWrite: true }),
+      };
+    }
+    if (spec.type === 'neon') {
+      return {
+        isTranslucent: true, showEdgeLine: false,
+        flat: new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.12, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.06, transparent: true, opacity: 0.76, depthWrite: false, side: THREE.DoubleSide }),
+        edge: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.62, roughness: 0.35, metalness: 0.0, transparent: true, opacity: 0.96, depthWrite: true }),
+      };
+    }
+    if (spec.type === 'glitter') {
+      const gt = glitterTex[spec.glitter];
+      const m = new THREE.MeshPhysicalMaterial({ map: gt.map, roughnessMap: gt.rough, roughness: 0.24, metalness: 0.45, clearcoat: 1.0, clearcoatRoughness: 0.08 });
+      return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
+    }
+    if (spec.type === 'metallic') {
+      const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: spec.rough ?? 0.28, metalness: spec.metal ?? 0.82, clearcoat: 0.35, clearcoatRoughness: 0.25 });
+      return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
+    }
+    if (spec.type === 'opaque') {
+      const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, metalness: 0.0, clearcoat: 0.9, clearcoatRoughness: 0.08 });
+      return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
+    }
+    const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.58, metalness: 0.0, clearcoat: 0.06 });
+    return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
+  }
+
+  function makeArtCoverMaterials() {
+    return {
+      isTranslucent: true, showEdgeLine: true,
+      flat: new THREE.MeshStandardMaterial({ color: new THREE.Color(0xffffff), roughness: 0.12, metalness: 0.0, transparent: true, opacity: 0.04, depthWrite: false }),
+      edge: new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc8d4e3), emissive: new THREE.Color(0x6d8299), emissiveIntensity: 0.06, roughness: 0.56, metalness: 0.04, transparent: true, opacity: 0.76, depthWrite: false }),
+    };
+  }
+
+  function applyCaseMaterials() {
+    const artCoverMatSet = makeArtCoverMaterials();
+    const bodyMatSet = makeAcrylicMaterials(state.acrylic);
+    const clearTop = state.frontArtMode !== 'none', clearBot = state.backArtMode !== 'none';
+    for (let i = 1; i <= layerCount; i++) {
+      const useClearCover = (i === layerCount && clearTop) || (i === 1 && clearBot);
+      const matSet = useClearCover ? artCoverMatSet : bodyMatSet;
+      if (encLayers[i]) {
+        encLayers[i].traverse(o => {
+          if (o.userData.isAcrylicEdge) { o.visible = !!matSet.showEdgeLine; return; }
+          if (!o.isMesh) return;
+          o.material = matSet.flat;
+          o.renderOrder = matSet.isTranslucent ? (10 + i) : 0;
+        });
+      }
+      if (encEdges[i]) {
+        encEdges[i].traverse(o => {
+          if (!o.isMesh) return;
+          o.material = matSet.edge;
+          o.renderOrder = matSet.isTranslucent ? (10 + i) : 0;
+        });
+      }
+    }
+    if (pcbGroup) pcbGroup.visible = true;
+    const stockCode = state.acrylic.code.startsWith('UA-') ? state.acrylic.code : '';
+    byId('acrylic-selected-code').textContent = stockCode;
+    byId('acrylic-selected-code').hidden = !stockCode;
+    byId('acrylic-selected-info').lastElementChild.textContent =
+      stockCode ? `${stockCode} · ${loc(state.acrylic)}` : loc(state.acrylic);
+  }
+
+  function applyArtworkMaterials() {
+    const showFront = !!frontSourceImg;
+    if (artFrontMesh) {
+      artFrontMesh.visible = showFront;
+      if (showFront) artFrontMesh.material = new THREE.MeshStandardMaterial({ map: frontArtTex, color: 0xa8a8a8, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.12, side: THREE.FrontSide });
+    }
+    if (artFrontPaperMesh) {
+      artFrontPaperMesh.visible = showFront;
+      artFrontPaperMesh.material = new THREE.MeshStandardMaterial({ color: 0xf0f0ec, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide });
+    }
+    const showBack = state.backArtMode !== 'none' && !!backSourceTex;
+    if (artBackMesh) {
+      artBackMesh.visible = showBack;
+      if (showBack) artBackMesh.material = new THREE.MeshStandardMaterial({ map: backSourceTex, color: 0xa8a8a8, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.12, side: THREE.FrontSide });
+    }
+    if (artBackPaperMesh) {
+      artBackPaperMesh.visible = showBack;
+      artBackPaperMesh.material = new THREE.MeshStandardMaterial({ color: 0xf0f0ec, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide });
+    }
+    byId('btn-open-crop').classList.toggle('hidden-block', state.frontArtMode !== 'custom');
+    applyCaseMaterials();
+  }
+
+  // Top bolt switches between silver/black; bottom Chicago barrel nut is ALWAYS silver!
+  function applyBoltMaterial() {
+    const topPreset = BOLT_PRESETS[state.boltFinish] || BOLT_PRESETS.silver;
+    const silver = BOLT_PRESETS.silver;
+    for (const b of boltInstances) {
+      b.traverse(o => {
+        if (!o.isMesh) return;
+        if (o.name.includes('TopBolt')) {
+          o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(topPreset.hex), metalness: topPreset.metal, roughness: topPreset.rough });
+        } else if (o.name.includes('BottomNut')) {
+          o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(silver.hex), metalness: silver.metal, roughness: silver.rough });
+        }
+      });
+    }
+  }
+
+  function getTargetTactIds() {
+    if (!layout) return [];
+    return (layout.aux || []).filter(a => state.tactTarget === 'all' || state.tactTarget === a.id).map(a => a.id);
+  }
+
+  function applyTactCapStyles() {
+    byId('tact-custom-wrap').classList.toggle('hidden-block', !state.tactCapsEnabled);
+    panel.querySelectorAll('[data-tact-on]').forEach(button => {
+      const active = (button.dataset.tactOn === '1') === state.tactCapsEnabled;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', active);
     });
-  }
-  applyArtworkMaterials();
-  document.getElementById('btn-art-from-front').disabled = !frontSourceImg;
-}
-
-// =========================================================================
-// 4. SELECTION RINGS & MATERIALS
-// =========================================================================
-function updateSelectionRings() {
-  while (selectionRingGroup.children.length) selectionRingGroup.remove(selectionRingGroup.children[0]);
-  if (!layout) return;
-  const e = state.explodeCurrent;
-  if (state.step === 3) {
-    for (const id of getTargetButtonIds()) {
-      const btn = layout.buttons.find(b => b.id === id);
-      const r = btn.size_mm === 30 ? 0.0140 : 0.0114;
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(r, r + 0.0012, 36),
-        new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(btn.position_m[0], 0.0155 + e * 0.072, btn.position_m[2]);
-      selectionRingGroup.add(ring);
-    }
-  } else if (state.step === 4 && state.tactCapsEnabled) {
-    for (const id of getTargetTactIds()) {
-      const aux = layout.aux.find(a => a.id === id);
-      if (!aux) continue;
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.0033, 0.0041, 24),
-        new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(aux.position_m[0], 0.0154 + e * 0.072, aux.position_m[2]);
-      selectionRingGroup.add(ring);
-    }
-  }
-}
-
-function makeCapMaterialForButton(btnState) {
-  if (btnState.artTex) {
-    return new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#eef4fa'), roughness: 0.14, metalness: 0.0,
-      clearcoat: 1.0, clearcoatRoughness: 0.08, transparent: true, opacity: 0.34, depthWrite: false,
-    });
-  }
-  const spec = btnState.spec;
-  if (spec.finish === 'swirl') {
-    return new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(spec.hex), map: swirlTex.colorTex,
-      roughness: spec.id === 'clear' ? 0.30 : 0.34, roughnessMap: swirlTex.roughTex,
-      bumpMap: swirlTex.bumpTex, bumpScale: 0.0028, metalness: 0.0,
-      clearcoat: 0.65, clearcoatRoughness: 0.18, transparent: true, opacity: spec.opacity || 0.96, depthWrite: true,
-    });
-  }
-  if (spec.finish === 'pla') {
-    return new THREE.MeshStandardMaterial({
-      color: new THREE.Color(spec.hex), roughness: 0.68, metalness: 0.0, bumpMap: plaBumpTex, bumpScale: 0.00075,
-    });
-  }
-  return new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.hex), roughness: 0.54, metalness: 0.02 });
-}
-
-function updateButtonVisual(btnId) {
-  const slot = capSlots[btnId], bState = state.buttons[btnId];
-  if (!slot || !bState) return;
-  if (slot.mesh) {
-    slot.mesh.material = makeCapMaterialForButton(bState);
-    slot.mesh.renderOrder = (bState.artTex || bState.spec.finish === 'swirl') ? 20 : 0;
-  }
-  if (slot.artDisc) {
-    slot.artDisc.visible = !!bState.artTex;
-    if (bState.artTex) slot.artDisc.material = new THREE.MeshStandardMaterial({ map: bState.artTex, roughness: 0.42, metalness: 0.0 });
-  }
-}
-
-async function rebuildCaps() {
-  const [cap20, cap26] = await Promise.all([loadGLB('lib/cap_20_9.glb'), loadGLB('lib/cap_26_15.glb')]);
-  for (const btn of layout.buttons) {
-    const slot = capSlots[btn.id];
-    while (slot.group.children.length) slot.group.remove(slot.group.children[0]);
-    const cap = (btn.size_mm === 30 ? cap26 : cap20).clone(true);
-    cap.traverse(o => {
-      if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true;
-        o.userData.pickType = 'button'; o.userData.pickId = btn.id;
-        clickableTargets.push(o); slot.mesh = o;
-      }
-    });
-    slot.group.add(cap);
-    const discGeo = new THREE.CircleGeometry(btn.size_mm === 30 ? 0.0112 : 0.0089, 36);
-    discGeo.rotateX(-Math.PI / 2);
-    const disc = new THREE.Mesh(discGeo, new THREE.MeshStandardMaterial({ color: 0xffffff }));
-    disc.position.y = 0.00565; disc.visible = false;
-    slot.group.add(disc); slot.artDisc = disc;
-    updateButtonVisual(btn.id);
-  }
-}
-
-function makeAcrylicMaterials(spec) {
-  const col = new THREE.Color(spec.hex);
-  if (spec.type === 'clear') {
-    return {
-      isTranslucent: true, showEdgeLine: true,
-      flat: new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xdce8f5), roughness: 0.14, metalness: 0.0, transparent: true, opacity: 0.28, ior: 1.49, clearcoat: 1.0, clearcoatRoughness: 0.08, depthWrite: false }),
-      edge: new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc8d4e3), emissive: new THREE.Color(0x6d8299), emissiveIntensity: 0.06, roughness: 0.56, metalness: 0.04, transparent: true, opacity: 0.80, depthWrite: false }),
-    };
-  }
-  if (spec.type === 'frosted') {
-    return {
-      isTranslucent: true, showEdgeLine: false,
-      flat: new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.58, metalness: 0.0, transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide }),
-      edge: new THREE.MeshStandardMaterial({ color: col, roughness: 0.65, metalness: 0.0, transparent: true, opacity: 0.90, depthWrite: true }),
-    };
-  }
-  if (spec.type === 'smoke') {
-    return {
-      isTranslucent: true, showEdgeLine: false,
-      flat: new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.14, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.08, transparent: true, opacity: 0.52, depthWrite: false, side: THREE.DoubleSide }),
-      edge: new THREE.MeshStandardMaterial({ color: col, roughness: 0.48, metalness: 0.04, transparent: true, opacity: 0.86, depthWrite: true }),
-    };
-  }
-  if (spec.type === 'transparent') {
-    return {
-      isTranslucent: true, showEdgeLine: false,
-      flat: new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: 0.14, roughness: 0.14, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.06, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }),
-      edge: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.16, roughness: 0.42, metalness: 0.04, transparent: true, opacity: 0.90, depthWrite: true }),
-    };
-  }
-  if (spec.type === 'neon') {
-    return {
-      isTranslucent: true, showEdgeLine: false,
-      flat: new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.12, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.06, transparent: true, opacity: 0.76, depthWrite: false, side: THREE.DoubleSide }),
-      edge: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.62, roughness: 0.35, metalness: 0.0, transparent: true, opacity: 0.96, depthWrite: true }),
-    };
-  }
-  if (spec.type === 'glitter') {
-    const gt = glitterTex[spec.glitter];
-    const m = new THREE.MeshPhysicalMaterial({ map: gt.map, roughnessMap: gt.rough, roughness: 0.24, metalness: 0.45, clearcoat: 1.0, clearcoatRoughness: 0.08 });
-    return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
-  }
-  if (spec.type === 'metallic') {
-    const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: spec.rough ?? 0.28, metalness: spec.metal ?? 0.82, clearcoat: 0.35, clearcoatRoughness: 0.25 });
-    return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
-  }
-  if (spec.type === 'opaque') {
-    const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, metalness: 0.0, clearcoat: 0.9, clearcoatRoughness: 0.08 });
-    return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
-  }
-  const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.58, metalness: 0.0, clearcoat: 0.06 });
-  return { isTranslucent: false, showEdgeLine: false, flat: m, edge: m };
-}
-
-function makeArtCoverMaterials() {
-  return {
-    isTranslucent: true, showEdgeLine: true,
-    flat: new THREE.MeshStandardMaterial({ color: new THREE.Color(0xffffff), roughness: 0.12, metalness: 0.0, transparent: true, opacity: 0.04, depthWrite: false }),
-    edge: new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc8d4e3), emissive: new THREE.Color(0x6d8299), emissiveIntensity: 0.06, roughness: 0.56, metalness: 0.04, transparent: true, opacity: 0.76, depthWrite: false }),
-  };
-}
-
-function applyCaseMaterials() {
-  const artCoverMatSet = makeArtCoverMaterials();
-  const bodyMatSet = makeAcrylicMaterials(state.acrylic);
-  const clearTop = state.frontArtMode !== 'none', clearBot = state.backArtMode !== 'none';
-  for (let i = 1; i <= 5; i++) {
-    const useClearCover = (i === 5 && clearTop) || (i === 1 && clearBot);
-    const matSet = useClearCover ? artCoverMatSet : bodyMatSet;
-    if (encLayers[i]) {
-      encLayers[i].traverse(o => {
-        if (o.userData.isAcrylicEdge) { o.visible = !!matSet.showEdgeLine; return; }
+    for (const aux of (layout?.aux || [])) {
+      const slot = tactSlots[aux.id];
+      if (!slot) continue;
+      slot.group.visible = state.tactCapsEnabled;
+      const p = TACT_PRESETS[state.tactColors[aux.id] || 'white'];
+      slot.group.traverse(o => {
         if (!o.isMesh) return;
-        o.material = matSet.flat;
-        o.renderOrder = matSet.isTranslucent ? (10 + i) : 0;
+        if (p.clear) {
+          o.material = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(p.hex), roughness: 0.24, metalness: 0.0, clearcoat: 0.9, clearcoatRoughness: 0.12, transparent: true, opacity: 0.62, depthWrite: false });
+          o.renderOrder = 22;
+        } else {
+          o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(p.hex), roughness: 0.42, metalness: 0.02 });
+          o.renderOrder = 0;
+        }
       });
     }
-    if (encEdges[i]) {
-      encEdges[i].traverse(o => {
-        if (!o.isMesh) return;
-        o.material = matSet.edge;
-        o.renderOrder = matSet.isTranslucent ? (10 + i) : 0;
-      });
-    }
-  }
-  if (pcbGroup) pcbGroup.visible = true;
-  const stockCode = state.acrylic.code.startsWith('UA-') ? state.acrylic.code : '';
-  document.getElementById('acrylic-selected-code').textContent = stockCode;
-  document.getElementById('acrylic-selected-code').hidden = !stockCode;
-  document.getElementById('acrylic-selected-info').lastElementChild.textContent =
-    stockCode ? `${stockCode} · ${loc(state.acrylic)}` : loc(state.acrylic);
-}
-
-function applyArtworkMaterials() {
-  const showFront = !!frontSourceImg;
-  if (artFrontMesh) {
-    artFrontMesh.visible = showFront;
-    if (showFront) artFrontMesh.material = new THREE.MeshStandardMaterial({ map: frontArtTex, color: 0xa8a8a8, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.12, side: THREE.FrontSide });
-  }
-  if (artFrontPaperMesh) {
-    artFrontPaperMesh.visible = showFront;
-    artFrontPaperMesh.material = new THREE.MeshStandardMaterial({ color: 0xf0f0ec, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide });
-  }
-  const showBack = state.backArtMode !== 'none' && !!backSourceTex;
-  if (artBackMesh) {
-    artBackMesh.visible = showBack;
-    if (showBack) artBackMesh.material = new THREE.MeshStandardMaterial({ map: backSourceTex, color: 0xa8a8a8, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.12, side: THREE.FrontSide });
-  }
-  if (artBackPaperMesh) {
-    artBackPaperMesh.visible = showBack;
-    artBackPaperMesh.material = new THREE.MeshStandardMaterial({ color: 0xf0f0ec, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide });
-  }
-  document.getElementById('btn-open-crop').classList.toggle('hidden-block', state.frontArtMode !== 'custom');
-  applyCaseMaterials();
-}
-
-// Top bolt switches between silver/black; bottom Chicago barrel nut is ALWAYS silver!
-function applyBoltMaterial() {
-  const topPreset = BOLT_PRESETS[state.boltFinish] || BOLT_PRESETS.silver;
-  const silver = BOLT_PRESETS.silver;
-  for (const b of boltInstances) {
-    b.traverse(o => {
-      if (!o.isMesh) return;
-      if (o.name.includes('TopBolt')) {
-        o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(topPreset.hex), metalness: topPreset.metal, roughness: topPreset.rough });
-      } else if (o.name.includes('BottomNut')) {
-        o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(silver.hex), metalness: silver.metal, roughness: silver.rough });
-      }
-    });
-  }
-}
-
-function getTargetTactIds() {
-  if (!layout) return [];
-  return (layout.aux || []).filter(a => state.tactTarget === 'all' || state.tactTarget === a.id).map(a => a.id);
-}
-
-function applyTactCapStyles() {
-  document.getElementById('tact-custom-wrap').classList.toggle('hidden-block', !state.tactCapsEnabled);
-  document.querySelectorAll('[data-tact-on]').forEach(button => {
-    const active = (button.dataset.tactOn === '1') === state.tactCapsEnabled;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', active);
-  });
-  for (const aux of (layout?.aux || [])) {
-    const slot = tactSlots[aux.id];
-    if (!slot) continue;
-    slot.group.visible = state.tactCapsEnabled;
-    const p = TACT_PRESETS[state.tactColors[aux.id] || 'white'];
-    slot.group.traverse(o => {
-      if (!o.isMesh) return;
-      if (p.clear) {
-        o.material = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(p.hex), roughness: 0.24, metalness: 0.0, clearcoat: 0.9, clearcoatRoughness: 0.12, transparent: true, opacity: 0.62, depthWrite: false });
-        o.renderOrder = 22;
-      } else {
-        o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(p.hex), roughness: 0.42, metalness: 0.02 });
-        o.renderOrder = 0;
-      }
-    });
-  }
-  renderTactSlotsUI();
-  updateSelectionRings();
-}
-
-function applyExplodeValue(e) {
-  shadowPlane.position.y = -0.0015 - e * 0.045;
-  if (pcbGroup) { pcbGroup.visible = true; pcbGroup.position.y = (layout.pcb_offset_m?.[1] ?? 0) + e * 0.018; }
-  const layerOffsets = { 1: -0.024, 2: -0.008, 3: 0.012, 4: 0.032, 5: 0.058 };
-  for (let i = 1; i <= 5; i++) {
-    if (encLayers[i]) encLayers[i].position.y = e * layerOffsets[i];
-    if (encEdges[i]) encEdges[i].position.y = e * layerOffsets[i];
-  }
-  if (artBackMesh) artBackMesh.position.y = e * -0.016;
-  if (artBackPaperMesh) artBackPaperMesh.position.y = e * -0.016;
-  if (artFrontMesh) artFrontMesh.position.y = e * 0.046;
-  if (artFrontPaperMesh) artFrontPaperMesh.position.y = e * 0.046;
-  for (const sw of switchInstances) sw.position.y = 0.012 + e * 0.038;
-  for (const btn of (layout?.buttons || [])) capSlots[btn.id].group.position.y = 0.012 + e * 0.072;
-  for (const aux of (layout?.aux || [])) {
-    if (tactSlots[aux.id]) tactSlots[aux.id].group.position.y = 0.0148 + e * 0.072;
-  }
-  for (const b of boltInstances) {
-    b.traverse(o => {
-      if (o.name === 'Chicago_TopBolt' || o.name === 'Chicago_Recess') o.position.y = e * 0.070;
-      else if (o.name === 'Chicago_BottomNut') o.position.y = e * -0.036;
-    });
-  }
-  updateSelectionRings();
-}
-
-// =========================================================================
-// 5. TARGETING, SHOPIFY DATA EXPORT HOOK & SHAREABLE URL
-// =========================================================================
-function getTargetButtonIds() {
-  if (!layout) return [];
-  return layout.buttons
-    .filter(btn => state.target === 'all' || state.target === btn.group || state.target === `btn:${btn.id}`)
-    .map(btn => btn.id);
-}
-
-function applyCapSpecToTarget(spec) {
-  buttonArtworkRevision++;
-  for (const id of getTargetButtonIds()) {
-    state.buttons[id].spec = spec;
-    state.buttons[id].artTex = null;
-    state.buttons[id].artLabel = null;
-    state.buttons[id].artFile = null;
-    state.buttons[id].frontCrop = false;
-    updateButtonVisual(id);
-  }
-  markCustomized();
-  renderCapControls();
-}
-
-function cropFrontArtForButton(btnMeta) {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const ctx = c.getContext('2d');
-  const w_m = layout.dimensions_mm.width * 0.001, h_m = layout.dimensions_mm.depth * 0.001;
-  const [bx, , bz] = btnMeta.position_m;
-  const u = (bx + w_m / 2) / w_m, v = (bz + h_m / 2) / h_m;
-  const diam_m = (btnMeta.size_mm === 30 ? 26.15 : 20.9) * 0.001;
-  const srcW = (diam_m / w_m) * artCanvas.width, srcH = (diam_m / h_m) * artCanvas.height;
-  ctx.drawImage(artCanvas, u * artCanvas.width - srcW / 2, v * artCanvas.height - srcH / 2, srcW, srcH, 0, 0, 256, 256);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-// Exposed cleanly for future Shopify / Tepo integration
-window.getUltraArcadeBuild = () => ({
-  modelId: model.id,
-  model: model.name,
-  acrylicCode: state.acrylic.code,
-  acrylicName: loc(state.acrylic),
-  acrylicType: acrylicOrderType(),
-  hardware: getHardwareChoices(),
-  quantity: document.getElementById('build-quantity').valueAsNumber,
-  topBolt: state.boltFinish,
-  bottomNut: 'silver',
-  tactCapsEnabled: state.tactCapsEnabled,
-  tactColors: { ...state.tactColors },
-  frontArtMode: state.frontArtMode,
-  backArtMode: state.backArtMode,
-  frontCrop: { scale: state.artScale, x: state.artOx, y: state.artOy },
-  buttons: Object.fromEntries(layout.buttons.map(b => [b.id, state.buttons[b.id].artTex ? `clear+art:${state.buttons[b.id].artLabel}` : state.buttons[b.id].spec.id])),
-});
-
-const ORDER_FIELDS = {
-  switch: 'switch-type', rgb: 'rgb-buttons', ps5: 'native-ps5', xbox: 'native-xbox', notes: 'button-color-notes',
-};
-
-function acrylicOrderType() {
-  if (['matte', 'frosted'].includes(state.acrylic.type)) return 'matte';
-  if (['clear', 'transparent', 'neon', 'smoke'].includes(state.acrylic.type)) return 'transparent';
-  return 'opaque';
-}
-
-function getHardwareChoices() {
-  const field = name => document.getElementById(ORDER_FIELDS[name]).value;
-  return {
-    compatibility: 'PS3 / PS4 / PS5 Legacy / Switch / PC',
-    switch: field('switch'),
-    rgb: field('rgb') === '1', ps5: field('ps5') === '1', xbox: field('xbox') === '1',
-    notes: field('notes').trim(),
-  };
-}
-
-function updateReview() {
-  const hardware = getHardwareChoices();
-  const artKey = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom', commissioned: 'artCommissioned' };
-  const yesNo = value => t(value ? 'optionYes' : 'optionNo');
-  const rows = [
-    [t('controllerModel'), model.name],
-    [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
-    [t('switchType'), document.getElementById('switch-type').selectedOptions[0].textContent],
-    [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
-    [t('rgbButtons'), yesNo(hardware.rgb)],
-    [t('frontArtTitle'), t(artKey[state.frontArtMode])], [t('backArtTitle'), t(artKey[state.backArtMode])],
-  ];
-  if (hardware.notes) rows.push([t('buttonNotes'), hardware.notes]);
-  document.getElementById('build-summary').replaceChildren(...rows.flatMap(([label, value]) => {
-    const term = document.createElement('dt'), description = document.createElement('dd');
-    term.textContent = label;
-    description.textContent = value;
-    return [term, description];
-  }));
-  const quantityValid = document.getElementById('build-quantity').validity.valid;
-  document.getElementById('download-build').disabled = !hardware.switch || !quantityValid;
-  document.getElementById('build-image-status').textContent =
-    !hardware.switch ? t('reviewSwitchNeeded') : !quantityValid ? t('reviewQuantityNeeded') : '';
-}
-
-function getBuildSheetData() {
-  const hardware = getHardwareChoices();
-  const colors = Object.fromEntries([...KEYCAP_STANDARD, ...KEYCAP_PLA].map(spec => [spec.id, loc(spec)]));
-  const artLabels = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom', commissioned: 'artCommissioned' };
-  const yesNo = value => t(value ? 'optionYes' : 'optionNo');
-  const detail = [
-    [t('quantity'), document.getElementById('build-quantity').value],
-    [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
-    ...(state.acrylic.code.startsWith('UA-') ? [['SKU', state.acrylic.code]] : []),
-    [t('switchType'), document.getElementById('switch-type').selectedOptions[0].textContent],
-    [t('nativeCompatibility'), ''],
-    [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
-    [t('rgbButtons'), yesNo(hardware.rgb)], [t('boltsTitle'), loc(BOLT_PRESETS[state.boltFinish])],
-    [t('sheetChicago'), t('boltSilver')],
-  ];
-  if (hardware.notes) detail.push([t('buttonNotes'), hardware.notes]);
-  const artwork = ['front', 'back'].map(side => {
-    const mode = state[`${side}ArtMode`];
-    const file = artworkFiles[side];
-    return [t(side === 'front' ? 'frontArtTitle' : 'backArtTitle'), file ? `${t(artLabels[mode])} · ${file.name}` : t(artLabels[mode])];
-  });
-  if (state.frontArtMode === 'custom') {
-    const percent = value => new Intl.NumberFormat(LANG, { style: 'percent', maximumFractionDigits: 2 }).format(value);
-    artwork.push([t('sheetCrop'), `${percent(state.artScale)} · X ${percent(state.artOx)} · Y ${percent(state.artOy)}`]);
-  }
-  const main = layout.buttons.map(({ id }) => {
-    const btn = state.buttons[id];
-    const art = btn.artFile?.name ?? (btn.frontCrop ? t('innerArtFrontCrop') : null);
-    return [id, art ? `${t('colorClear')} · ${art}` : colors[btn.spec.id]];
-  });
-  const auxiliary = state.tactCapsEnabled
-    ? (layout.aux ?? []).map(({ id }) => [id.replace('Aux_', 'A'), loc(TACT_PRESETS[state.tactColors[id]])])
-    : [[t('sheetAuxWithout'), '']];
-  return { detail, artwork, main, auxiliary };
-}
-
-function captureBuildViews(width, height) {
-  const { x, y } = renderer.getSize(new THREE.Vector2());
-  const density = renderer.getPixelRatio();
-  const ringVisible = selectionRingGroup.visible;
-  const explosion = state.explodeCurrent;
-  const previewCamera = new THREE.PerspectiveCamera(camera.fov, width / height, camera.near, camera.far);
-  const views = [];
-  try {
-    selectionRingGroup.visible = false;
-    if (explosion) applyExplodeValue(0);
-    renderer.setPixelRatio(1);
-    renderer.setSize(width, height, false);
-    for (const angle of ['hero', 'back']) {
-      const preset = CAM_PRESETS[angle];
-      const target = new THREE.Vector3(...preset.target);
-      const offset = new THREE.Vector3(...preset.pos).sub(target);
-      const halfWidth = layout.dimensions_mm.width * 0.0005;
-      const halfDepth = layout.dimensions_mm.depth * 0.0005;
-      const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-      const fit = Math.max(halfWidth / previewCamera.aspect, halfDepth) / (Math.tan(halfFov) * 0.80) + halfDepth * 0.45;
-      previewCamera.position.copy(target).add(offset.setLength(Math.max(fit, offset.length())));
-      previewCamera.lookAt(target);
-      const shot = document.createElement('canvas');
-      shot.width = width;
-      shot.height = height;
-      const context = shot.getContext('2d');
-      context.fillStyle = '#222735';
-      context.fillRect(0, 0, width, height);
-      renderer.render(scene, previewCamera);
-      context.drawImage(canvas, 0, 0);
-      views.push(shot);
-    }
-  } finally {
-    renderer.setPixelRatio(density);
-    renderer.setSize(x, y, false);
-    if (explosion) applyExplodeValue(explosion);
-    selectionRingGroup.visible = ringVisible;
-    renderer.render(scene, camera);
-  }
-  return views;
-}
-
-function wrapSheetText(context, value, width) {
-  const lines = [];
-  for (const paragraph of value.split('\n')) {
-    let line = '';
-    for (const word of paragraph.split(/\s+/)) {
-      if (context.measureText(`${line} ${word}`.trim()).width > width && line) {
-        lines.push(line);
-        line = '';
-      }
-      if (context.measureText(word).width > width) {
-        for (const letter of word) {
-          if (context.measureText(line + letter).width > width) { lines.push(line); line = ''; }
-          line += letter;
-        }
-      } else {
-        line = line ? `${line} ${word}` : word;
-      }
-    }
-    lines.push(line);
-  }
-  return lines;
-}
-
-async function downloadBuildSheet() {
-  const button = document.getElementById('download-build');
-  if (button.disabled || !layout) return;
-  button.disabled = true;
-  try {
-    const sheet = document.createElement('canvas');
-    const context = sheet.getContext('2d');
-    const data = getBuildSheetData();
-    const columns = [
-      [[t('sheetDetails'), data.detail], [t('sheetArtwork'), data.artwork]],
-      [[t('sheetCaps'), data.main], [t('sheetAux'), data.auxiliary]],
-    ];
-    const columnWidth = 704;
-    const margin = 52;
-    const views = captureBuildViews(columnWidth, 410);
-    const font = 'system-ui, sans-serif';
-    context.font = `21px ${font}`;
-    const measured = columns.map(column => column.map(([heading, rows]) =>
-      [heading, rows.map(([key, value]) => wrapSheetText(context, value ? `${key} · ${value}` : key, columnWidth - 24))]));
-    const columnsHeight = Math.max(...measured.map(column => column.reduce((height, [, rows]) =>
-      height + 58 + rows.reduce((total, lines) => total + lines.length * 28 + 9, 0), 0)));
-
-    sheet.width = 1536;
-    sheet.height = 710 + columnsHeight;
-    context.fillStyle = '#f8fafc';
-    context.fillRect(0, 0, sheet.width, sheet.height);
-    context.fillStyle = '#27364f';
-    context.font = `700 21px ${font}`;
-    context.fillText(`ULTRA ARCADE · ${t('sheetTitle')}`, margin, 48);
-    context.font = `750 54px ${font}`;
-    context.fillText(model.name, margin, 112);
-    const positions = [margin, 780];
-    views.forEach((view, index) => {
-      context.drawImage(view, positions[index], 145);
-      context.fillStyle = '#41516b';
-      context.font = `650 20px ${font}`;
-      context.fillText(t(index ? 'camBack' : 'camFront'), positions[index], 585);
-    });
-    measured.forEach((column, index) => {
-      let y = 629;
-      const x = positions[index];
-      for (const [heading, rows] of column) {
-        context.font = `700 27px ${font}`;
-        context.fillStyle = '#172338';
-        context.fillText(heading, x, y);
-        context.font = `21px ${font}`;
-        y += 37;
-        for (const lines of rows) {
-          for (const line of lines) {
-            context.fillText(line, x, y);
-            y += 28;
-          }
-          y += 9;
-        }
-        y += 21;
-      }
-    });
-    context.fillStyle = '#41516b';
-    context.font = `20px ${font}`;
-    if ([artworkFiles.front, artworkFiles.back, ...Object.values(state.buttons).map(cap => cap.artFile)].some(Boolean)) {
-      context.fillText(t('sheetOriginals'), margin, sheet.height - 26);
-    }
-    const blob = await new Promise(resolve => sheet.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('Empty PNG');
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.download = `ultra-arcade-${model.id}-ficha.png`;
-    link.href = url;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(t('sheetSuccess'));
-  } catch (error) {
-    console.error(error);
-    showToast(t('sheetError'));
-  } finally {
-    if (state.step === 5) updateReview();
-    else button.disabled = false;
-  }
-}
-
-function encodeShareConfig() {
-  const payload = {
-    m: model.id, a: state.acrylic.code, b: state.boltFinish,
-    te: state.tactCapsEnabled ? 1 : 0, tc: state.tactColors,
-    fa: state.frontArtMode, ba: state.backArtMode,
-    hw: { ...getHardwareChoices(), notes: undefined },
-    k: Object.fromEntries(layout.buttons.map(btn => [btn.id, state.buttons[btn.id].spec.id])),
-  };
-  return '#cfg=' + btoa(JSON.stringify(payload));
-}
-
-function applyShareConfigIfPresent() {
-  if (!location.hash.startsWith('#cfg=')) return;
-  try {
-    const p = JSON.parse(atob(location.hash.slice(5)));
-    if ((p.m ?? catalog[0].id) !== model.id) return;
-    const ac = ACRYLIC_ITEMS.find(x => x.code === p.a);
-    if (ac) { state.acrylic = ac; state.acrylicCat = ac.cat; }
-    if (Object.hasOwn(BOLT_PRESETS, p.b)) state.boltFinish = p.b;
-    state.tactCapsEnabled = p.te !== 0;
-    for (const aux of (layout.aux || [])) {
-      const color = p.tc?.[aux.id];
-      if (Object.hasOwn(TACT_PRESETS, color)) state.tactColors[aux.id] = color;
-    }
-    const artMode = (mode, fallback) => ['none', 'default', 'alternate', 'commissioned'].includes(mode) ? mode : fallback;
-    setArtwork('front', artMode(p.fa, p.fa === 0 ? 'none' : 'default'));
-    setArtwork('back', artMode(p.ba, p.ba === 1 ? 'default' : 'none'));
-    if (['blue', 'brown', 'red'].includes(p.hw?.switch)) document.getElementById('switch-type').value = p.hw.switch;
-    for (const name of ['rgb', 'ps5', 'xbox']) {
-      if (p.hw?.[name] === true) document.getElementById(ORDER_FIELDS[name]).value = '1';
-    }
-    if (p.k) {
-      for (const [id, specId] of Object.entries(p.k)) {
-        const sp = ALL_KEYCAPS.find(x => x.id === specId);
-        if (sp && state.buttons[id]) { state.buttons[id].spec = sp; updateButtonVisual(id); }
-      }
-    }
-    markCustomized();
-    refreshBuildControls();
-  } catch (e) { console.warn('Invalid share hash', e); }
-}
-
-// =========================================================================
-// 6. STEP NAVIGATION, 4 TEMPLATES & 2D CROP MODAL
-// =========================================================================
-function goToStep(stepNum) {
-  state.step = Math.max(1, Math.min(5, stepNum));
-  document.querySelectorAll('.step-tab').forEach(tab => {
-    const active = Number(tab.dataset.step) === state.step;
-    tab.classList.toggle('active', active);
-    if (active) tab.setAttribute('aria-current', 'step');
-    else tab.removeAttribute('aria-current');
-  });
-  document.querySelectorAll('.step-pane').forEach(p => p.classList.toggle('active', Number(p.dataset.pane) === state.step));
-  document.getElementById('btn-prev-step').style.visibility = state.step === 1 ? 'hidden' : 'visible';
-  document.getElementById('btn-next-step').classList.toggle('hidden-block', state.step === 5);
-  document.getElementById('download-build').classList.toggle('hidden-block', state.step !== 5);
-  document.querySelector('.panel-body').scrollTop = 0;
-  if (state.step === 5) updateReview();
-  if (state.step === 1) glideCamera('hero');
-  else if (state.step === 2) glideCamera('hero');
-  else if (state.step === 3) glideCamera('top');
-  else if (state.step === 4) glideCamera('hero');
-  updateSelectionRings();
-}
-
-const PRESETS = {
-  padrao: { acrylic: 'UA-000', art: 'default', bolt: 'silver', cap: 'white', tact: 'white' },
-  alternativo: { acrylic: 'UA-000', art: 'alternate', bolt: 'silver', cap: 'purple', tact: 'black' },
-  preto_matte: { acrylic: 'UA-BM502', art: 'none', bolt: 'black', cap: 'black', tact: 'black' },
-  transparente: { acrylic: 'UA-000', art: 'none', bolt: 'silver', cap: 'clear', tact: 'clear' },
-};
-
-function markCustomized() {
-  document.querySelectorAll('#preset-grid .preset-btn').forEach(button => {
-    button.classList.remove('active');
-    button.setAttribute('aria-pressed', 'false');
-  });
-}
-
-function refreshBuildControls() {
-  document.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.acat === state.acrylicCat));
-  document.querySelectorAll('#bolt-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.bolt === state.boltFinish));
-  renderAcrylicSwatches();
-  refreshArtwork();
-  applyBoltMaterial();
-  applyTactCapStyles();
-  renderCapControls();
-}
-
-function applyPreset(name, silent = false) {
-  if (!layout) return;
-  buttonArtworkRevision++;
-  const preset = PRESETS[name];
-  state.acrylic = ACRYLIC_ITEMS.find(a => a.code === preset.acrylic);
-  state.acrylicCat = state.acrylic.cat;
-  state.boltFinish = preset.bolt;
-  state.tactCapsEnabled = true;
-  const spec = KEYCAP_STANDARD.find(k => k.id === preset.cap);
-  for (const btn of layout.buttons) {
-    state.buttons[btn.id] = { spec, artTex: null, artLabel: null };
-    updateButtonVisual(btn.id);
-  }
-  for (const aux of (layout.aux || [])) state.tactColors[aux.id] = preset.tact;
-  setArtwork('front', preset.art);
-  setArtwork('back', preset.art);
-  document.querySelectorAll('#preset-grid .preset-btn').forEach(button => {
-    const active = button.dataset.preset === name;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', active);
-  });
-  refreshBuildControls();
-  if (!silent) showToast(t('toastPreset'));
-}
-
-// 2D Artwork Crop Modal
-const cropModal = document.getElementById('crop-modal');
-const cropCanvas = document.getElementById('crop-canvas');
-const cropCtx = cropCanvas.getContext('2d');
-let cropDraft = { scale: 1, ox: 0, oy: 0 };
-
-function renderCropModal() {
-  const cw = cropCanvas.width, ch = cropCanvas.height;
-  drawArtOntoContext(cropCtx, cw, ch, frontSourceImg, cropDraft.scale, cropDraft.ox, cropDraft.oy);
-  if (!layout) return;
-  const w_m = layout.dimensions_mm.width * 0.001, h_m = layout.dimensions_mm.depth * 0.001;
-  const toX = xm => ((xm + w_m / 2) / w_m) * cw, toY = zm => ((zm + h_m / 2) / h_m) * ch;
-  cropCtx.save();
-  cropCtx.strokeStyle = 'rgba(245, 197, 24, 0.92)'; cropCtx.fillStyle = 'rgba(13, 14, 18, 0.55)'; cropCtx.lineWidth = 2;
-  for (const btn of layout.buttons) {
-    const r = ((btn.hole_diameter_mm ?? (btn.size_mm === 30 ? 27.15 : 21.9)) * 0.0005 / w_m) * cw;
-    cropCtx.beginPath(); cropCtx.arc(toX(btn.position_m[0]), toY(btn.position_m[2]), r, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
-  }
-  cropCtx.strokeStyle = 'rgba(255,255,255,0.65)';
-  for (const b of layout.bolts) {
-    cropCtx.beginPath(); cropCtx.arc(toX(b.position_m[0]), toY(b.position_m[2]), ((b.hole_diameter_mm ?? 7) * 0.0005 / w_m) * cw, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
-  }
-  for (const a of (layout.aux || [])) {
-    cropCtx.beginPath(); cropCtx.arc(toX(a.position_m[0]), toY(a.position_m[2]), ((a.hole_diameter_mm ?? 4.4) * 0.0005 / w_m) * cw, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
-  }
-  cropCtx.restore();
-}
-
-function openCropModal() {
-  cropDraft = { scale: state.artScale, ox: state.artOx, oy: state.artOy };
-  document.getElementById('crop-zoom').value = cropDraft.scale;
-  document.getElementById('crop-zoom-val').textContent = `${Math.round(cropDraft.scale * 100)}%`;
-  cropModal.classList.add('open');
-  renderCropModal();
-}
-
-let cropDrag = null;
-cropCanvas.addEventListener('pointerdown', e => {
-  cropDrag = { x: e.clientX, y: e.clientY, ox: cropDraft.ox, oy: cropDraft.oy };
-  cropCanvas.setPointerCapture(e.pointerId);
-});
-cropCanvas.addEventListener('pointermove', e => {
-  if (!cropDrag) return;
-  const rect = cropCanvas.getBoundingClientRect();
-  cropDraft.ox = cropDrag.ox + (e.clientX - cropDrag.x) / rect.width;
-  cropDraft.oy = cropDrag.oy + (e.clientY - cropDrag.y) / rect.height;
-  renderCropModal();
-});
-cropCanvas.addEventListener('lostpointercapture', () => { cropDrag = null; });
-cropCanvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  cropDraft.scale = Math.max(0.5, Math.min(2.5, cropDraft.scale - e.deltaY * 0.001));
-  document.getElementById('crop-zoom').value = cropDraft.scale;
-  document.getElementById('crop-zoom-val').textContent = `${Math.round(cropDraft.scale * 100)}%`;
-  renderCropModal();
-}, { passive: false });
-
-document.getElementById('crop-zoom').oninput = e => {
-  cropDraft.scale = parseFloat(e.target.value);
-  document.getElementById('crop-zoom-val').textContent = `${Math.round(cropDraft.scale * 100)}%`;
-  renderCropModal();
-};
-document.getElementById('crop-reset').onclick = () => {
-  cropDraft = { scale: 1.0, ox: 0, oy: 0 };
-  document.getElementById('crop-zoom').value = 1.0; document.getElementById('crop-zoom-val').textContent = '100%';
-  renderCropModal();
-};
-document.getElementById('crop-close').onclick = () => cropModal.classList.remove('open');
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') cropModal.classList.remove('open');
-});
-document.getElementById('crop-apply').onclick = () => {
-  state.artScale = cropDraft.scale; state.artOx = cropDraft.ox; state.artOy = cropDraft.oy;
-  redrawFrontArtwork(); cropModal.classList.remove('open');
-};
-document.getElementById('btn-open-crop').onclick = openCropModal;
-
-// =========================================================================
-// 7. UI RENDERERS & EVENT WIRING
-// =========================================================================
-function renderAcrylicSwatches() {
-  const wrap = document.getElementById('acrylic-swatches');
-  wrap.innerHTML = '';
-  for (const item of ACRYLIC_ITEMS.filter(a => a.cat === state.acrylicCat)) {
-    const btn = document.createElement('button');
-    btn.className = 'swatch' + (item.css ? ' ' + item.css : '') + (item.code === state.acrylic.code ? ' active' : '');
-    if (!item.css) btn.style.background = item.hex;
-    btn.title = item.code.startsWith('UA-') ? `${item.code} — ${loc(item)}` : loc(item);
-    const tag = item.type === 'transparent' ? t('badgeTrans') : item.type === 'neon' ? t('badgeNeon') :
-                item.type === 'matte' ? t('badgeMatte') : item.type === 'metallic' ? t('badgeMet') :
-                item.type === 'frosted' ? t('badgeFrs') : item.type === 'glitter' ? t('badgeGlt') :
-                item.type === 'clear' ? t('badgeClear') : item.type === 'smoke' ? t('badgeSmk') : t('badgeOpq');
-    if (tag) btn.innerHTML = `<span class="mini-badge">${tag}</span>`;
-    btn.setAttribute('aria-label', btn.title);
-    btn.setAttribute('aria-pressed', item.code === state.acrylic.code);
-    btn.onclick = () => {
-      state.acrylic = item;
-      markCustomized();
-      for (const swatch of wrap.children) {
-        swatch.classList.toggle('active', swatch === btn);
-        swatch.setAttribute('aria-pressed', swatch === btn);
-      }
-      applyCaseMaterials();
-    };
-    wrap.appendChild(btn);
-  }
-}
-
-function renderCapControls(followSelection = true) {
-  const caps = getTargetButtonIds().map(id => state.buttons[id]);
-  const first = caps[0];
-  const sameSpec = first && caps.every(cap => !cap.artTex && cap.spec === first.spec);
-  const sameArt = first?.artTex && caps.every(cap => cap.artTex && cap.artLabel === first.artLabel);
-  if (followSelection) {
-    state.capMode = caps.some(cap => cap.artTex) ? 'artwork' :
-      caps.length && caps.every(cap => cap.spec.finish === 'pla') ? 'pla' : 'standard';
-  }
-  const isArt = state.capMode === 'artwork';
-  document.querySelectorAll('[data-cap-mode]').forEach(button => {
-    const active = button.dataset.capMode === state.capMode;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', active);
-  });
-  document.getElementById('btn-art-from-front').disabled = !frontSourceImg;
-  document.getElementById('btn-art-clear').disabled = !caps.some(cap => cap.artTex);
-  document.getElementById('cap-palette-wrap').classList.toggle('hidden-block', isArt);
-  document.getElementById('cap-art-wrap').classList.toggle('hidden-block', !isArt);
-  const info = document.getElementById('cap-selected-info');
-  info.firstElementChild.textContent = sameArt ? t('innerArtLabel') : t('selectedLabel');
-  info.lastElementChild.textContent = sameArt ? first.artLabel : sameSpec ? loc(first.spec) : t('mixedButtons');
-  if (!isArt) renderCapPalette(sameSpec ? first.spec : null);
-}
-
-function renderCapPalette(selectedSpec) {
-  const wrap = document.getElementById('btn-swatches');
-  wrap.innerHTML = '';
-  const list = state.capMode === 'pla' ? KEYCAP_PLA : KEYCAP_STANDARD;
-  for (const spec of list) {
-    const d = document.createElement('button');
-    d.className = 'swatch' + (spec.id === 'clear' ? ' clear-swatch' : '');
-    if (spec.id !== 'clear') d.style.background = spec.hex;
-    d.title = loc(spec);
-    d.setAttribute('aria-label', d.title);
-    d.setAttribute('aria-pressed', selectedSpec === spec);
-    d.classList.toggle('active', selectedSpec === spec);
-    if (spec.finish === 'matte') d.innerHTML = `<span class="mini-badge">${t('badgeMatte')}</span>`;
-    else if (spec.finish === 'pla') d.innerHTML = `<span class="mini-badge">${t('badgePla')}</span>`;
-    else if (spec.id === 'clear') d.innerHTML = `<span class="mini-badge">${t('badgeClear')}</span>`;
-    d.onclick = () => applyCapSpecToTarget(spec);
-    wrap.appendChild(d);
-  }
-}
-
-function renderTactSlotsUI() {
-  const wrap = document.getElementById('tact-slots');
-  if (!wrap || !layout) return;
-  wrap.innerHTML = '';
-  const colors = getTargetTactIds().map(id => state.tactColors[id]);
-  document.querySelectorAll('[data-tact-color]').forEach(button => {
-    const active = colors.length > 0 && colors.every(color => color === button.dataset.tactColor);
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', active);
-  });
-  document.getElementById('tact-select-all').classList.toggle('active', state.tactTarget === 'all');
-  const count = (layout.aux || []).length;
-  document.getElementById('tact-select-all').textContent = t('tactAllBtn').replace('{count}', count);
-  document.getElementById('tact-target-label').textContent =
-    state.tactTarget === 'all' ? t('tactAllTag').replace('{count}', count) : `${t('auxPrefix')} ${state.tactTarget.replace('Aux_', '')}`;
-  for (const aux of (layout.aux || [])) {
-    const colKey = state.tactColors[aux.id] || 'white';
-    const p = TACT_PRESETS[colKey];
-    const b = document.createElement('button');
-    b.className = 'tact-slot-btn' + (state.tactTarget === aux.id ? ' active' : '');
-    b.innerHTML = `<span class="tact-slot-dot" style="background:${p.hex}"></span>A${aux.id.replace('Aux_', '')}`;
-    b.onclick = () => { state.tactTarget = aux.id; renderTactSlotsUI(); updateSelectionRings(); };
-    wrap.appendChild(b);
-  }
-}
-
-// Raycasting: click any 3D keycap OR any 3D aux tact cap directly
-const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
-let downPos = { x: 0, y: 0 };
-canvas.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
-canvas.addEventListener('pointerup', e => {
-  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
-  const rect = canvas.getBoundingClientRect();
-  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(clickableTargets.filter(o => o.visible && o.parent?.visible !== false), false);
-  if (!hits.length) return;
-  const hit = hits[0].object;
-  if (hit.userData.pickType === 'button') {
-    const id = hit.userData.pickId;
-    state.target = `btn:${id}`;
-    document.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('btn-target-label').textContent = `${t('buttonPrefix')} ${id}`;
-    renderCapControls();
-    if (state.step !== 3) goToStep(3); else updateSelectionRings();
-    const grp = capSlots[id].group, baseY = grp.position.y;
-    grp.position.y = baseY - 0.0018;
-    setTimeout(() => { grp.position.y = baseY; }, 110);
-  } else if (hit.userData.pickType === 'tact') {
-    state.tactTarget = hit.userData.pickId;
-    if (state.step !== 4) goToStep(4);
-    renderTactSlotsUI(); updateSelectionRings();
-  }
-});
-
-document.querySelectorAll('.step-tab').forEach(tab => tab.onclick = () => goToStep(Number(tab.dataset.step)));
-document.getElementById('btn-prev-step').onclick = () => goToStep(state.step - 1);
-document.getElementById('btn-next-step').onclick = () => goToStep(state.step + 1);
-document.getElementById('build-quantity').addEventListener('input', updateReview);
-
-document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
-document.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.acrylicCat = btn.dataset.acat;
-    renderAcrylicSwatches();
-  };
-});
-
-document.querySelectorAll('#btn-group-row .pill-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.target = btn.dataset.target;
-    document.getElementById('btn-target-label').textContent = btn.textContent;
-    renderCapControls();
+    renderTactSlotsUI();
     updateSelectionRings();
-  };
-});
-
-document.querySelectorAll('[data-cap-mode]').forEach(btn => {
-  btn.onclick = () => {
-    state.capMode = btn.dataset.capMode;
-    renderCapControls(false);
-  };
-});
-
-let buttonArtworkRevision = 0;
-document.getElementById('upload-btn-art').onchange = async e => {
-  const ids = getTargetButtonIds();
-  const revision = ++buttonArtworkRevision;
-  const upload = await readArtworkFile(e.target);
-  if (!upload || revision !== buttonArtworkRevision) return;
-  const tex = new THREE.Texture(upload.img); tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
-  for (const id of ids) {
-    Object.assign(state.buttons[id], { artTex: tex, artLabel: upload.name.slice(0, 32), artFile: upload.file, frontCrop: false });
-    updateButtonVisual(id);
   }
-  markCustomized();
-  renderCapControls();
-};
-document.getElementById('btn-art-from-front').onclick = () => {
-  if (!frontSourceImg) return;
-  buttonArtworkRevision++;
-  for (const id of getTargetButtonIds()) {
-    const meta = layout.buttons.find(b => b.id === id);
-    state.buttons[id].artTex = cropFrontArtForButton(meta);
-    state.buttons[id].artLabel = t('innerArtFrontCrop');
-    state.buttons[id].artFile = null;
-    state.buttons[id].frontCrop = true;
-    updateButtonVisual(id);
-  }
-  markCustomized();
-  renderCapControls();
-};
-document.getElementById('btn-art-clear').onclick = () => {
-  buttonArtworkRevision++;
-  for (const id of getTargetButtonIds()) {
-    Object.assign(state.buttons[id], { artTex: null, artLabel: null, artFile: null, frontCrop: false });
-    updateButtonVisual(id);
-  }
-  markCustomized();
-  renderCapControls();
-};
 
-document.querySelectorAll('#bolt-row .pill-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('#bolt-row .pill-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.boltFinish = btn.dataset.bolt;
+  function applyExplodeValue(e) {
+    shadowPlane.position.y = -0.0015 - e * 0.045;
+    if (pcbGroup) { pcbGroup.visible = true; pcbGroup.position.y = (layout.pcb_offset_m?.[1] ?? 0) + e * explodedOffsets.pcb; }
+    for (let i = 1; i <= layerCount; i++) {
+      if (encLayers[i]) encLayers[i].position.y = e * layerOffsets[i - 1];
+      if (encEdges[i]) encEdges[i].position.y = e * layerOffsets[i - 1];
+    }
+    if (artBackMesh) artBackMesh.position.y = e * -0.016;
+    if (artBackPaperMesh) artBackPaperMesh.position.y = e * -0.016;
+    // Split USB shells reach 12.60 mm, just above the 12.02 mm print plane.
+    const printY = e * frontArtOffset + (model.modules ? 0.0007 : 0);
+    if (artFrontMesh) artFrontMesh.position.y = printY;
+    if (artFrontPaperMesh) artFrontPaperMesh.position.y = printY;
+    for (const sw of switchInstances) sw.position.y = sw.userData.mountY + e * explodedOffsets.switch;
+    for (const btn of (layout?.buttons || [])) capSlots[btn.id].group.position.y = btn.position_m[1] + e * explodedOffsets.cap;
+    for (const aux of (layout?.aux || [])) {
+      if (tactSlots[aux.id]) tactSlots[aux.id].group.position.y = aux.position_m[1] - 0.0002 + e * explodedOffsets.cap;
+    }
+    for (const b of boltInstances) {
+      b.traverse(o => {
+        if (o.name === 'Chicago_TopBolt' || o.name === 'Chicago_Recess') o.position.y = topBoltLift + e * 0.070;
+        else if (o.name === 'Chicago_BottomNut') o.position.y = e * -0.036;
+      });
+    }
+    updateSelectionRings();
+  }
+
+  // =========================================================================
+  // 5. TARGETING, SHOPIFY DATA EXPORT HOOK & SHAREABLE URL
+  // =========================================================================
+  function getTargetButtonIds() {
+    if (!layout) return [];
+    return layout.buttons
+      .filter(btn => state.target === 'all' || state.target === btn.group ||
+        state.target === `btn:${btn.id}` || (state.target === 'round' && !isSquareCap(btn)))
+      .map(btn => btn.id);
+  }
+
+  function applyCapSpecToTarget(spec) {
+    buttonArtworkRevision++;
+    for (const id of getTargetButtonIds()) {
+      if (isSquareCap(capSlots[id].meta) && !SQUARE_COLORS.includes(spec)) continue;
+      state.buttons[id].spec = spec;
+      state.buttons[id].artTex = null;
+      state.buttons[id].artLabel = null;
+      state.buttons[id].artFile = null;
+      state.buttons[id].frontCrop = false;
+      updateButtonVisual(id);
+    }
     markCustomized();
+    renderCapControls();
+  }
+
+  function cropFrontArtForButton(btnMeta) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    const w_m = layout.dimensions_mm.width * 0.001, h_m = layout.dimensions_mm.depth * 0.001;
+    const [bx, , bz] = btnMeta.position_m;
+    const u = (bx + w_m / 2) / w_m, v = (bz + h_m / 2) / h_m;
+    const diam_m = (btnMeta.size_mm === 30 ? 26.15 : 20.9) * 0.001;
+    const srcW = (diam_m / w_m) * artCanvas.width, srcH = (diam_m / h_m) * artCanvas.height;
+    ctx.drawImage(artCanvas, u * artCanvas.width - srcW / 2, v * artCanvas.height - srcH / 2, srcW, srcH, 0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Exposed cleanly for future Shopify / Tepo integration
+  const getBuild = () => ({
+    modelId: model.id,
+    model: model.name,
+    acrylicCode: state.acrylic.code,
+    acrylicName: loc(state.acrylic),
+    acrylicType: acrylicOrderType(),
+    hardware: getHardwareChoices(),
+    quantity: byId('build-quantity').valueAsNumber,
+    topBolt: state.boltFinish,
+    bottomNut: 'silver',
+    tactCapsEnabled: state.tactCapsEnabled,
+    tactColors: { ...state.tactColors },
+    frontArtMode: state.frontArtMode,
+    backArtMode: state.backArtMode,
+    frontCrop: { scale: state.artScale, x: state.artOx, y: state.artOy },
+    buttons: Object.fromEntries(layout.buttons.map(b => [b.id, state.buttons[b.id].artTex ? `clear+art:${state.buttons[b.id].artLabel}` : state.buttons[b.id].spec.id])),
+  });
+
+  const ORDER_FIELDS = {
+    switch: 'switch-type', rgb: 'rgb-buttons', ps5: 'native-ps5', xbox: 'native-xbox', notes: 'button-color-notes',
+  };
+
+  function acrylicOrderType() {
+    if (['matte', 'frosted'].includes(state.acrylic.type)) return 'matte';
+    if (['clear', 'transparent', 'neon', 'smoke'].includes(state.acrylic.type)) return 'transparent';
+    return 'opaque';
+  }
+
+  function getHardwareChoices() {
+    const field = name => byId(ORDER_FIELDS[name]).value;
+    return {
+      compatibility: 'PS3 / PS4 / PS5 Legacy / Switch / PC',
+      switch: field('switch'),
+      rgb: model.rgbButtons !== false && field('rgb') === '1', ps5: field('ps5') === '1', xbox: field('xbox') === '1',
+      notes: field('notes').trim(),
+    };
+  }
+
+  function updateReview() {
+    const hardware = getHardwareChoices();
+    const artKey = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom' };
+    const yesNo = value => t(value ? 'optionYes' : 'optionNo');
+    const rows = [
+      [t('controllerModel'), model.modules ? label : model.name],
+      [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
+      [t('switchType'), byId('switch-type').selectedOptions[0].textContent],
+      [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
+      ...(model.rgbButtons === false ? [] : [[t('rgbButtons'), yesNo(hardware.rgb)]]),
+      [t('frontArtTitle'), t(artKey[state.frontArtMode])], [t('backArtTitle'), t(artKey[state.backArtMode])],
+    ];
+    if (hardware.notes) rows.push([t('buttonNotes'), hardware.notes]);
+    if (model.modules) {
+      for (const editor of editors) {
+        const choices = editor.getBuild();
+        rows.push([editor.label, [choices.acrylicName, editor.panel.querySelector('#switch-type').selectedOptions[0].textContent].join(' · ')]);
+      }
+    }
+    byId('build-summary').replaceChildren(...rows.flatMap(([label, value]) => {
+      const term = document.createElement('dt'), description = document.createElement('dd');
+      term.textContent = label;
+      description.textContent = value;
+      return [term, description];
+    }));
+    const quantityValid = byId('build-quantity').validity.valid;
+    const missing = editors.filter(editor => !editor.getHardwareChoices().switch);
+    byId('download-build').disabled = missing.length > 0 || !quantityValid;
+    byId('build-image-status').textContent =
+      missing.length ? [t('reviewSwitchNeeded'), ...(model.modules ? missing.map(editor => editor.label) : [])].join(' ') : !quantityValid ? t('reviewQuantityNeeded') : '';
+  }
+
+  function getBuildSheetData() {
+    const hardware = getHardwareChoices();
+    const colors = Object.fromEntries([...KEYCAP_STANDARD, ...KEYCAP_PLA].map(spec => [spec.id, loc(spec)]));
+    const artLabels = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom' };
+    const yesNo = value => t(value ? 'optionYes' : 'optionNo');
+    const detail = [
+      [t('quantity'), byId('build-quantity').value],
+      [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
+      ...(state.acrylic.code.startsWith('UA-') ? [['SKU', state.acrylic.code]] : []),
+      [t('switchType'), byId('switch-type').selectedOptions[0].textContent],
+      [t('nativeCompatibility'), ''],
+      [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
+      ...(model.rgbButtons === false ? [] : [[t('rgbButtons'), yesNo(hardware.rgb)]]),
+      [t('boltsTitle'), loc(BOLT_PRESETS[state.boltFinish])],
+      [t('sheetChicago'), t('boltSilver')],
+    ];
+    if (hardware.notes) detail.push([t('buttonNotes'), hardware.notes]);
+    const artwork = ['front', 'back'].map(side => {
+      const mode = state[`${side}ArtMode`];
+      const file = artworkFiles[side];
+      return [t(side === 'front' ? 'frontArtTitle' : 'backArtTitle'), file ? `${t(artLabels[mode])} · ${file.name}` : t(artLabels[mode])];
+    });
+    if (state.frontArtMode === 'custom') {
+      const percent = value => new Intl.NumberFormat(LANG, { style: 'percent', maximumFractionDigits: 2 }).format(value);
+      artwork.push([t('sheetCrop'), `${percent(state.artScale)} · X ${percent(state.artOx)} · Y ${percent(state.artOy)}`]);
+    }
+    const main = layout.buttons.map(button => {
+      const { id } = button;
+      const btn = state.buttons[id];
+      const art = btn.artFile?.name ?? (btn.frontCrop ? t('innerArtFrontCrop') : null);
+      return [id, art ? `${t('colorClear')} · ${art}` :
+        isSquareCap(button) ? `${colors[btn.spec.id]} · ${t('capProfile')}` : colors[btn.spec.id]];
+    });
+    const auxiliary = state.tactCapsEnabled
+      ? (layout.aux ?? []).map(({ id }) => [id.replace('Aux_', 'A'), loc(TACT_PRESETS[state.tactColors[id]])])
+      : [[t('sheetAuxWithout'), '']];
+    return { detail, artwork, main, auxiliary };
+  }
+
+  function captureBuildViews(width, height) {
+    const { x, y } = renderer.getSize(new THREE.Vector2());
+    const density = renderer.getPixelRatio();
+    const rings = editors.map(editor => editor.rings.visible);
+    const explosion = motion.explodeCurrent;
+    const previewCamera = new THREE.PerspectiveCamera(camera.fov, width / height, camera.near, camera.far);
+    const views = [];
+    try {
+      for (const editor of editors) {
+        editor.rings.visible = false;
+        if (explosion) editor.applyExplodeValue(0);
+      }
+      renderer.setPixelRatio(1);
+      renderer.setSize(width, height, false);
+      for (const angle of ['hero', 'back']) {
+        const preset = CAM_PRESETS[angle];
+        const target = new THREE.Vector3(...preset.target);
+        const offset = new THREE.Vector3(...preset.pos).sub(target);
+        const halfWidth = viewLayout.dimensions_mm.width * 0.0005;
+        const halfDepth = viewLayout.dimensions_mm.depth * 0.0005;
+        const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+        const fit = Math.max(halfWidth / previewCamera.aspect, halfDepth) / (Math.tan(halfFov) * 0.80) + halfDepth * 0.45;
+        previewCamera.position.copy(target).add(offset.setLength(Math.max(fit, offset.length())));
+        previewCamera.lookAt(target);
+        const shot = document.createElement('canvas');
+        shot.width = width;
+        shot.height = height;
+        const context = shot.getContext('2d');
+        context.fillStyle = '#222735';
+        context.fillRect(0, 0, width, height);
+        renderer.render(scene, previewCamera);
+        context.drawImage(canvas, 0, 0);
+        views.push(shot);
+      }
+    } finally {
+      renderer.setPixelRatio(density);
+      renderer.setSize(x, y, false);
+      editors.forEach((editor, i) => {
+        if (explosion) editor.applyExplodeValue(explosion);
+        editor.rings.visible = rings[i];
+      });
+      renderer.render(scene, camera);
+    }
+    return views;
+  }
+
+  function wrapSheetText(context, value, width) {
+    const lines = [];
+    for (const paragraph of value.split('\n')) {
+      let line = '';
+      for (const word of paragraph.split(/\s+/)) {
+        if (context.measureText(`${line} ${word}`.trim()).width > width && line) {
+          lines.push(line);
+          line = '';
+        }
+        if (context.measureText(word).width > width) {
+          for (const letter of word) {
+            if (context.measureText(line + letter).width > width) { lines.push(line); line = ''; }
+            line += letter;
+          }
+        } else {
+          line = line ? `${line} ${word}` : word;
+        }
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
+  async function downloadBuildSheet() {
+    const button = byId('download-build');
+    if (button.disabled || !layout) return;
+    button.disabled = true;
+    try {
+      const sheet = document.createElement('canvas');
+      const context = sheet.getContext('2d');
+      const data = model.modules ? null : getBuildSheetData();
+      const columns = model.modules ? editors.map(editor => {
+        const item = editor.getBuildSheetData();
+        const sections = [[editor.label, item.detail], [t('sheetArtwork'), item.artwork], [t('sheetCaps'), item.main]];
+        if (item.auxiliary.length) sections.push([t('sheetAux'), item.auxiliary]);
+        return sections;
+      }) : [
+        [[t('sheetDetails'), data.detail], [t('sheetArtwork'), data.artwork]],
+        [[t('sheetCaps'), data.main], ...(layout.aux?.length ? [[t('sheetAux'), data.auxiliary]] : [])],
+      ];
+      const columnWidth = 704;
+      const margin = 52;
+      const views = captureBuildViews(columnWidth, 410);
+      const font = 'system-ui, sans-serif';
+      context.font = `21px ${font}`;
+      const measured = columns.map(column => column.map(([heading, rows]) =>
+        [heading, rows.map(([key, value]) => wrapSheetText(context, value ? `${key} · ${value}` : key, columnWidth - 24))]));
+      const columnsHeight = Math.max(...measured.map(column => column.reduce((height, [, rows]) =>
+        height + 58 + rows.reduce((total, lines) => total + lines.length * 28 + 9, 0), 0)));
+
+      sheet.width = 1536;
+      sheet.height = 710 + columnsHeight;
+      context.fillStyle = '#f8fafc';
+      context.fillRect(0, 0, sheet.width, sheet.height);
+      context.fillStyle = '#27364f';
+      context.font = `700 21px ${font}`;
+      context.fillText(`ULTRA ARCADE · ${t('sheetTitle')}`, margin, 48);
+      context.font = `750 54px ${font}`;
+      context.fillText(model.name, margin, 112);
+      const positions = [margin, 780];
+      views.forEach((view, index) => {
+        context.drawImage(view, positions[index], 145);
+        context.fillStyle = '#41516b';
+        context.font = `650 20px ${font}`;
+        context.fillText(t(index ? 'camBack' : 'camFront'), positions[index], 585);
+      });
+      measured.forEach((column, index) => {
+        let y = 629;
+        const x = positions[index];
+        for (const [heading, rows] of column) {
+          context.font = `700 27px ${font}`;
+          context.fillStyle = '#172338';
+          context.fillText(heading, x, y);
+          context.font = `21px ${font}`;
+          y += 37;
+          for (const lines of rows) {
+            for (const line of lines) {
+              context.fillText(line, x, y);
+              y += 28;
+            }
+            y += 9;
+          }
+          y += 21;
+        }
+      });
+      context.fillStyle = '#41516b';
+      context.font = `20px ${font}`;
+      if (editors.some(editor => editor.hasFiles())) {
+        context.fillText(t('sheetOriginals'), margin, sheet.height - 26);
+      }
+      const blob = await new Promise(resolve => sheet.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Empty PNG');
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = `ultra-arcade-${model.id}-ficha.png`;
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(t('sheetSuccess'));
+    } catch (error) {
+      console.error(error);
+      showToast(t('sheetError'));
+    } finally {
+      if (state.step === 5) updateReview();
+      else button.disabled = false;
+    }
+  }
+
+  function getShareData() {
+    const payload = {
+      m: model.id, a: state.acrylic.code, b: state.boltFinish,
+      te: state.tactCapsEnabled ? 1 : 0, tc: state.tactColors,
+      fa: state.frontArtMode, ba: state.backArtMode,
+      hw: { ...getHardwareChoices(), notes: undefined },
+      k: Object.fromEntries(layout.buttons.map(btn => [btn.id, state.buttons[btn.id].spec.id])),
+    };
+    return payload;
+  }
+
+  function applyShareConfigIfPresent() {
+    if (!location.hash.startsWith('#cfg=')) return;
+    try {
+      const config = JSON.parse(atob(location.hash.slice(5)));
+      const p = model.modules ? config.modules?.[part.moduleId] : config;
+      if (!p) return;
+      if ((p.m ?? catalog[0].id) !== model.id) return;
+      const ac = ACRYLIC_ITEMS.find(x => x.code === p.a);
+      if (ac) { state.acrylic = ac; state.acrylicCat = ac.cat; }
+      if (Object.hasOwn(BOLT_PRESETS, p.b)) state.boltFinish = p.b;
+      state.tactCapsEnabled = p.te !== 0;
+      for (const aux of (layout.aux || [])) {
+        const color = p.tc?.[aux.id];
+        if (Object.hasOwn(TACT_PRESETS, color)) state.tactColors[aux.id] = color;
+      }
+      const artMode = (mode, fallback) => mode === 'commissioned' ? 'none' : ['none', 'default', 'alternate'].includes(mode) ? mode : fallback;
+      setArtwork('front', artMode(p.fa, p.fa === 0 ? 'none' : 'default'));
+      setArtwork('back', artMode(p.ba, p.ba === 1 ? 'default' : 'none'));
+      if (['blue', 'brown', 'red'].includes(p.hw?.switch)) byId('switch-type').value = p.hw.switch;
+      for (const name of ['rgb', 'ps5', 'xbox']) {
+        if (p.hw?.[name] === true) byId(ORDER_FIELDS[name]).value = '1';
+      }
+      if (p.k) {
+        for (const [id, specId] of Object.entries(p.k)) {
+          const sp = ALL_KEYCAPS.find(x => x.id === specId);
+          if (sp && state.buttons[id] && (!isSquareCap(capSlots[id].meta) || SQUARE_COLORS.includes(sp))) {
+            state.buttons[id].spec = sp;
+            updateButtonVisual(id);
+          }
+        }
+      }
+      markCustomized();
+      refreshBuildControls();
+    } catch (e) { console.warn('Invalid share hash', e); }
+  }
+
+  // =========================================================================
+  // 6. STEP NAVIGATION, 4 TEMPLATES & 2D CROP MODAL
+  // =========================================================================
+  function goToStep(stepNum) {
+    state.step = Math.max(1, Math.min(5, stepNum));
+    panel.querySelectorAll('.step-tab').forEach(tab => {
+      const active = Number(tab.dataset.step) === state.step;
+      tab.classList.toggle('active', active);
+      if (active) tab.setAttribute('aria-current', 'step');
+      else tab.removeAttribute('aria-current');
+    });
+    panel.querySelectorAll('.step-pane').forEach(p => p.classList.toggle('active', Number(p.dataset.pane) === state.step));
+    byId('btn-prev-step').style.visibility = state.step === 1 ? 'hidden' : 'visible';
+    byId('btn-next-step').classList.toggle('hidden-block', state.step === 5);
+    byId('download-build').classList.toggle('hidden-block', state.step !== 5);
+    panel.querySelector('.panel-body').scrollTop = 0;
+    if (state.step === 5) updateReview();
+    if (state.step === 1) glideCamera('hero');
+    else if (state.step === 2) glideCamera('hero');
+    else if (state.step === 3) glideCamera('top');
+    else if (state.step === 4) glideCamera('hero');
+    updateSelectionRings();
+  }
+
+  const PRESETS = {
+    padrao: { acrylic: 'UA-000', art: 'default', bolt: 'silver', cap: 'white', tact: 'white' },
+    alternativo: { acrylic: 'UA-000', art: 'alternate', bolt: 'silver', cap: 'purple', tact: 'black' },
+    preto_matte: { acrylic: 'UA-BM502', art: 'none', bolt: 'black', cap: 'black', tact: 'black' },
+    transparente: { acrylic: 'UA-000', art: 'none', bolt: 'silver', cap: 'clear', tact: 'clear' },
+  };
+
+  function markCustomized() {
+    panel.querySelectorAll('#preset-grid .preset-btn').forEach(button => {
+      button.classList.remove('active');
+      button.setAttribute('aria-pressed', 'false');
+    });
+  }
+
+  function refreshBuildControls() {
+    panel.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.acat === state.acrylicCat));
+    panel.querySelectorAll('#bolt-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.bolt === state.boltFinish));
+    renderAcrylicSwatches();
+    refreshArtwork();
     applyBoltMaterial();
-  };
-});
-document.querySelectorAll('#tact-toggle-row .pill-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('#tact-toggle-row .pill-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.tactCapsEnabled = btn.dataset.tactOn === '1';
-    markCustomized();
     applyTactCapStyles();
-  };
-});
-document.getElementById('tact-select-all').onclick = () => {
-  state.tactTarget = 'all'; renderTactSlotsUI(); updateSelectionRings();
-};
-document.querySelectorAll('#tact-color-row .pill-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('#tact-color-row .pill-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.tactCapsEnabled = true;
-    document.querySelectorAll('#tact-toggle-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.tactOn === '1'));
-    for (const id of getTargetTactIds()) state.tactColors[id] = btn.dataset.tactColor;
-    markCustomized();
-    applyTactCapStyles();
-  };
-});
-
-async function readArtworkFile(input) {
-  const file = input.files[0];
-  input.value = '';
-  if (!file) return null;
-  const url = URL.createObjectURL(file);
-  try {
-    return { img: await loadImage(url), name: file.name, file };
-  } catch {
-    showToast(t('toastInvalidArt'));
-    return null;
-  } finally {
-    URL.revokeObjectURL(url);
+    renderCapControls();
   }
-}
 
-for (const side of ['front', 'back']) {
-  const view = side === 'front' ? 'hero' : 'back';
-  document.querySelectorAll(`[data-${side}]`).forEach(button => {
-    button.onclick = () => {
-      setArtwork(side, button.dataset[side]);
+  function applyPreset(name, silent = false) {
+    if (!layout) return;
+    buttonArtworkRevision++;
+    const preset = PRESETS[name];
+    state.acrylic = ACRYLIC_ITEMS.find(a => a.code === preset.acrylic);
+    state.acrylicCat = state.acrylic.cat;
+    state.boltFinish = preset.bolt;
+    state.tactCapsEnabled = true;
+    const spec = KEYCAP_STANDARD.find(k => k.id === preset.cap);
+    for (const btn of layout.buttons) {
+      const compatibleSpec = isSquareCap(btn) && !SQUARE_COLORS.includes(spec)
+        ? KEYCAP_STANDARD.find(cap => cap.id === (name === 'transparente' ? 'white' : 'black'))
+        : spec;
+      state.buttons[btn.id] = { spec: compatibleSpec, artTex: null, artLabel: null };
+      updateButtonVisual(btn.id);
+    }
+    for (const aux of (layout.aux || [])) state.tactColors[aux.id] = preset.tact;
+    setArtwork('front', preset.art);
+    setArtwork('back', preset.art);
+    panel.querySelectorAll('#preset-grid .preset-btn').forEach(button => {
+      const active = button.dataset.preset === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active);
+    });
+    refreshBuildControls();
+    if (!silent) showToast(t('toastPreset'));
+  }
+
+  // 2D Artwork Crop Modal
+
+  const cropCanvas = byId('crop-canvas');
+  const cropCtx = cropCanvas.getContext('2d');
+  let cropDraft = { scale: 1, ox: 0, oy: 0 };
+
+  function renderCropModal() {
+    const cw = cropCanvas.width, ch = cropCanvas.height;
+    drawArtOntoContext(cropCtx, cw, ch, frontSourceImg, cropDraft.scale, cropDraft.ox, cropDraft.oy);
+    if (!layout) return;
+    const w_m = layout.dimensions_mm.width * 0.001, h_m = layout.dimensions_mm.depth * 0.001;
+    const toX = xm => ((xm + w_m / 2) / w_m) * cw, toY = zm => ((zm + h_m / 2) / h_m) * ch;
+    cropCtx.save();
+    cropCtx.strokeStyle = 'rgba(245, 197, 24, 0.92)'; cropCtx.fillStyle = 'rgba(13, 14, 18, 0.55)'; cropCtx.lineWidth = 2;
+    for (const outline of layout.front_cutouts_mm ?? []) {
+      cropCtx.beginPath();
+      outline.forEach(([x, z], i) => {
+        if (i === 0) cropCtx.moveTo(toX(x / 1000), toY(z / 1000));
+        else cropCtx.lineTo(toX(x / 1000), toY(z / 1000));
+      });
+      cropCtx.closePath(); cropCtx.fill(); cropCtx.stroke();
+    }
+    for (const btn of layout.buttons) {
+      if (isSquareCap(btn)) continue;
+      const r = ((btn.hole_diameter_mm ?? (btn.size_mm === 30 ? 27.15 : 21.9)) * 0.0005 / w_m) * cw;
+      cropCtx.beginPath(); cropCtx.arc(toX(btn.position_m[0]), toY(btn.position_m[2]), r, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
+    }
+    cropCtx.strokeStyle = 'rgba(255,255,255,0.65)';
+    for (const b of layout.bolts) {
+      cropCtx.beginPath(); cropCtx.arc(toX(b.position_m[0]), toY(b.position_m[2]), ((b.hole_diameter_mm ?? 7) * 0.0005 / w_m) * cw, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
+    }
+    for (const a of (layout.aux || [])) {
+      cropCtx.beginPath(); cropCtx.arc(toX(a.position_m[0]), toY(a.position_m[2]), ((a.hole_diameter_mm ?? 4.4) * 0.0005 / w_m) * cw, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
+    }
+    cropCtx.restore();
+  }
+
+  function openCropModal() {
+    cropDraft = { scale: state.artScale, ox: state.artOx, oy: state.artOy };
+    byId('crop-zoom').value = cropDraft.scale;
+    byId('crop-zoom-val').textContent = `${Math.round(cropDraft.scale * 100)}%`;
+    cropModal.classList.add('open');
+    renderCropModal();
+  }
+
+  let cropDrag = null;
+  cropCanvas.addEventListener('pointerdown', e => {
+    cropDrag = { x: e.clientX, y: e.clientY, ox: cropDraft.ox, oy: cropDraft.oy };
+    cropCanvas.setPointerCapture(e.pointerId);
+  });
+  cropCanvas.addEventListener('pointermove', e => {
+    if (!cropDrag) return;
+    const rect = cropCanvas.getBoundingClientRect();
+    cropDraft.ox = cropDrag.ox + (e.clientX - cropDrag.x) / rect.width;
+    cropDraft.oy = cropDrag.oy + (e.clientY - cropDrag.y) / rect.height;
+    renderCropModal();
+  });
+  cropCanvas.addEventListener('lostpointercapture', () => { cropDrag = null; });
+  cropCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    cropDraft.scale = Math.max(0.5, Math.min(2.5, cropDraft.scale - e.deltaY * 0.001));
+    byId('crop-zoom').value = cropDraft.scale;
+    byId('crop-zoom-val').textContent = `${Math.round(cropDraft.scale * 100)}%`;
+    renderCropModal();
+  }, { passive: false });
+
+  byId('crop-zoom').oninput = e => {
+    cropDraft.scale = parseFloat(e.target.value);
+    byId('crop-zoom-val').textContent = `${Math.round(cropDraft.scale * 100)}%`;
+    renderCropModal();
+  };
+  byId('crop-reset').onclick = () => {
+    cropDraft = { scale: 1.0, ox: 0, oy: 0 };
+    byId('crop-zoom').value = 1.0; byId('crop-zoom-val').textContent = '100%';
+    renderCropModal();
+  };
+  byId('crop-close').onclick = () => cropModal.classList.remove('open');
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') cropModal.classList.remove('open');
+  });
+  byId('crop-apply').onclick = () => {
+    state.artScale = cropDraft.scale; state.artOx = cropDraft.ox; state.artOy = cropDraft.oy;
+    redrawFrontArtwork(); cropModal.classList.remove('open');
+  };
+  byId('btn-open-crop').onclick = openCropModal;
+
+  // =========================================================================
+  // 7. UI RENDERERS & EVENT WIRING
+  // =========================================================================
+  function renderAcrylicSwatches() {
+    const wrap = byId('acrylic-swatches');
+    wrap.innerHTML = '';
+    for (const item of ACRYLIC_ITEMS.filter(a => a.cat === state.acrylicCat)) {
+      const btn = document.createElement('button');
+      btn.className = 'swatch' + (item.css ? ' ' + item.css : '') + (item.code === state.acrylic.code ? ' active' : '');
+      if (!item.css) btn.style.background = item.hex;
+      btn.title = item.code.startsWith('UA-') ? `${item.code} — ${loc(item)}` : loc(item);
+      const tag = item.type === 'transparent' ? t('badgeTrans') : item.type === 'neon' ? t('badgeNeon') :
+                  item.type === 'matte' ? t('badgeMatte') : item.type === 'metallic' ? t('badgeMet') :
+                  item.type === 'frosted' ? t('badgeFrs') : item.type === 'glitter' ? t('badgeGlt') :
+                  item.type === 'clear' ? t('badgeClear') : item.type === 'smoke' ? t('badgeSmk') : t('badgeOpq');
+      if (tag) btn.innerHTML = `<span class="mini-badge">${tag}</span>`;
+      btn.setAttribute('aria-label', btn.title);
+      btn.setAttribute('aria-pressed', item.code === state.acrylic.code);
+      btn.onclick = () => {
+        state.acrylic = item;
+        markCustomized();
+        for (const swatch of wrap.children) {
+          swatch.classList.toggle('active', swatch === btn);
+          swatch.setAttribute('aria-pressed', swatch === btn);
+        }
+        applyCaseMaterials();
+      };
+      wrap.appendChild(btn);
+    }
+  }
+
+  function renderCapControls(followSelection = true) {
+    const ids = getTargetButtonIds();
+    const caps = ids.map(id => state.buttons[id]);
+    const includesSquare = ids.some(id => isSquareCap(capSlots[id].meta));
+    const first = caps[0];
+    const sameSpec = first && caps.every(cap => !cap.artTex && cap.spec === first.spec);
+    const sameArt = first?.artTex && caps.every(cap => cap.artTex && cap.artLabel === first.artLabel);
+    if (followSelection) {
+      state.capMode = caps.some(cap => cap.artTex) ? 'artwork' :
+        caps.length && caps.every(cap => cap.spec.finish === 'pla') ? 'pla' : 'standard';
+    }
+    if (includesSquare) state.capMode = 'standard';
+    byId('cap-profile-note').hidden = !includesSquare;
+    const isArt = state.capMode === 'artwork';
+    panel.querySelectorAll('[data-cap-mode]').forEach(button => {
+      button.hidden = includesSquare && button.dataset.capMode !== 'standard';
+      const active = button.dataset.capMode === state.capMode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active);
+    });
+    byId('btn-art-from-front').disabled = !frontSourceImg;
+    byId('btn-art-clear').disabled = !caps.some(cap => cap.artTex);
+    byId('cap-palette-wrap').classList.toggle('hidden-block', isArt);
+    byId('cap-art-wrap').classList.toggle('hidden-block', !isArt);
+    const info = byId('cap-selected-info');
+    info.firstElementChild.textContent = sameArt ? t('innerArtLabel') : t('selectedLabel');
+    info.lastElementChild.textContent = sameArt ? first.artLabel : sameSpec ? loc(first.spec) : t('mixedButtons');
+    if (!isArt) renderCapPalette(sameSpec ? first.spec : null, includesSquare);
+  }
+
+  function renderCapPalette(selectedSpec, squareOnly = false) {
+    const wrap = byId('btn-swatches');
+    wrap.innerHTML = '';
+    const list = squareOnly ? SQUARE_COLORS : state.capMode === 'pla' ? KEYCAP_PLA : KEYCAP_STANDARD;
+    for (const spec of list) {
+      const d = document.createElement('button');
+      d.className = 'swatch' + (spec.id === 'clear' ? ' clear-swatch' : '');
+      if (spec.id !== 'clear') d.style.background = spec.hex;
+      d.title = loc(spec);
+      d.setAttribute('aria-label', d.title);
+      d.setAttribute('aria-pressed', selectedSpec === spec);
+      d.classList.toggle('active', selectedSpec === spec);
+      if (spec.finish === 'matte') d.innerHTML = `<span class="mini-badge">${t('badgeMatte')}</span>`;
+      else if (spec.finish === 'pla') d.innerHTML = `<span class="mini-badge">${t('badgePla')}</span>`;
+      else if (spec.id === 'clear') d.innerHTML = `<span class="mini-badge">${t('badgeClear')}</span>`;
+      d.onclick = () => applyCapSpecToTarget(spec);
+      wrap.appendChild(d);
+    }
+  }
+
+  function renderTactSlotsUI() {
+    const wrap = byId('tact-slots');
+    if (!wrap || !layout) return;
+    wrap.innerHTML = '';
+    const colors = getTargetTactIds().map(id => state.tactColors[id]);
+    panel.querySelectorAll('[data-tact-color]').forEach(button => {
+      const active = colors.length > 0 && colors.every(color => color === button.dataset.tactColor);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active);
+    });
+    byId('tact-select-all').classList.toggle('active', state.tactTarget === 'all');
+    const count = (layout.aux || []).length;
+    byId('tact-select-all').textContent = t('tactAllBtn').replace('{count}', count);
+    byId('tact-target-label').textContent =
+      state.tactTarget === 'all' ? t('tactAllTag').replace('{count}', count) : `${t('auxPrefix')} ${state.tactTarget.replace('Aux_', '')}`;
+    for (const aux of (layout.aux || [])) {
+      const colKey = state.tactColors[aux.id] || 'white';
+      const p = TACT_PRESETS[colKey];
+      const b = document.createElement('button');
+      b.className = 'tact-slot-btn' + (state.tactTarget === aux.id ? ' active' : '');
+      b.innerHTML = `<span class="tact-slot-dot" style="background:${p.hex}"></span>A${aux.id.replace('Aux_', '')}`;
+      b.onclick = () => { state.tactTarget = aux.id; renderTactSlotsUI(); updateSelectionRings(); };
+      wrap.appendChild(b);
+    }
+  }
+
+  // Raycasting: click any 3D keycap OR any 3D aux tact cap directly
+  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+  let downPos = { x: 0, y: 0 };
+  canvas.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointerup', e => {
+    if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(clickableTargets.filter(o => o.visible && o.parent?.visible !== false), false);
+    if (!hits.length || !viewLayout) return;
+    activateModule(index);
+    const hit = hits[0].object;
+    if (hit.userData.pickType === 'button') {
+      const id = hit.userData.pickId;
+      state.target = `btn:${id}`;
+      panel.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.remove('active'));
+      byId('btn-target-label').textContent = `${t('buttonPrefix')} ${id}`;
+      renderCapControls();
+      if (state.step !== 3) goToStep(3); else updateSelectionRings();
+      const grp = capSlots[id].group, baseY = grp.position.y;
+      grp.position.y = baseY - 0.0018;
+      setTimeout(() => { grp.position.y = baseY; }, 110);
+    } else if (hit.userData.pickType === 'tact') {
+      state.tactTarget = hit.userData.pickId;
+      if (state.step !== 4) goToStep(4);
+      renderTactSlotsUI(); updateSelectionRings();
+    }
+  });
+
+  panel.querySelectorAll('.step-tab').forEach(tab => tab.onclick = () => goToStep(Number(tab.dataset.step)));
+  byId('btn-prev-step').onclick = () => goToStep(state.step - 1);
+  byId('btn-next-step').onclick = () => goToStep(state.step + 1);
+  byId('build-quantity').addEventListener('input', updateReview);
+
+  panel.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
+  panel.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(btn => {
+    btn.onclick = () => {
+      panel.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.acrylicCat = btn.dataset.acat;
+      renderAcrylicSwatches();
+    };
+  });
+
+  panel.querySelectorAll('#btn-group-row .pill-btn').forEach(btn => {
+    btn.onclick = () => {
+      panel.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.target = btn.dataset.target;
+      byId('btn-target-label').textContent = btn.textContent;
+      renderCapControls();
+      updateSelectionRings();
+    };
+  });
+
+  panel.querySelectorAll('[data-cap-mode]').forEach(btn => {
+    btn.onclick = () => {
+      state.capMode = btn.dataset.capMode;
+      renderCapControls(false);
+    };
+  });
+
+  let buttonArtworkRevision = 0;
+  byId('upload-btn-art').onchange = async e => {
+    const ids = getTargetButtonIds().filter(id => !isSquareCap(capSlots[id].meta));
+    if (!ids.length) return;
+    const revision = ++buttonArtworkRevision;
+    const upload = await readArtworkFile(e.target);
+    if (!upload || revision !== buttonArtworkRevision) return;
+    const tex = new THREE.Texture(upload.img); tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
+    for (const id of ids) {
+      Object.assign(state.buttons[id], { artTex: tex, artLabel: upload.name.slice(0, 32), artFile: upload.file, frontCrop: false });
+      updateButtonVisual(id);
+    }
+    markCustomized();
+    renderCapControls();
+  };
+  byId('btn-art-from-front').onclick = () => {
+    if (!frontSourceImg) return;
+    buttonArtworkRevision++;
+    for (const id of getTargetButtonIds()) {
+      const meta = capSlots[id].meta;
+      if (isSquareCap(meta)) continue;
+      state.buttons[id].artTex = cropFrontArtForButton(meta);
+      state.buttons[id].artLabel = t('innerArtFrontCrop');
+      state.buttons[id].artFile = null;
+      state.buttons[id].frontCrop = true;
+      updateButtonVisual(id);
+    }
+    markCustomized();
+    renderCapControls();
+  };
+  byId('btn-art-clear').onclick = () => {
+    buttonArtworkRevision++;
+    for (const id of getTargetButtonIds()) {
+      Object.assign(state.buttons[id], { artTex: null, artLabel: null, artFile: null, frontCrop: false });
+      updateButtonVisual(id);
+    }
+    markCustomized();
+    renderCapControls();
+  };
+
+  panel.querySelectorAll('#bolt-row .pill-btn').forEach(btn => {
+    btn.onclick = () => {
+      panel.querySelectorAll('#bolt-row .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.boltFinish = btn.dataset.bolt;
+      markCustomized();
+      applyBoltMaterial();
+    };
+  });
+  panel.querySelectorAll('#tact-toggle-row .pill-btn').forEach(btn => {
+    btn.onclick = () => {
+      panel.querySelectorAll('#tact-toggle-row .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.tactCapsEnabled = btn.dataset.tactOn === '1';
+      markCustomized();
+      applyTactCapStyles();
+    };
+  });
+  byId('tact-select-all').onclick = () => {
+    state.tactTarget = 'all'; renderTactSlotsUI(); updateSelectionRings();
+  };
+  panel.querySelectorAll('#tact-color-row .pill-btn').forEach(btn => {
+    btn.onclick = () => {
+      panel.querySelectorAll('#tact-color-row .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.tactCapsEnabled = true;
+      panel.querySelectorAll('#tact-toggle-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.tactOn === '1'));
+      for (const id of getTargetTactIds()) state.tactColors[id] = btn.dataset.tactColor;
+      markCustomized();
+      applyTactCapStyles();
+    };
+  });
+
+  async function readArtworkFile(input) {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return null;
+    const url = URL.createObjectURL(file);
+    try {
+      return { img: await loadImage(url), name: file.name, file };
+    } catch {
+      showToast(t('toastInvalidArt'));
+      return null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  for (const side of ['front', 'back']) {
+    const view = side === 'front' ? 'hero' : 'back';
+    panel.querySelectorAll(`[data-${side}]`).forEach(button => {
+      button.onclick = () => {
+        setArtwork(side, button.dataset[side]);
+        markCustomized();
+        refreshArtwork();
+        glideCamera(view);
+      };
+    });
+    byId(`upload-${side}`).onchange = async e => {
+      const revision = ++artworkRevision[side];
+      const upload = await readArtworkFile(e.target);
+      if (!upload || revision !== artworkRevision[side]) return;
+      setArtwork(side, 'custom', upload.img, upload.file);
       markCustomized();
       refreshArtwork();
       glideCamera(view);
+      if (side === 'front') openCropModal();
     };
-  });
-  document.getElementById(`upload-${side}`).onchange = async e => {
-    const revision = ++artworkRevision[side];
-    const upload = await readArtworkFile(e.target);
-    if (!upload || revision !== artworkRevision[side]) return;
-    setArtwork(side, 'custom', upload.img, upload.file);
-    markCustomized();
-    refreshArtwork();
-    glideCamera(view);
-    if (side === 'front') openCropModal();
+  }
+
+  async function init() {
+    renderAcrylicSwatches();
+    renderCapPalette();
+    byId('btn-prev-step').style.visibility = 'hidden';
+
+    layout =
+      await (await fetch(`./assets/${part.layout}`)).json();
+    if (model.modules) {
+      const groups = new Set(layout.buttons.map(button => button.group));
+      state.target = layout.buttons[0].group;
+      for (const button of panel.querySelectorAll('[data-target]')) {
+        const group = button.dataset.target;
+        button.hidden = group !== 'all' && !groups.has(group);
+        button.classList.toggle('active', group === state.target);
+        if (group === state.target) byId('btn-target-label').textContent = button.textContent;
+      }
+    }
+    const family = part.switch === 'lib/switch_cherry_mx.glb' ? 'Cherry MX' : 'Choc V2';
+    for (const option of byId('switch-type').options) option.textContent = family + ' ' + t(option.dataset.i18n);
+    layerCount = layout.layer_count ?? 5;
+    topBoltLift = (layout.dimensions_mm.height - 15) / 1000;
+    explodedOffsets = layout.exploded_offsets_m ?? { pcb: 0.018, switch: 0.038, cap: 0.072 };
+    // Distribute additional support plates below the front artwork and cover.
+    layerOffsets = [-0.024, -0.008, 0.012];
+    for (let i = 4; i < layerCount; i++) {
+      layerOffsets.push(0.032 + (i - 4) * 0.026 / (layerCount - 4));
+    }
+    layerOffsets.push(0.058);
+    frontArtOffset = (layerOffsets.at(-2) + layerOffsets.at(-1)) / 2;
+    if (model.id.startsWith('flat-plat')) {
+      const groups = LANG === 'en' ? ['Left (L)', 'Right (R)', 'Lower (B)'] : ['Esquerda (L)', 'Direita (R)', 'Inferior (B)'];
+      if (model.id === 'flat-plat') {
+        groups[2] = LANG === 'en' ? 'Center + lower (C/B)' : 'Centro + inferior (C/B)';
+      }
+      ['directional', 'action_top', 'action_bottom'].forEach((group, index) => {
+        panel.querySelector(`[data-target="${group}"]`).textContent = groups[index];
+      });
+      byId('btn-target-label').textContent = groups[0];
+    }
+    const hasSquareCaps = layout.buttons.some(isSquareCap);
+    if (layout.buttons.some(button => button.cap_profile === 'xda')) {
+      I18N[LANG].capProfile = 'XDA · 1u';
+      byId('cap-profile-note').textContent = t('capProfile');
+    }
+    panel.querySelector('[data-target=round]').hidden = !hasSquareCaps || layout.buttons.every(isSquareCap);
+    if (hasSquareCaps) {
+      panel.querySelector('[data-target=directional]').textContent = t('grpWasd');
+      byId('btn-target-label').textContent = t('grpWasd');
+    }
+    const artRatio = layout.dimensions_mm.depth / layout.dimensions_mm.width;
+    const isFlat = model.id === 'flat';
+    artCanvas.height = isFlat ? 1118 : Math.round(artCanvas.width * artRatio);
+    cropCanvas.height = isFlat ? 635 : Math.round(cropCanvas.width * artRatio);
+    if (model.modules) {
+      cropCanvas.style.maxWidth = `calc((100dvh - 220px) / ${artRatio})`;
+      cropCanvas.style.alignSelf = 'center';
+    }
+    cropCanvas.style.aspectRatio = `${cropCanvas.width} / ${cropCanvas.height}`;
+
+    for (const btn of layout.buttons) {
+      state.buttons[btn.id] = { spec: KEYCAP_STANDARD[1], artTex: null, artLabel: null }; // Padrão: White Matte
+    }
+    for (const aux of (layout.aux || [])) state.tactColors[aux.id] = 'white'; // Padrão: Tact Brancos
+
+    const [encScene, switchProto, boltProto, tactCapProto, pcbProto] = await Promise.all([
+      loadGLB(part.enclosure),
+      loadGLB(part.switch ?? 'lib/switch_choc.glb'),
+      loadGLB('lib/chicago_bolt.glb'),
+      loadGLB('lib/tact_cap.glb'),
+      part.pcb ? loadGLB(part.pcb) : null,
+    ]);
+
+    const enc = encScene.clone(true);
+    enc.traverse(o => {
+      if (o.isMesh) {
+        if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+        o.castShadow = true; o.receiveShadow = true;
+      }
+      for (let i = 1; i <= layerCount; i++) {
+        if (o.name === `ENC_Layer${i}`) {
+          encLayers[i] = o;
+          if (o.isMesh && o.geometry) {
+            const edgeLine = new THREE.LineSegments(
+              new THREE.EdgesGeometry(o.geometry, 35),
+              new THREE.LineBasicMaterial({ color: 0xe6f0ff, transparent: true, opacity: 0.32 })
+            );
+            edgeLine.userData.isAcrylicEdge = true;
+            o.add(edgeLine);
+          }
+        }
+        if (o.name === `ENC_Layer${i}_Edge`) encEdges[i] = o;
+      }
+      if (o.name === 'ArtworkFront') artFrontMesh = o;
+      if (o.name === 'ArtworkFront_Paper') artFrontPaperMesh = o;
+      if (o.name === 'ArtworkBack') artBackMesh = o;
+      if (o.name === 'ArtworkBack_Paper') artBackPaperMesh = o;
+    });
+    rootGroup.add(enc);
+
+    if (pcbProto) {
+      pcbGroup = pcbProto.clone(true);
+      pcbGroup.position.set(...(layout.pcb_offset_m ?? [0, 0, 0]));
+      pcbGroup.traverse(o => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; }
+      });
+      rootGroup.add(pcbGroup);
+    }
+
+    for (const btn of layout.buttons) {
+      const [x, y, z] = btn.position_m;
+      const switchY = btn.switch_y_m ?? y;
+      const sw = switchProto.clone(true); sw.position.set(x, switchY, z);
+      sw.userData.mountY = switchY;
+      rootGroup.add(sw); switchInstances.push(sw);
+      const capGrp = new THREE.Group(); capGrp.position.set(x, y, z);
+      rootGroup.add(capGrp);
+      capSlots[btn.id] = { group: capGrp, meta: btn, mesh: null, artDisc: null };
+    }
+
+    for (const bolt of layout.bolts) {
+      const [x, y, z] = bolt.position_m;
+      const b = boltProto.clone(true); b.position.set(x, y, z);
+      if (model.modules) b.scale.set(0.58, 1, 0.58);
+      if (layerCount === 7) {
+        // Extend the barrel to meet the raised screw while keeping its base flush.
+        const barrel = b.getObjectByName('Chicago_BottomNut');
+        if (barrel) barrel.scale.y = 1.5;
+      }
+      if (bolt.bottom_nut === false) {
+        const nut = b.getObjectByName('Chicago_BottomNut');
+        if (nut) nut.visible = false;
+      }
+      rootGroup.add(b); boltInstances.push(b);
+    }
+
+    for (const aux of (layout.aux || [])) {
+      const [x, y, z] = aux.position_m;
+      const grp = new THREE.Group(); grp.position.set(x, y - 0.0002, z);
+      const tc = tactCapProto.clone(true);
+      tc.traverse(o => {
+        if (o.isMesh) {
+          o.castShadow = true; o.receiveShadow = true;
+          o.userData.pickType = 'tact'; o.userData.pickId = aux.id;
+          clickableTargets.push(o);
+        }
+      });
+      grp.add(tc); rootGroup.add(grp);
+      tactSlots[aux.id] = { group: grp, meta: aux };
+    }
+
+    byId('tact-toggle-row').closest('.card').hidden = !(layout.aux || []).length;
+    await Promise.all([rebuildCaps(), preloadArtwork()]);
+    applyPreset('padrao', true);
+    applyShareConfigIfPresent();
+    applyExplodeValue(0);
+    const stems = switchInstances.map(sw => sw.getObjectByName('MX_Stem')).filter(Boolean);
+    if (stems.length) {
+      const selector = byId('switch-type');
+      const colors = { red: 0xb32927, blue: 0x3276bc, brown: 0x84523b };
+      const updateStems = () => {
+        for (const stem of stems) stem.material.color.setHex(colors[selector.value] ?? 0x62656b);
+      };
+      selector.addEventListener('change', updateStems);
+      updateStems();
+    }
+    byId('download-build').onclick = downloadBuildSheet;
+  }
+
+  return {
+    part, label, panel, cropModal, state, rootGroup, rings: selectionRingGroup,
+    init, goToStep, getBuild, getShareData, getBuildSheetData, getHardwareChoices, applyExplodeValue,
+    get layout() { return layout; },
+    hasFiles: () => Boolean(artworkFiles.front || artworkFiles.back || Object.values(state.buttons).some(cap => cap.artFile)),
+    hasCustomArt: () => [state.frontArtMode, state.backArtMode].includes('custom') ||
+      Object.values(state.buttons).some(button => button.artTex),
   };
+}
+
+async function startBuilder() {
+  applyStaticI18N();
+  const panel = document.querySelector('aside');
+  const modal = document.getElementById('crop-modal');
+  const parts = model.modules ? [] : [model];
+  if (model.modules) {
+    const registry = await (await fetch('./assets/modules.json')).json();
+    if (model.modules.length !== 2) throw new Error('A split build requires two modules');
+    for (const [index, moduleId] of model.modules.entries()) {
+      const entry = registry[moduleId];
+      const side = index === 0 ? 'left' : 'right';
+      if (entry?.side !== side) throw new Error('Invalid module for ' + side);
+      const sideName = LANG === 'en' ? ['Left', 'Right'] : ['Esquerdo', 'Direito'];
+      parts.push({ ...entry, moduleId, label: sideName[index] + ' · ' + entry.name });
+    }
+    I18N[LANG].boltsTitle = LANG === 'en' ? 'Top screws' : 'Parafusos superiores';
+    panel.querySelector('[data-i18n="boltsTitle"]').textContent = t('boltsTitle');
+    const row = document.createElement('label');
+    row.className = 'controller-picker module-picker';
+    const title = document.createElement('span');
+    title.textContent = LANG === 'en' ? 'Editing module' : 'Editar módulo';
+    const picker = document.createElement('select');
+    picker.id = 'module-picker';
+    picker.disabled = true;
+    picker.replaceChildren(...parts.map(part => new Option(part.label, part.moduleId)));
+    row.append(title, picker);
+    panel.querySelector('.controller-picker').after(row);
+  }
+  const panels = parts.map((part, i) => i ? panel.cloneNode(true) : panel);
+  const modals = parts.map((part, i) => i ? modal.cloneNode(true) : modal);
+  for (const [index, part] of parts.entries()) {
+    const controlsPanel = panels[index];
+    const editor = createEditor(part, index, controlsPanel, modals[index], part.label ?? model.name);
+    editors.push(editor);
+    editor.rings.visible = index === 0;
+    if (model.modules) {
+      const picker = controlsPanel.querySelector('#module-picker');
+      picker.onchange = () => activateModule(picker.selectedIndex);
+      const models = controlsPanel.querySelector('#controller-model');
+      models.value = model.id;
+      if (index) models.onchange = () => {
+        const first = panel.querySelector('#controller-model');
+        first.value = models.value;
+        first.onchange();
+      };
+      for (const id of ['build-quantity', 'native-ps5', 'native-xbox']) {
+        const field = controlsPanel.querySelector('#' + id);
+        field.addEventListener('input', () => {
+          for (const sibling of panels) sibling.querySelector('#' + id).value = field.value;
+        });
+      }
+    }
+    await editor.init();
+  }
+  viewLayout = editors[0].layout;
+  if (model.modules) {
+    const gap = 22;
+    const [left, right] = editors;
+    const a = left.layout.dimensions_mm;
+    const b = right.layout.dimensions_mm;
+    left.rootGroup.position.x = -(b.width + gap) / 2000;
+    right.rootGroup.position.x = (a.width + gap) / 2000;
+    viewLayout = { dimensions_mm: { width: a.width + gap + b.width, depth: Math.max(a.depth, b.depth) } };
+  }
+  for (const picker of panels.map(item => item.querySelector('#module-picker'))) {
+    if (picker) picker.disabled = false;
+  }
+  window.getUltraArcadeBuild = () => model.modules ? {
+    modelId: model.id, model: model.name, quantity: editors[0].getBuild().quantity,
+    modules: editors.map(editor => ({ ...editor.getBuild(), modelId: editor.part.moduleId, model: editor.label })),
+  } : editors[0].getBuild();
+  glideCamera('hero', true);
+  document.getElementById('loading-overlay').classList.add('hidden');
 }
 
 document.querySelectorAll('.cam-btn').forEach(btn => btn.onclick = () => glideCamera(btn.dataset.cam));
 document.getElementById('btn-inside').onclick = () => {
-  state.exploded = !state.exploded;
-  state.explodeTarget = state.exploded ? 0.65 : 0.0;
-  document.getElementById('btn-inside').classList.toggle('active', state.exploded);
-  document.getElementById('btn-inside').textContent = state.exploded ? t('assemble') : t('viewInside');
-  glideCamera(state.exploded ? 'inside' : 'hero');
+  motion.exploded = !motion.exploded;
+  motion.explodeTarget = motion.exploded ? 0.65 : 0.0;
+  document.getElementById('btn-inside').classList.toggle('active', motion.exploded);
+  document.getElementById('btn-inside').textContent = motion.exploded ? t('assemble') : t('viewInside');
+  glideCamera(motion.exploded ? 'inside' : 'hero');
 };
 document.getElementById('btn-snapshot').onclick = () => {
-  selectionRingGroup.visible = false;
+  editors.forEach(editor => { editor.rings.visible = false; });
   renderer.render(scene, camera);
   const a = document.createElement('a');
-  a.download = `ultra-arcade-${model.id}-${state.acrylic.code.toLowerCase()}.png`;
+  a.download = `ultra-arcade-${model.id}-${editors[activeIndex].state.acrylic.code.toLowerCase()}.png`;
   a.href = canvas.toDataURL('image/png');
   a.click();
-  selectionRingGroup.visible = true;
+  editors[activeIndex].rings.visible = true;
   showToast(t('toastPng'));
 };
 document.getElementById('btn-share').onclick = async () => {
-  const hasCustomArt = [state.frontArtMode, state.backArtMode].includes('custom') ||
-    Object.values(state.buttons).some(button => button.artTex);
+  const hasCustomArt = editors.some(editor => editor.hasCustomArt());
   if (hasCustomArt) {
     showToast(t('toastShareCustom'));
     return;
@@ -1799,117 +2178,16 @@ document.getElementById('btn-share').onclick = async () => {
   }
   const url = new URL(location.href);
   url.searchParams.set('model', model.id);
-  url.hash = encodeShareConfig();
+  const payload = model.modules
+    ? { m: model.id, modules: Object.fromEntries(editors.map(editor => [editor.part.moduleId, editor.getShareData()])) }
+    : editors[0].getShareData();
+  url.hash = '#cfg=' + btoa(JSON.stringify(payload));
   history.replaceState(null, '', url.href);
   try { await navigator.clipboard.writeText(location.href); showToast(t('toastShareCopied')); }
   catch { showToast(t('toastShareUrl')); }
 };
 
 // =========================================================================
-// 8. BOOT
-// =========================================================================
-async function init() {
-  applyStaticI18N();
-  renderAcrylicSwatches();
-  renderCapPalette();
-  document.getElementById('btn-prev-step').style.visibility = 'hidden';
-
-  layout =
-    await (await fetch(`./assets/${model.layout}`)).json();
-  const artRatio = layout.dimensions_mm.depth / layout.dimensions_mm.width;
-  const isFlat = model.id === 'flat';
-  artCanvas.height = isFlat ? 1118 : Math.round(artCanvas.width * artRatio);
-  cropCanvas.height = isFlat ? 635 : Math.round(cropCanvas.width * artRatio);
-  cropCanvas.style.aspectRatio = `${cropCanvas.width} / ${cropCanvas.height}`;
-
-  for (const btn of layout.buttons) {
-    state.buttons[btn.id] = { spec: KEYCAP_STANDARD[1], artTex: null, artLabel: null }; // Padrão: White Matte
-  }
-  for (const aux of (layout.aux || [])) state.tactColors[aux.id] = 'white'; // Padrão: Tact Brancos
-
-  const [encScene, switchProto, boltProto, tactCapProto, pcbProto] = await Promise.all([
-    loadGLB(model.enclosure),
-    loadGLB('lib/switch_choc.glb'),
-    loadGLB('lib/chicago_bolt.glb'),
-    loadGLB('lib/tact_cap.glb'),
-    model.pcb ? loadGLB(model.pcb) : null,
-  ]);
-
-  const enc = encScene.clone(true);
-  enc.traverse(o => {
-    if (o.isMesh) {
-      if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-      o.castShadow = true; o.receiveShadow = true;
-    }
-    for (let i = 1; i <= 5; i++) {
-      if (o.name === `ENC_Layer${i}`) {
-        encLayers[i] = o;
-        if (o.isMesh && o.geometry) {
-          const edgeLine = new THREE.LineSegments(
-            new THREE.EdgesGeometry(o.geometry, 35),
-            new THREE.LineBasicMaterial({ color: 0xe6f0ff, transparent: true, opacity: 0.32 })
-          );
-          edgeLine.userData.isAcrylicEdge = true;
-          o.add(edgeLine);
-        }
-      }
-      if (o.name === `ENC_Layer${i}_Edge`) encEdges[i] = o;
-    }
-    if (o.name === 'ArtworkFront') artFrontMesh = o;
-    if (o.name === 'ArtworkFront_Paper') artFrontPaperMesh = o;
-    if (o.name === 'ArtworkBack') artBackMesh = o;
-    if (o.name === 'ArtworkBack_Paper') artBackPaperMesh = o;
-  });
-  rootGroup.add(enc);
-
-  if (pcbProto) {
-    pcbGroup = pcbProto.clone(true);
-    pcbGroup.position.set(...(layout.pcb_offset_m ?? [0, 0, 0]));
-    pcbGroup.traverse(o => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; }
-    });
-    rootGroup.add(pcbGroup);
-  }
-
-  for (const btn of layout.buttons) {
-    const [x, y, z] = btn.position_m;
-    const sw = switchProto.clone(true); sw.position.set(x, y, z);
-    rootGroup.add(sw); switchInstances.push(sw);
-    const capGrp = new THREE.Group(); capGrp.position.set(x, y, z);
-    rootGroup.add(capGrp);
-    capSlots[btn.id] = { group: capGrp, meta: btn, mesh: null, artDisc: null };
-  }
-
-  for (const bolt of layout.bolts) {
-    const [x, y, z] = bolt.position_m;
-    const b = boltProto.clone(true); b.position.set(x, y, z);
-    rootGroup.add(b); boltInstances.push(b);
-  }
-
-  for (const aux of (layout.aux || [])) {
-    const [x, , z] = aux.position_m;
-    const grp = new THREE.Group(); grp.position.set(x, 0.0148, z);
-    const tc = tactCapProto.clone(true);
-    tc.traverse(o => {
-      if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true;
-        o.userData.pickType = 'tact'; o.userData.pickId = aux.id;
-        clickableTargets.push(o);
-      }
-    });
-    grp.add(tc); rootGroup.add(grp);
-    tactSlots[aux.id] = { group: grp, meta: aux };
-  }
-
-  document.getElementById('tact-toggle-row').closest('.card').hidden = !(layout.aux || []).length;
-  await Promise.all([rebuildCaps(), preloadArtwork()]);
-  applyPreset('padrao', true);
-  applyShareConfigIfPresent();
-  if (cameraPreset) glideCamera(cameraPreset, true);
-  document.getElementById('loading-overlay').classList.add('hidden');
-  document.getElementById('download-build').onclick = downloadBuildSheet;
-}
-
 function resize() {
   const wrap = document.getElementById('viewport-wrap');
   const w = wrap.clientWidth, h = wrap.clientHeight;
@@ -1935,16 +2213,16 @@ renderer.setAnimationLoop(() => {
     if (progress === 1) camAnim = null;
   }
   // Smooth eased explode animation
-  if (Math.abs(state.explodeCurrent - state.explodeTarget) > 0.002) {
-    state.explodeCurrent = reducedMotion.matches ? state.explodeTarget :
-      THREE.MathUtils.lerp(state.explodeCurrent, state.explodeTarget, 0.075);
-    applyExplodeValue(state.explodeCurrent);
+  if (Math.abs(motion.explodeCurrent - motion.explodeTarget) > 0.002) {
+    motion.explodeCurrent = reducedMotion.matches ? motion.explodeTarget :
+      THREE.MathUtils.lerp(motion.explodeCurrent, motion.explodeTarget, 0.075);
+    editors.forEach(editor => editor.applyExplodeValue(motion.explodeCurrent));
   }
   controls.update();
   renderer.render(scene, camera);
 });
 
-init().catch(err => {
+startBuilder().catch(err => {
   console.error(err);
   document.getElementById('loading-overlay').textContent = t('loadError');
 });

@@ -1,0 +1,249 @@
+{
+  "model": "RightVewlix",
+  "units": "meters",
+  "dimensions_mm": {
+    "width": 136,
+    "depth": 168,
+    "height": 15
+  },
+  "layer_thickness_mm": 3,
+  "buttons": [
+    {
+      "id": "LP",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        -0.0384499,
+        0.012,
+        -0.0371483
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "MP",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        -0.0118899,
+        0.012,
+        -0.0486783
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "HP",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        0.0170801,
+        0.012,
+        -0.0487983
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "3P",
+      "group": "action_top",
+      "size_mm": 24,
+      "position_m": [
+        0.0460501,
+        0.012,
+        -0.0485583
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "LK",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        -0.0440599,
+        0.012,
+        -0.0061083
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "MK",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        -0.0174499,
+        0.012,
+        -0.0172183
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "HK",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        0.0114001,
+        0.012,
+        -0.0172183
+      ],
+      "hole_diameter_mm": 21.9
+    },
+    {
+      "id": "3K",
+      "group": "action_bottom",
+      "size_mm": 24,
+      "position_m": [
+        0.0406101,
+        0.012,
+        -0.0172183
+      ],
+      "hole_diameter_mm": 21.9
+    }
+  ],
+  "bolts": [
+    {
+      "id": "Bolt_1",
+      "position_m": [
+        -0.06,
+        0,
+        -0.076
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_2",
+      "position_m": [
+        -0.06,
+        0,
+        0.004
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_3",
+      "position_m": [
+        -0.06,
+        0,
+        0.0760047
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_4",
+      "position_m": [
+        0.0,
+        0,
+        -0.076
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_5",
+      "position_m": [
+        0.0,
+        0,
+        0.004
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_6",
+      "position_m": [
+        0.0,
+        0,
+        0.0760047
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_7",
+      "position_m": [
+        0.06,
+        0,
+        -0.076
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_8",
+      "position_m": [
+        0.06,
+        0,
+        0.004
+      ],
+      "hole_diameter_mm": 3.6
+    },
+    {
+      "id": "Bolt_9",
+      "position_m": [
+        0.06,
+        0,
+        0.0760047
+      ],
+      "hole_diameter_mm": 3.6
+    }
+  ],
+  "aux": [
+    {
+      "id": "Aux_1",
+      "position_m": [
+        -0.0264161,
+        0.015,
+        -0.0676236
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_2",
+      "position_m": [
+        -0.0164161,
+        0.015,
+        -0.0676236
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_3",
+      "position_m": [
+        -0.0064161,
+        0.015,
+        -0.0676236
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_4",
+      "position_m": [
+        0.0065839,
+        0.015,
+        -0.0676236
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_5",
+      "position_m": [
+        0.0165839,
+        0.015,
+        -0.0676236
+      ],
+      "hole_diameter_mm": 3.7
+    },
+    {
+      "id": "Aux_6",
+      "position_m": [
+        0.0265839,
+        0.015,
+        -0.0676236
+      ],
+      "hole_diameter_mm": 3.7
+    }
+  ],
+  "pcb_offset_m": [
+    0,
+    0.006,
+    0
+  ],
+  "exploded_offsets_m": {
+    "pcb": 0.022,
+    "switch": 0.038,
+    "cap": 0.072
+  }
+}

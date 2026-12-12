@@ -60,7 +60,7 @@ body {
   text-decoration: none;
 }
 .brand-pill:hover { border-color: var(--accent); }
-#controller-model {
+#controller-model, #module-picker {
   max-width: 100%;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -480,3 +480,46 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 }
 #loading-overlay.hidden { opacity: 0; pointer-events: none; }
 [hidden], .hidden-block { display: none !important; }
+
+.module-picker { padding-top: 0; }
+#module-picker { border-color: var(--accent); }
+.module-picker span { color: var(--accent); font-weight: 600; }
+
+/* Keep model navigation distinct from the module and configuration controls. */
+.controller-picker:not(.module-picker) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#controller-model {
+  grid-area: 2 / 1;
+  appearance: none;
+  cursor: pointer;
+  width: 100%;
+  padding: 9px 34px 9px 12px;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-size: 15px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#controller-model option { background: var(--panel); color: var(--text); }
+#controller-model:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.controller-picker:not(.module-picker)::after {
+  content: '';
+  grid-area: 2 / 1;
+  justify-self: end;
+  margin-right: 16px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  pointer-events: none;
+}

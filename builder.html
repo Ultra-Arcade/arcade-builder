@@ -101,7 +101,6 @@
           <div class="row" id="front-art-row">
             <button class="pill-btn active" data-front="default" data-i18n="artDefault">Arte Padrão</button>
             <button class="pill-btn" data-front="alternate" data-i18n="artAlternate">Arte Alternativa</button>
-            <button class="pill-btn" data-front="commissioned" data-i18n="artCommissioned">Arte Comissionada</button>
             <button class="pill-btn" data-front="none" data-i18n="artNone">Sem Arte</button>
           </div>
           <label class="file-btn">
@@ -116,7 +115,6 @@
           <div class="row" id="back-art-row">
             <button class="pill-btn active" data-back="default" data-i18n="artDefault">Arte Padrão</button>
             <button class="pill-btn" data-back="alternate" data-i18n="artAlternate">Arte Alternativa</button>
-            <button class="pill-btn" data-back="commissioned" data-i18n="artCommissioned">Arte Comissionada</button>
             <button class="pill-btn" data-back="none" data-i18n="artNone">Sem Arte</button>
           </div>
           <label class="file-btn">
@@ -137,6 +135,7 @@
             <button class="pill-btn active" data-target="directional" data-i18n="grpDir">Direcionais</button>
             <button class="pill-btn" data-target="action_top" data-i18n="grpTop">Ação Sup.</button>
             <button class="pill-btn" data-target="action_bottom" data-i18n="grpBot">Ação Inf.</button>
+            <button class="pill-btn" data-target="round" data-i18n="grpRound" hidden>Redondos</button>
             <button class="pill-btn" data-target="all" data-i18n="grpAll">Todos</button>
           </div>
           <div style="font-size:11px;color:var(--muted);" data-i18n="btnTip">Dica: clique em qualquer botão direto no 3D para pintar individualmente.</div>
@@ -165,6 +164,7 @@
             </div>
           </div>
 
+          <p id="cap-profile-note" class="build-order-help" data-i18n="capProfile" hidden>XVX / Womier · perfil baixo</p>
           <div class="info-bar" id="cap-selected-info">
             <span data-i18n="selectedColor">Cor selecionada:</span><strong>Branco (Matte)</strong>
           </div>
@@ -179,13 +179,12 @@
           <div class="order-fields">
             <label><span data-i18n="switchType">Switch</span>
               <select id="switch-type" required>
-                <option value="" data-i18n="chooseSwitch">Selecione o switch</option>
                 <option value="blue" data-i18n="switchBlue">Blue (Clique)</option>
                 <option value="brown" data-i18n="switchBrown">Brown (Tátil)</option>
-                <option value="red" data-i18n="switchRed">Red (Silencioso)</option>
+                <option value="red" selected data-i18n="switchRed">Red (Silencioso)</option>
               </select>
             </label>
-            <label><span data-i18n="rgbButtons">Botões LED RGB</span>
+            <label id="rgb-option"><span data-i18n="rgbButtons">Botões LED RGB</span>
               <select id="rgb-buttons"><option value="0" data-i18n="optionNo">Não</option><option value="1" data-i18n="optionYes">Sim</option></select>
             </label>
             <label><span data-i18n="nativePs5">Suporte a PS5 Nativo</span>

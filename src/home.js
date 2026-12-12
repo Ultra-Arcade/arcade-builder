@@ -1,4 +1,4 @@
-﻿const url = new URL(location.href);
+const url = new URL(location.href);
 const english = url.searchParams.get('lang') === 'en';
 
 if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
@@ -14,6 +14,11 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
     models: 'Choose your model',
     flatSize: 'Compact · 218 × 127 mm',
     xlSize: 'More room for your hands · 320 × 157 mm',
+    wxlSize: 'Cross-shaped directional layout · 320 × 157 mm',
+    wxlMxSize: 'WASD keys · 320 × 157 mm',
+    xl14Size: '14 main buttons · 300 × 210 mm',
+    platSize: '20 buttons · 355 × 160 mm',
+    platAltSize: '21 buttons · 355 × 160 mm',
     shop: 'Store',
     source: 'Source code',
   };

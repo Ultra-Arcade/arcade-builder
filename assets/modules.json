@@ -1,0 +1,16 @@
+{
+  "left-leverless": {
+    "side": "left",
+    "name": "Leverless",
+    "layout": "enclosure_module_leftleverless_layout.json",
+    "enclosure": "enclosure_module_leftleverless.glb",
+    "pcb": "pcb_module_leftleverless.glb"
+  },
+  "right-vewlix": {
+    "side": "right",
+    "name": "Vewlix",
+    "layout": "enclosure_module_rightvewlix_layout.json",
+    "enclosure": "enclosure_module_rightvewlix.glb",
+    "pcb": "pcb_module_rightvewlix.glb"
+  }
+}
