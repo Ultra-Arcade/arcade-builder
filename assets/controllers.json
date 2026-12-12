@@ -114,5 +114,24 @@
     "rgbButtons": false,
     "switch": "lib/switch_cherry_mx.glb",
     "squareCap": "lib/cap_xda.glb"
+  },
+  {
+    "id": "flat-plat-alt",
+    "name": "Hitbox FLAT PLAT ALT",
+    "layout": "enclosure_flat_plat_alt_layout.json",
+    "enclosure": "enclosure_flat_plat_alt.glb",
+    "pcb": "pcb_flat_plat_alt.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true,
+    "rgbButtons": false
   }
 ]

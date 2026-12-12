@@ -496,7 +496,10 @@ const CAM_PRESETS = {
 };
 
 function glideCamera(presetKey, immediate = false) {
-  const preset = CAM_PRESETS[presetKey];
+  const inspectPort = model.id === 'flat-plat-alt' && presetKey === 'usb';
+  const preset = inspectPort
+    ? { pos: [0.009, 0.023, -0.202], target: [0, 0.0106, -0.08] }
+    : CAM_PRESETS[presetKey];
   if (!preset) return;
   cameraPreset = presetKey;
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === presetKey));
@@ -511,7 +514,9 @@ function glideCamera(presetKey, immediate = false) {
   const halfDepth = (layout?.dimensions_mm.depth ?? 127) * 0.0005;
   const projectedHalfWidth = Math.abs(Math.cos(to.theta)) * halfWidth + Math.abs(Math.sin(to.theta)) * halfDepth;
   const horizontalTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-  to.radius = Math.max(to.radius, projectedHalfWidth / (horizontalTangent * 0.83) + halfDepth * 0.45);
+  if (!inspectPort) {
+    to.radius = Math.max(to.radius, projectedHalfWidth / (horizontalTangent * 0.83) + halfDepth * 0.45);
+  }
   if (immediate || reducedMotion.matches) {
     camAnim = null;
     controls.target.copy(toTarget);
@@ -1266,7 +1271,7 @@ async function downloadBuildSheet() {
     const data = getBuildSheetData();
     const columns = [
       [[t('sheetDetails'), data.detail], [t('sheetArtwork'), data.artwork]],
-      [[t('sheetCaps'), data.main], [t('sheetAux'), data.auxiliary]],
+      [[t('sheetCaps'), data.main], ...(layout.aux?.length ? [[t('sheetAux'), data.auxiliary]] : [])],
     ];
     const columnWidth = 704;
     const margin = 52;
@@ -1881,6 +1886,16 @@ async function init() {
   }
   layerOffsets.push(0.058);
   frontArtOffset = (layerOffsets.at(-2) + layerOffsets.at(-1)) / 2;
+  if (model.id === 'flat-plat-alt') {
+    const groups = LANG === 'en' ? ['Left (L)', 'Right (R)', 'Lower (B)'] : ['Esquerda (L)', 'Direita (R)', 'Inferior (B)'];
+    ['directional', 'action_top', 'action_bottom'].forEach((group, index) => {
+      document.querySelector(`[data-target="${group}"]`).textContent = groups[index];
+    });
+    document.getElementById('btn-target-label').textContent = groups[0];
+    for (const option of document.querySelectorAll('#switch-type option[value]:not([value=""])')) {
+      option.textContent = 'Choc V2 ' + option.textContent;
+    }
+  }
   const hasSquareCaps = layout.buttons.some(isSquareCap);
   if (layout.buttons.some(button => button.cap_profile === 'xda')) {
     I18N[LANG].capProfile = 'XDA · 1u';
