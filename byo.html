@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ultra Arcade — Monte o Seu (Build Your Own)</title>
+  <link rel="stylesheet" href="./src/byo.css" />
+</head>
+<body>
+  <div id="canvas-wrap">
+    <div class="hud-top">
+      <a class="brand-pill" id="byo-home" href="./" aria-label="Voltar ao início">
+        <span aria-hidden="true">←</span>
+        <strong data-i18n="brandTitle">Monte o Seu</strong>
+      </a>
+      <div class="hud-actions">
+        <button class="hud-btn" id="btn-undo" title="Ctrl+Z" data-i18n="undo">Desfazer</button>
+        <button class="hud-btn" id="btn-redo" title="Ctrl+Y" data-i18n="redo">Refazer</button>
+        <button class="hud-btn active" id="btn-snap" aria-pressed="true" data-i18n="snapOn">Grade 1 mm: ON</button>
+        <button class="hud-btn" id="btn-export-svg" data-i18n="exportSvg">Baixar SVG</button>
+        <a class="hud-btn" id="byo-lang" href="?lang=en" lang="en">EN</a>
+      </div>
+    </div>
+
+    <canvas id="byo-canvas"></canvas>
+
+    <div class="status-bar" id="status-bar">
+      <span class="status-pill" id="count-pill">0 / 38</span>
+      <span class="status-pill" id="size-pill">320 × 157 mm</span>
+      <span class="status-pill ok" id="validation-pill">OK</span>
+    </div>
+
+    <div class="legend-pill" id="legend-pill">
+      <span><i class="dot dot-choc"></i>Choc V2</span>
+      <span><i class="dot dot-cherry"></i>Cherry MX</span>
+      <span><i class="dot dot-tact"></i>Aux (Tact)</span>
+      <span class="legend-sep">·</span>
+      <span data-i18n="legendRules">Margem 5 mm · Ponte mín. 3 mm</span>
+    </div>
+  </div>
+
+  <aside>
+    <div class="panel-body">
+      <!-- 1. ENCLOSURE & TEMPLATES -->
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="enclosureTitle">Tamanho da Caixa</span>
+          <span class="tag" id="enclosure-tag">XL</span>
+        </div>
+        <div class="size-grid" id="enclosure-grid"></div>
+        <div class="sub-head" data-i18n="templatesTitle">Começar de um modelo</div>
+        <div class="row wrap" id="template-row"></div>
+      </div>
+
+      <!-- 2. ADD BUTTON -->
+      <div class="card">
+        <div class="card-head">
+          <span data-i18n="addTitle">Adicionar Botão</span>
+          <span class="tag" id="add-count-tag">0 / 38</span>
+        </div>
+        <div class="field-group">
+          <span class="field-label" data-i18n="switchLabel">Switch</span>
+          <div class="row" id="add-switch-row"></div>
+        </div>
+        <div class="field-group" id="add-cap-style-group">
+          <span class="field-label" data-i18n="capStyleLabel">Tipo de Capa</span>
+          <div class="row" id="add-cap-style-row"></div>
+          <p class="field-note" id="add-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com switch Cherry MX.</p>
+        </div>
+        <div class="field-group" id="add-cap-size-group">
+          <span class="field-label" data-i18n="capSizeLabel">Tamanho</span>
+          <div class="row wrap" id="add-cap-size-row"></div>
+        </div>
+        <button class="cta-btn" id="btn-add-button" data-i18n="addButton">+ Adicionar botão</button>
+      </div>
+
+      <!-- 3. SELECTED BUTTON INSPECTOR -->
+      <div class="card" id="inspector-card" hidden>
+        <div class="card-head">
+          <span data-i18n="inspectorTitle">Botão Selecionado</span>
+          <span class="tag" id="insp-id-tag">B1</span>
+        </div>
+
+        <div class="field-group">
+          <label class="inline-field">
+            <span class="field-label" data-i18n="funcLabel">Função / Rótulo</span>
+            <div class="label-inputs">
+              <input type="text" id="insp-label" maxlength="18" />
+              <select id="insp-label-preset" aria-label="Preset"></select>
+            </div>
+          </label>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label" data-i18n="switchLabel">Switch</span>
+          <div class="row" id="insp-switch-row"></div>
+        </div>
+
+        <div class="field-group" id="insp-cap-style-group">
+          <span class="field-label" data-i18n="capStyleLabel">Tipo de Capa</span>
+          <div class="row" id="insp-cap-style-row"></div>
+          <p class="field-note" id="insp-xda-note" hidden data-i18n="xdaBlocked">XDA só pode ser usado com switch Cherry MX.</p>
+        </div>
+
+        <div class="field-group" id="insp-cap-size-group">
+          <span class="field-label" data-i18n="capSizeLabel">Tamanho</span>
+          <div class="row wrap" id="insp-cap-size-row"></div>
+        </div>
+
+        <div class="coords-grid">
+          <label>
+            <span class="field-label">X (mm)</span>
+            <input type="number" id="insp-x" step="1" />
+          </label>
+          <label>
+            <span class="field-label">Y (mm)</span>
+            <input type="number" id="insp-y" step="1" />
+          </label>
+        </div>
+
+        <div class="field-group" id="insp-rot-group">
+          <div class="rot-head">
+            <span class="field-label" data-i18n="rotationLabel">Rotação (°)</span>
+            <input type="number" id="insp-rot-num" min="0" max="359" step="1" class="rot-num" />
+          </div>
+          <input type="range" id="insp-rot" min="0" max="359" step="1" value="0" />
+          <div class="row wrap" id="insp-rot-presets">
+            <button class="pill-btn sm" data-rot-delta="-15">-15°</button>
+            <button class="pill-btn sm" data-rot="0">0°</button>
+            <button class="pill-btn sm" data-rot-delta="15">+15°</button>
+            <button class="pill-btn sm" data-rot="90">90°</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="pill-btn" id="btn-dup" data-i18n="duplicate">Duplicar</button>
+          <button class="pill-btn" id="btn-mirror" data-i18n="mirrorX">Espelhar X</button>
+          <button class="pill-btn danger" id="btn-del" data-i18n="deleteBtn">Remover</button>
+        </div>
+      </div>
+
+      <!-- EMPTY SELECTION HINT -->
+      <div class="card hint-card" id="no-selection-card">
+        <p data-i18n="canvasTip">Clique em um botão para editar, arraste para mover, ou use as setas do teclado (Shift = 5 mm).</p>
+      </div>
+
+      <!-- ISSUES LIST -->
+      <div class="card issues-card" id="issues-card" hidden>
+        <div class="card-head">
+          <span data-i18n="issuesTitle">Ajustes necessários</span>
+          <span class="tag danger" id="issues-count-tag">0</span>
+        </div>
+        <ul id="issues-list"></ul>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <button class="pill-btn" id="footer-svg" data-i18n="exportSvg">Baixar SVG</button>
+      <button class="cta-btn" id="btn-open-3d" data-i18n="open3d">Personalizar em 3D →</button>
+    </div>
+  </aside>
+
+  <div id="toast" role="status"></div>
+  <script type="module" src="./src/byo.js"></script>
+</body>
+</html>

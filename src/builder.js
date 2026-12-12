@@ -2,6 +2,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  buildCustomLayoutFor3D,
+  loadByoConfig,
+  saveByoConfig,
+  encodeByoCompact,
+  decodeByoCompact,
+  generateCutoutSVG,
+  getEnclosureById,
+  getButtonGeometry,
+} from './byo-core.js';
 
 // =========================================================================
 // 1. I18N DICTIONARY (Switch LANG to 'en' for Ultra Arcade Europe later!)
@@ -14,10 +24,51 @@ if (!catalogResponse.ok) {
 }
 const catalog = await catalogResponse.json();
 const pageParams = new URLSearchParams(location.search);
-const model = catalog.find(entry => entry.id === pageParams.get('model')) ?? catalog[0];
 const urlLang = pageParams.get('lang');
-
 const LANG = (urlLang === 'en') ? 'en' : 'pt-BR';
+
+function resolveByoConfig() {
+  if (location.hash.startsWith('#byo=')) {
+    try {
+      const decoded = decodeByoCompact(JSON.parse(atob(location.hash.slice(5))));
+      if (decoded) {
+        saveByoConfig(decoded);
+        return decoded;
+      }
+    } catch (e) { console.warn('Invalid #byo hash', e); }
+  }
+  if (location.hash.startsWith('#cfg=')) {
+    try {
+      const cfg = JSON.parse(atob(location.hash.slice(5)));
+      if (cfg?.byo) {
+        const decoded = decodeByoCompact(cfg.byo);
+        if (decoded) {
+          saveByoConfig(decoded);
+          return decoded;
+        }
+      }
+    } catch (e) { console.warn('Invalid #cfg byo hash', e); }
+  }
+  return loadByoConfig();
+}
+
+const isCustomByo = pageParams.get('model') === 'custom';
+const byoConfig = isCustomByo ? resolveByoConfig() : null;
+const byoEnclosure = byoConfig ? getEnclosureById(byoConfig.enclosureId) : null;
+const model = isCustomByo ? {
+  id: 'custom',
+  name: LANG === 'en'
+    ? `Build Your Own (${byoEnclosure.name.en})`
+    : `Monte o Seu (${byoEnclosure.name.pt})`,
+  customByo: true,
+  byoConfig,
+  rgbButtons: false,
+  cropRearArtwork: true,
+  artwork: {
+    default: { front: 'Artwork_Front.png', back: 'Artwork_Back.png' },
+    alternate: { front: 'Artwork_Alternate_Front.png', back: 'Artwork_Alternate_Back.png' },
+  },
+} : (catalog.find(entry => entry.id === pageParams.get('model')) ?? catalog[0]);
 
 const I18N = {
   'pt-BR': {
@@ -155,6 +206,13 @@ const I18N = {
     badgeGlt: 'GLT',
     badgeSmk: 'FM',
     badgeOpq: 'OP',
+    editByo: '← Editar layout (2D)',
+    downloadByoSvg: 'Baixar recortes (SVG 1:1 mm)',
+    byoSvgSaved: 'SVG de recortes salvo!',
+    byoOptionLabel: 'Monte o Seu (Personalizado)',
+    grpKeycaps: 'Teclas',
+    byoEnclosureSize: 'Caixa personalizada',
+    byoSwitchMix: 'Switches no layout',
   },
   'en': {
     downloadBuild: 'Download build sheet (PNG)',
@@ -291,6 +349,13 @@ const I18N = {
     badgeGlt: 'GLT',
     badgeSmk: 'SMK',
     badgeOpq: 'OPQ',
+    editByo: '← Edit layout (2D)',
+    downloadByoSvg: 'Download cutouts (SVG 1:1 mm)',
+    byoSvgSaved: 'Cutout SVG saved!',
+    byoOptionLabel: 'Build Your Own (Custom)',
+    grpKeycaps: 'Keycaps',
+    byoEnclosureSize: 'Custom enclosure',
+    byoSwitchMix: 'Switches in layout',
   }
 };
 const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N['pt-BR'][k] || k;
@@ -306,14 +371,33 @@ function applyStaticI18N() {
   document.title = `${model.name} · ${t('pageTitle')}`;
   const picker = document.getElementById('controller-model');
   picker.setAttribute('aria-label', t('controllerModel'));
-  picker.replaceChildren(...catalog.map(entry => new Option(entry.name, entry.id)));
+  picker.replaceChildren(
+    ...catalog.map(entry => new Option(entry.name, entry.id)),
+    new Option(t('byoOptionLabel'), 'custom')
+  );
   picker.value = model.id;
   document.getElementById('viewer-model').textContent = model.name;
   document.getElementById('rgb-option').hidden = model.rgbButtons === false;
+  const editByoBtn = document.getElementById('btn-edit-byo');
+  if (editByoBtn) {
+    editByoBtn.hidden = !model.customByo;
+    if (model.customByo) {
+      const byoUrl = new URL('./byo.html', location.href);
+      if (LANG === 'en') byoUrl.searchParams.set('lang', 'en');
+      try { byoUrl.hash = '#byo=' + btoa(JSON.stringify(encodeByoCompact(model.byoConfig))); } catch { /* ignore */ }
+      editByoBtn.href = byoUrl.href;
+    }
+  }
   const productLink = document.getElementById('build-product-link');
   productLink.hidden = !model.productUrl;
   if (model.productUrl) productLink.href = model.productUrl;
   picker.onchange = () => {
+    if (picker.value === 'custom') {
+      const byoUrl = new URL('./byo.html', location.href);
+      if (LANG === 'en') byoUrl.searchParams.set('lang', 'en');
+      location.assign(byoUrl);
+      return;
+    }
     const url = new URL(location.href);
     url.searchParams.set('model', picker.value);
     url.hash = '';
@@ -805,6 +889,150 @@ function createEditor(part, index, panel, cropModal, label) {
     byId('btn-art-from-front').disabled = !frontSourceImg;
   }
 
+  function buildRoundedRectShape(w_m, d_m, r_m) {
+    const hw = w_m / 2, hd = d_m / 2;
+    const r = Math.min(r_m, hw, hd);
+    const s = new THREE.Shape();
+    s.moveTo(-hw + r, -hd);
+    s.lineTo(hw - r, -hd);
+    s.quadraticCurveTo(hw, -hd, hw, -hd + r);
+    s.lineTo(hw, hd - r);
+    s.quadraticCurveTo(hw, hd, hw - r, hd);
+    s.lineTo(-hw + r, hd);
+    s.quadraticCurveTo(-hw, hd, -hw, hd - r);
+    s.lineTo(-hw, -hd + r);
+    s.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+    return s;
+  }
+
+  function addCutoutHolesToShape(shape, customLayout, mode) {
+    // mode: 'switch' (14x14mm for keycaps, full hole for round/aux) | 'top' (cap clearance for keycaps, full hole for round/aux)
+    for (const btn of customLayout.buttons) {
+      const g = getButtonGeometry(btn.byo);
+      const bx = btn.byo.x;
+      const by = btn.byo.y;
+      if (g.cutoutShape === 'circle') {
+        const hole = new THREE.Path();
+        hole.absarc(bx / 1000, -by / 1000, g.cutoutRadius / 1000, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+      } else {
+        const hw = mode === 'top' ? g.capHalfW + 0.25 : g.cutoutHalfW;
+        const hh = mode === 'top' ? g.capHalfH + 0.25 : g.cutoutHalfH;
+        const rad = ((btn.byo.rot || 0) * Math.PI) / 180;
+        const c = Math.cos(rad), s = Math.sin(rad);
+        const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([lx, ly]) => {
+          const wx = bx + lx * c - ly * s;
+          const wy = by + lx * s + ly * c;
+          return [wx / 1000, -wy / 1000];
+        });
+        const hole = new THREE.Path();
+        hole.moveTo(corners[0][0], corners[0][1]);
+        for (let k = 1; k < 4; k++) hole.lineTo(corners[k][0], corners[k][1]);
+        hole.closePath();
+        shape.holes.push(hole);
+      }
+    }
+    for (const aux of (customLayout.aux || [])) {
+      const hole = new THREE.Path();
+      hole.absarc(aux.position_m[0], -aux.position_m[2], (aux.hole_diameter_mm || 3.7) / 2000, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    }
+  }
+
+  function buildProceduralEnclosure(customLayout) {
+    const group = new THREE.Group();
+    const w_m = customLayout.dimensions_mm.width / 1000;
+    const d_m = customLayout.dimensions_mm.depth / 1000;
+    const r_m = (customLayout.corner_radius_mm ?? 6) / 1000;
+    const thickness = (customLayout.layer_thickness_mm ?? 3) / 1000;
+    const count = customLayout.layer_count ?? 5;
+
+    for (let i = 1; i <= count; i++) {
+      const shape = buildRoundedRectShape(w_m, d_m, r_m);
+      if (i === count) {
+        addCutoutHolesToShape(shape, customLayout, 'top');
+      } else if (i >= 3) {
+        addCutoutHolesToShape(shape, customLayout, 'switch');
+      }
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 16 });
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, (i - 1) * thickness, 0);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo);
+      mesh.name = `ENC_Layer${i}`;
+      mesh.userData.proceduralAcrylic = true;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+
+    // Front artwork sheet (punched with top cutouts, positioned just beneath top clear acrylic cover)
+    const frontShape = buildRoundedRectShape(w_m - 0.001, d_m - 0.001, Math.max(0.001, r_m - 0.0005));
+    addCutoutHolesToShape(frontShape, customLayout, 'top');
+    const frontGeo = new THREE.ShapeGeometry(frontShape, 16);
+    const pos = frontGeo.attributes.position;
+    const uvs = new Float32Array(pos.count * 2);
+    for (let k = 0; k < pos.count; k++) {
+      uvs[k * 2] = (pos.getX(k) + w_m / 2) / w_m;
+      uvs[k * 2 + 1] = (pos.getY(k) + d_m / 2) / d_m;
+    }
+    frontGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    frontGeo.rotateX(-Math.PI / 2);
+    const frontY = (count - 1) * thickness + 0.00012;
+    const frontPaperGeo = frontGeo.clone();
+    frontGeo.translate(0, frontY, 0);
+    frontPaperGeo.translate(0, frontY - 0.00006, 0);
+    const artFront = new THREE.Mesh(frontGeo);
+    artFront.name = 'ArtworkFront';
+    group.add(artFront);
+
+    const artFrontPaper = new THREE.Mesh(frontPaperGeo);
+    artFrontPaper.name = 'ArtworkFront_Paper';
+    group.add(artFrontPaper);
+
+    // Back artwork sheet (above bottom clear cover)
+    const backShape = buildRoundedRectShape(w_m - 0.001, d_m - 0.001, Math.max(0.001, r_m - 0.0005));
+    const backGeo = new THREE.ShapeGeometry(backShape, 16);
+    const bPos = backGeo.attributes.position;
+    const bUvs = new Float32Array(bPos.count * 2);
+    for (let k = 0; k < bPos.count; k++) {
+      bUvs[k * 2] = 1 - (bPos.getX(k) + w_m / 2) / w_m;
+      bUvs[k * 2 + 1] = (bPos.getY(k) + d_m / 2) / d_m;
+    }
+    backGeo.setAttribute('uv', new THREE.BufferAttribute(bUvs, 2));
+    backGeo.rotateX(Math.PI / 2);
+    const backPaperGeo = backGeo.clone();
+    backGeo.translate(0, thickness - 0.00012, 0);
+    backPaperGeo.translate(0, thickness - 0.00006, 0);
+    const artBack = new THREE.Mesh(backGeo);
+    artBack.name = 'ArtworkBack';
+    group.add(artBack);
+
+    const artBackPaper = new THREE.Mesh(backPaperGeo);
+    artBackPaper.name = 'ArtworkBack_Paper';
+    group.add(artBackPaper);
+
+    return group;
+  }
+
+  function buildProceduralPcb(customLayout) {
+    const grp = new THREE.Group();
+    const w_m = Math.max(0.06, (customLayout.dimensions_mm.width - 12) / 1000);
+    const d_m = Math.max(0.06, (customLayout.dimensions_mm.depth - 12) / 1000);
+    const shape = buildRoundedRectShape(w_m, d_m, 0.003);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.0016, bevelEnabled: false, curveSegments: 8 });
+    geo.rotateX(-Math.PI / 2);
+    const board = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ color: 0x15221c, roughness: 0.45, metalness: 0.15, side: THREE.DoubleSide })
+    );
+    board.position.y = 0.0046;
+    board.castShadow = true;
+    board.receiveShadow = true;
+    grp.add(board);
+    return grp;
+  }
+
   // =========================================================================
   // 4. SELECTION RINGS & MATERIALS
   // =========================================================================
@@ -815,6 +1043,7 @@ function createEditor(part, index, panel, cropModal, label) {
     if (state.step === 3) {
       for (const id of getTargetButtonIds()) {
         const btn = layout.buttons.find(b => b.id === id);
+        if (!btn) continue;
         const square = isSquareCap(btn);
         const r = square ? 0.013 : btn.size_mm === 30 ? 0.0140 : 0.0114;
         const ring = new THREE.Mesh(
@@ -822,6 +1051,12 @@ function createEditor(part, index, panel, cropModal, label) {
           new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
         );
         ring.rotation.x = -Math.PI / 2;
+        if (square && btn.width_mm && btn.width_mm !== 18) {
+          ring.scale.x = btn.width_mm / 18;
+        }
+        if (btn.rotation_deg) {
+          ring.rotation.z = -THREE.MathUtils.degToRad(btn.rotation_deg);
+        }
         const capOffset = btn.cap_profile === 'xda' ? 0.0093 : square ? 0.0046 : 0.0035;
         const selectionY = Math.max(btn.position_m[1] + capOffset, layout.dimensions_mm.height / 1000 + 0.0005);
         ring.position.set(btn.position_m[0], selectionY + e * explodedOffsets.cap, btn.position_m[2]);
@@ -881,15 +1116,29 @@ function createEditor(part, index, panel, cropModal, label) {
 
   async function rebuildCaps() {
     const roundButtons = layout.buttons.filter(button => !isSquareCap(button));
-    const [cap20, cap26, squareCap] = await Promise.all([
+    const needXda = layout.buttons.some(button => button.cap_profile === 'xda');
+    const needLp = layout.buttons.some(button => button.cap_profile === 'xvx-low-profile');
+    const [cap20, cap26, capXda, capLp] = await Promise.all([
       roundButtons.some(button => button.size_mm !== 30) ? loadGLB('lib/cap_20_9.glb') : null,
       roundButtons.some(button => button.size_mm === 30) ? loadGLB('lib/cap_26_15.glb') : null,
-      layout.buttons.some(isSquareCap) ? loadGLB(part.squareCap ?? 'lib/cap_xvx_low_profile.glb') : null,
+      needXda ? loadGLB('lib/cap_xda.glb') : null,
+      needLp ? loadGLB(part.squareCap ?? 'lib/cap_xvx_low_profile.glb') : null,
     ]);
     for (const btn of layout.buttons) {
       const slot = capSlots[btn.id];
       while (slot.group.children.length) slot.group.remove(slot.group.children[0]);
-      const cap = (isSquareCap(btn) ? squareCap : btn.size_mm === 30 ? cap26 : cap20).clone(true);
+      const proto = btn.cap_profile === 'xda'
+        ? capXda
+        : btn.cap_profile === 'xvx-low-profile'
+          ? capLp
+          : btn.size_mm === 30 ? cap26 : cap20;
+      const cap = proto.clone(true);
+      if (isSquareCap(btn) && btn.width_mm && btn.width_mm !== 18) {
+        cap.scale.x = btn.width_mm / 18;
+      }
+      if (btn.rotation_deg) {
+        cap.rotation.y = -THREE.MathUtils.degToRad(btn.rotation_deg);
+      }
       cap.traverse(o => {
         if (o.isMesh) {
           o.castShadow = true; o.receiveShadow = true;
@@ -984,7 +1233,7 @@ function createEditor(part, index, panel, cropModal, label) {
         encLayers[i].traverse(o => {
           if (o.userData.isAcrylicEdge) { o.visible = !!matSet.showEdgeLine; return; }
           if (!o.isMesh) return;
-          o.material = matSet.flat;
+          o.material = o.userData.proceduralAcrylic ? [matSet.flat, matSet.edge] : matSet.flat;
           o.renderOrder = matSet.isTranslucent ? (10 + i) : 0;
         });
       }
@@ -1180,14 +1429,28 @@ function createEditor(part, index, panel, cropModal, label) {
     };
   }
 
+  function getByoSwitchSummary() {
+    if (!model.customByo) return '';
+    const btns = model.byoConfig.buttons ?? [];
+    const mx = btns.filter(b => b.switchType === 'cherry').length;
+    const choc = btns.filter(b => b.switchType === 'choc').length;
+    const tact = btns.filter(b => b.switchType === 'tact').length;
+    const parts = [];
+    if (mx) parts.push(`${mx}× Cherry MX`);
+    if (choc) parts.push(`${choc}× Choc V2`);
+    if (tact) parts.push(`${tact}× Aux (Tact)`);
+    return parts.join(' · ') || '—';
+  }
+
   function updateReview() {
     const hardware = getHardwareChoices();
     const artKey = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom' };
     const yesNo = value => t(value ? 'optionYes' : 'optionNo');
     const rows = [
       [t('controllerModel'), model.modules ? label : model.name],
+      ...(model.customByo ? [[t('byoEnclosureSize'), `${layout.dimensions_mm.width} × ${layout.dimensions_mm.depth} × ${layout.dimensions_mm.height} mm`]] : []),
       [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
-      [t('switchType'), byId('switch-type').selectedOptions[0].textContent],
+      [model.customByo ? t('byoSwitchMix') : t('switchType'), model.customByo ? getByoSwitchSummary() : byId('switch-type').selectedOptions[0].textContent],
       [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
       ...(model.rgbButtons === false ? [] : [[t('rgbButtons'), yesNo(hardware.rgb)]]),
       [t('frontArtTitle'), t(artKey[state.frontArtMode])], [t('backArtTitle'), t(artKey[state.backArtMode])],
@@ -1206,7 +1469,7 @@ function createEditor(part, index, panel, cropModal, label) {
       return [term, description];
     }));
     const quantityValid = byId('build-quantity').validity.valid;
-    const missing = editors.filter(editor => !editor.getHardwareChoices().switch);
+    const missing = model.customByo ? [] : editors.filter(editor => !editor.getHardwareChoices().switch);
     byId('download-build').disabled = missing.length > 0 || !quantityValid;
     byId('build-image-status').textContent =
       missing.length ? [t('reviewSwitchNeeded'), ...(model.modules ? missing.map(editor => editor.label) : [])].join(' ') : !quantityValid ? t('reviewQuantityNeeded') : '';
@@ -1219,14 +1482,14 @@ function createEditor(part, index, panel, cropModal, label) {
     const yesNo = value => t(value ? 'optionYes' : 'optionNo');
     const detail = [
       [t('quantity'), byId('build-quantity').value],
+      ...(model.customByo ? [[t('byoEnclosureSize'), `${layout.dimensions_mm.width} × ${layout.dimensions_mm.depth} × ${layout.dimensions_mm.height} mm`]] : []),
       [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
       ...(state.acrylic.code.startsWith('UA-') ? [['SKU', state.acrylic.code]] : []),
-      [t('switchType'), byId('switch-type').selectedOptions[0].textContent],
+      [model.customByo ? t('byoSwitchMix') : t('switchType'), model.customByo ? getByoSwitchSummary() : byId('switch-type').selectedOptions[0].textContent],
       [t('nativeCompatibility'), ''],
       [t('nativePs5'), yesNo(hardware.ps5)], [t('nativeXbox'), yesNo(hardware.xbox)],
       ...(model.rgbButtons === false ? [] : [[t('rgbButtons'), yesNo(hardware.rgb)]]),
-      [t('boltsTitle'), loc(BOLT_PRESETS[state.boltFinish])],
-      [t('sheetChicago'), t('boltSilver')],
+      ...(model.customByo ? [] : [[t('boltsTitle'), loc(BOLT_PRESETS[state.boltFinish])], [t('sheetChicago'), t('boltSilver')]]),
     ];
     if (hardware.notes) detail.push([t('buttonNotes'), hardware.notes]);
     const artwork = ['front', 'back'].map(side => {
@@ -1242,11 +1505,23 @@ function createEditor(part, index, panel, cropModal, label) {
       const { id } = button;
       const btn = state.buttons[id];
       const art = btn.artFile?.name ?? (btn.frontCrop ? t('innerArtFrontCrop') : null);
+      if (model.customByo && button.byo) {
+        const b = button.byo;
+        const sw = b.switchType === 'cherry' ? 'Cherry MX' : 'Choc V2';
+        const cap = b.capStyle === 'circle' ? `${b.capSize}mm` : `${b.capStyle.toUpperCase()} ${b.capSize}`;
+        const rot = b.rot ? ` · ${b.rot}°` : '';
+        const col = art ? `${t('colorClear')} · ${art}` : colors[btn.spec.id];
+        return [b.label || id, `${sw} · ${cap} · (${b.x}, ${b.y} mm)${rot} · ${col}`];
+      }
       return [id, art ? `${t('colorClear')} · ${art}` :
         isSquareCap(button) ? `${colors[btn.spec.id]} · ${t('capProfile')}` : colors[btn.spec.id]];
     });
     const auxiliary = state.tactCapsEnabled
-      ? (layout.aux ?? []).map(({ id }) => [id.replace('Aux_', 'A'), loc(TACT_PRESETS[state.tactColors[id]])])
+      ? (layout.aux ?? []).map(aux => {
+        const labelText = aux.label ?? aux.id.replace('Aux_', 'A');
+        const coords = aux.byo ? ` (${aux.byo.x}, ${aux.byo.y} mm) · ` : '';
+        return [labelText, `${coords}${loc(TACT_PRESETS[state.tactColors[aux.id]])}`];
+      })
       : [[t('sheetAuxWithout'), '']];
     return { detail, artwork, main, auxiliary };
   }
@@ -1412,6 +1687,7 @@ function createEditor(part, index, panel, cropModal, label) {
       fa: state.frontArtMode, ba: state.backArtMode,
       hw: { ...getHardwareChoices(), notes: undefined },
       k: Object.fromEntries(layout.buttons.map(btn => [btn.id, state.buttons[btn.id].spec.id])),
+      ...(model.customByo ? { byo: encodeByoCompact(model.byoConfig) } : {}),
     };
     return payload;
   }
@@ -1551,7 +1827,19 @@ function createEditor(part, index, panel, cropModal, label) {
       cropCtx.closePath(); cropCtx.fill(); cropCtx.stroke();
     }
     for (const btn of layout.buttons) {
-      if (isSquareCap(btn)) continue;
+      if (isSquareCap(btn)) {
+        if (model.customByo) {
+          const rw = ((btn.width_mm ?? 18) * 0.001 / w_m) * cw;
+          const rh = ((btn.height_mm ?? 18) * 0.001 / h_m) * ch;
+          cropCtx.save();
+          cropCtx.translate(toX(btn.position_m[0]), toY(btn.position_m[2]));
+          if (btn.rotation_deg) cropCtx.rotate((btn.rotation_deg * Math.PI) / 180);
+          cropCtx.fillRect(-rw / 2, -rh / 2, rw, rh);
+          cropCtx.strokeRect(-rw / 2, -rh / 2, rw, rh);
+          cropCtx.restore();
+        }
+        continue;
+      }
       const r = ((btn.hole_diameter_mm ?? (btn.size_mm === 30 ? 27.15 : 21.9)) * 0.0005 / w_m) * cw;
       cropCtx.beginPath(); cropCtx.arc(toX(btn.position_m[0]), toY(btn.position_m[2]), r, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
     }
@@ -1715,7 +2003,8 @@ function createEditor(part, index, panel, cropModal, label) {
       const p = TACT_PRESETS[colKey];
       const b = document.createElement('button');
       b.className = 'tact-slot-btn' + (state.tactTarget === aux.id ? ' active' : '');
-      b.innerHTML = `<span class="tact-slot-dot" style="background:${p.hex}"></span>A${aux.id.replace('Aux_', '')}`;
+      const slotLabel = aux.label ?? `A${aux.id.replace('Aux_', '')}`;
+      b.innerHTML = `<span class="tact-slot-dot" style="background:${p.hex}"></span>${slotLabel}`;
       b.onclick = () => { state.tactTarget = aux.id; renderTactSlotsUI(); updateSelectionRings(); };
       wrap.appendChild(b);
     }
@@ -1739,7 +2028,7 @@ function createEditor(part, index, panel, cropModal, label) {
       const id = hit.userData.pickId;
       state.target = `btn:${id}`;
       panel.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.remove('active'));
-      byId('btn-target-label').textContent = `${t('buttonPrefix')} ${id}`;
+      byId('btn-target-label').textContent = `${t('buttonPrefix')} ${capSlots[id]?.meta?.label ?? id}`;
       renderCapControls();
       if (state.step !== 3) goToStep(3); else updateSelectionRings();
       const grp = capSlots[id].group, baseY = grp.position.y;
@@ -1900,9 +2189,40 @@ function createEditor(part, index, panel, cropModal, label) {
     renderCapPalette();
     byId('btn-prev-step').style.visibility = 'hidden';
 
-    layout =
-      await (await fetch(`./assets/${part.layout}`)).json();
-    if (model.modules) {
+    layout = model.customByo
+      ? buildCustomLayoutFor3D(model.byoConfig)
+      : await (await fetch(`./assets/${part.layout}`)).json();
+    if (model.customByo) {
+      const hasRound = layout.buttons.some(b => !isSquareCap(b));
+      const hasKeycap = layout.buttons.some(isSquareCap);
+      panel.querySelector('[data-target="directional"]').hidden = !hasKeycap;
+      panel.querySelector('[data-target="directional"]').dataset.target = 'keycap';
+      panel.querySelector('[data-target="keycap"]').textContent = t('grpKeycaps');
+      panel.querySelector('[data-target="action_top"]').hidden = true;
+      panel.querySelector('[data-target="action_bottom"]').hidden = true;
+      panel.querySelector('[data-target="round"]').hidden = !hasRound;
+      state.target = 'all';
+      panel.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.target === 'all'));
+      byId('btn-target-label').textContent = t('grpAll');
+      // Hide global switch variant dropdown & top bolts card for BYO (switches are per-button)
+      byId('switch-type').closest('label').hidden = true;
+      byId('bolt-row').closest('.card').hidden = true;
+      const svgBtn = byId('download-byo-svg');
+      if (svgBtn) {
+        svgBtn.classList.remove('hidden-block');
+        svgBtn.onclick = () => {
+          const svg = generateCutoutSVG(model.byoConfig);
+          const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.download = `ultra-arcade-byo-${model.byoConfig.enclosureId}.svg`;
+          a.href = url;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(t('byoSvgSaved'));
+        };
+      }
+    } else if (model.modules) {
       const groups = new Set(layout.buttons.map(button => button.group));
       state.target = layout.buttons[0].group;
       for (const button of panel.querySelectorAll('[data-target]')) {
@@ -1935,14 +2255,16 @@ function createEditor(part, index, panel, cropModal, label) {
       byId('btn-target-label').textContent = groups[0];
     }
     const hasSquareCaps = layout.buttons.some(isSquareCap);
-    if (layout.buttons.some(button => button.cap_profile === 'xda')) {
-      I18N[LANG].capProfile = 'XDA · 1u';
-      byId('cap-profile-note').textContent = t('capProfile');
-    }
-    panel.querySelector('[data-target=round]').hidden = !hasSquareCaps || layout.buttons.every(isSquareCap);
-    if (hasSquareCaps) {
-      panel.querySelector('[data-target=directional]').textContent = t('grpWasd');
-      byId('btn-target-label').textContent = t('grpWasd');
+    if (!model.customByo) {
+      if (layout.buttons.some(button => button.cap_profile === 'xda')) {
+        I18N[LANG].capProfile = 'XDA · 1u';
+        byId('cap-profile-note').textContent = t('capProfile');
+      }
+      panel.querySelector('[data-target=round]').hidden = !hasSquareCaps || layout.buttons.every(isSquareCap);
+      if (hasSquareCaps) {
+        panel.querySelector('[data-target=directional]').textContent = t('grpWasd');
+        byId('btn-target-label').textContent = t('grpWasd');
+      }
     }
     const artRatio = layout.dimensions_mm.depth / layout.dimensions_mm.width;
     const isFlat = model.id === 'flat';
@@ -1959,15 +2281,18 @@ function createEditor(part, index, panel, cropModal, label) {
     }
     for (const aux of (layout.aux || [])) state.tactColors[aux.id] = 'white'; // Padrão: Tact Brancos
 
-    const [encScene, switchProto, boltProto, tactCapProto, pcbProto] = await Promise.all([
-      loadGLB(part.enclosure),
-      loadGLB(part.switch ?? 'lib/switch_choc.glb'),
-      loadGLB('lib/chicago_bolt.glb'),
-      loadGLB('lib/tact_cap.glb'),
-      part.pcb ? loadGLB(part.pcb) : null,
+    const needCherry = model.customByo && layout.buttons.some(b => b.switch_type === 'cherry');
+    const needChoc = !model.customByo || layout.buttons.some(b => b.switch_type !== 'cherry');
+    const [encScene, chocProto, cherryProto, boltProto, tactCapProto, pcbProto] = await Promise.all([
+      model.customByo ? Promise.resolve(buildProceduralEnclosure(layout)) : loadGLB(part.enclosure),
+      needChoc ? loadGLB(model.customByo ? 'lib/switch_choc.glb' : (part.switch ?? 'lib/switch_choc.glb')) : null,
+      needCherry ? loadGLB('lib/switch_cherry_mx.glb') : null,
+      layout.bolts.length ? loadGLB('lib/chicago_bolt.glb') : null,
+      (layout.aux || []).length ? loadGLB('lib/tact_cap.glb') : null,
+      model.customByo ? Promise.resolve(buildProceduralPcb(layout)) : (part.pcb ? loadGLB(part.pcb) : null),
     ]);
 
-    const enc = encScene.clone(true);
+    const enc = model.customByo ? encScene : encScene.clone(true);
     enc.traverse(o => {
       if (o.isMesh) {
         if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -1995,7 +2320,7 @@ function createEditor(part, index, panel, cropModal, label) {
     rootGroup.add(enc);
 
     if (pcbProto) {
-      pcbGroup = pcbProto.clone(true);
+      pcbGroup = model.customByo ? pcbProto : pcbProto.clone(true);
       pcbGroup.position.set(...(layout.pcb_offset_m ?? [0, 0, 0]));
       pcbGroup.traverse(o => {
         if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; }
@@ -2006,7 +2331,9 @@ function createEditor(part, index, panel, cropModal, label) {
     for (const btn of layout.buttons) {
       const [x, y, z] = btn.position_m;
       const switchY = btn.switch_y_m ?? y;
-      const sw = switchProto.clone(true); sw.position.set(x, switchY, z);
+      const swProto = (model.customByo && btn.switch_type === 'cherry') ? cherryProto : chocProto;
+      const sw = swProto.clone(true); sw.position.set(x, switchY, z);
+      if (btn.rotation_deg) sw.rotation.y = -THREE.MathUtils.degToRad(btn.rotation_deg);
       sw.userData.mountY = switchY;
       rootGroup.add(sw); switchInstances.push(sw);
       const capGrp = new THREE.Group(); capGrp.position.set(x, y, z);
