@@ -99,6 +99,8 @@ body {
   backdrop-filter: blur(8px);
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
+.brand-mini-icon { height: 20px; width: auto; display: block; }
+.flag-mini { width: 17px; height: 11px; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(255,255,255,0.16); }
 .icon-btn { min-width: 32px; padding: 6px 8px; font-size: 14px; }
 .brand-pill:hover,
 .hud-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }

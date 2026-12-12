@@ -158,12 +158,14 @@ function applyI18n() {
   const home = document.getElementById('byo-home');
   home.href = LANG === 'en' ? './?lang=en' : './';
   const langBtn = document.getElementById('byo-lang');
+  const brFlag = '<svg class="flag-mini" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" rx="2" fill="#009c3b"/><polygon points="12,2 21,8 12,14 3,8" fill="#ffdf00"/><circle cx="12" cy="8" r="3.4" fill="#002776"/></svg>';
+  const ukFlag = '<svg class="flag-mini" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" rx="2" fill="#012169"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#fff" stroke-width="3"/><path d="M0,0 L24,16 M24,0 L0,16" stroke="#C8102E" stroke-width="1.5"/><path d="M12,0 V16 M0,8 H24" stroke="#fff" stroke-width="4.5"/><path d="M12,0 V16 M0,8 H24" stroke="#C8102E" stroke-width="2.5"/></svg>';
   if (LANG === 'en') {
-    langBtn.textContent = 'PT';
+    langBtn.innerHTML = `${brFlag}<span>PT</span>`;
     langBtn.href = './byo.html';
     langBtn.lang = 'pt-BR';
   } else {
-    langBtn.textContent = 'EN';
+    langBtn.innerHTML = `${ukFlag}<span>EN</span>`;
     langBtn.href = './byo.html?lang=en';
     langBtn.lang = 'en';
   }
