@@ -1,6 +1,6 @@
 # Ultra Arcade Builder
 
-Configure a Hitbox FLAT, FLAT XL, FLAT WXL, or FLAT WXL MX in 3D. Change the materials, buttons, artwork, and hardware, then download a PNG build sheet from **Revisão → Baixar ficha (PNG)**. The sheet includes front and rear views and the order selections. Customers still need the original files for custom artwork.
+Configure a Hitbox FLAT, FLAT XL, FLAT WXL, FLAT WXL MX, or FLAT XL14 in 3D. Change the materials, buttons, artwork, and hardware, then download a PNG build sheet from **Revisão → Baixar ficha (PNG)**. The sheet includes front and rear views and the order selections. Customers still need the original files for custom artwork.
 
 The interface defaults to Brazilian Portuguese. Add `?lang=en` for English.
 
@@ -21,7 +21,7 @@ Open [the homepage](http://127.0.0.1:8000) and choose a model, or open [the conf
 3. Add a unique model ID, display name, product URL, and asset paths to [the model catalog](assets/controllers.json). Built-in artwork is optional and its paths are relative to `assets/artworks/`.
 4. Check the physical fit in top, underside, and exploded views. Verify all button positions and crop guides, then export a build sheet. A different layer stack, button type, or hardware arrangement may need renderer changes before it can be listed.
 
-The active renderer supports the current five-layer FLAT family. The FLAT and FLAT XL have separate enclosures and layouts and share the same PCB asset. The FLAT WXL has its own layout and populated PCB, aligned using the six shared mounting holes. The FLAT WXL MX has its own WASD PCB and a mix of round caps and square XVX-style 1u caps. Its layout records the square cap profile, individual switch height, and the DXF opening for the artwork editor. Mirroring the DXF bottom plate left-to-right aligns nine of the eleven fastener positions. The two right-side holes still sit 30 mm farther out on both lower plates than on the top and PCB. The preview preserves those cuts and omits the two unmatched lower nuts. Set `rgbButtons: false` for a model whose product page does not offer RGB buttons.
+The active renderer supports the current five-layer FLAT family. The FLAT and FLAT XL have separate enclosures and layouts and share the same PCB asset. The FLAT WXL has its own layout and populated PCB, aligned using the six shared mounting holes. The FLAT WXL MX has its own WASD PCB and a mix of round caps and square XVX-style 1u caps. Its layout records the square cap profile, individual switch height, and the DXF opening for the artwork editor. The corrected WXL MX DXF aligns all 11 fasteners on both lower plates. The FLAT XL14 uses its own 300 × 210 mm enclosure and populated PCB, with twelve 24 mm caps, two 30 mm caps, and four auxiliary buttons. Set `rgbButtons: false` for a model whose product page does not offer RGB buttons.
 
 ## Legacy
 

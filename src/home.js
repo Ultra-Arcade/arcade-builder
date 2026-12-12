@@ -16,6 +16,7 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
     xlSize: 'More room for your hands · 320 × 157 mm',
     wxlSize: 'Cross-shaped directional layout · 320 × 157 mm',
     wxlMxSize: 'WASD keys · 320 × 157 mm',
+    xl14Size: '14 main buttons · 300 × 210 mm',
     shop: 'Store',
     source: 'Source code',
   };

@@ -74,5 +74,24 @@
     },
     "cropRearArtwork": true,
     "rgbButtons": false
+  },
+  {
+    "id": "flat-xl14",
+    "name": "Hitbox FLAT XL14",
+    "layout": "enclosure_flat_xl14_layout.json",
+    "enclosure": "enclosure_flat_xl14.glb",
+    "pcb": "pcb_flat_xl14.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true,
+    "rgbButtons": false
   }
 ]
