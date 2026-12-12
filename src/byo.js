@@ -72,7 +72,12 @@ const I18N = {
     duplicate: 'Duplicar',
     mirrorX: 'Espelhar X',
     deleteBtn: 'Remover',
-    canvasTip: 'Clique em um item para editar, arraste para mover ou use as setas (Shift = 5 mm).',
+    canvasTip: 'Clique para editar, Shift+clique ou arraste no fundo para selecionar um grupo, ou use as setas (Shift = 5 mm).',
+    groupTitle: 'Grupo selecionado',
+    alignLabel: 'Alinhar',
+    alignRow: 'Mesma linha (Y)',
+    alignCol: 'Mesma coluna (X)',
+    groupItems: '{n} itens',
     issuesTitle: 'Ajustes necessários',
     open3d: 'Finalizar em 3D →',
     statusOk: 'Pronto para 3D e SVG',
@@ -128,7 +133,12 @@ const I18N = {
     duplicate: 'Duplicate',
     mirrorX: 'Mirror X',
     deleteBtn: 'Delete',
-    canvasTip: 'Click an item to edit, drag to move, or use arrow keys (Shift = 5 mm).',
+    canvasTip: 'Click to edit, Shift+click or drag empty space to select a group, or use arrow keys (Shift = 5 mm).',
+    groupTitle: 'Selected group',
+    alignLabel: 'Align',
+    alignRow: 'Same row (Y)',
+    alignCol: 'Same column (X)',
+    groupItems: '{n} items',
     issuesTitle: 'Needs adjustment',
     open3d: 'Finalize in 3D →',
     statusOk: 'Ready for 3D & SVG',
@@ -189,7 +199,18 @@ function loadInitialConfig() {
 }
 
 let config = loadInitialConfig();
-let selectedId = config.buttons[0]?.id ?? null;
+let selectedIds = new Set(config.buttons[0] ? [config.buttons[0].id] : []);
+const getSingleSelectedId = () => (selectedIds.size === 1 ? [...selectedIds][0] : null);
+const getSelectedButtons = () => config.buttons.filter(b => selectedIds.has(b.id));
+function setSingleSelection(id) {
+  selectedIds = id ? new Set([id]) : new Set();
+}
+function pruneSelection() {
+  const validIds = new Set(config.buttons.map(b => b.id));
+  for (const id of [...selectedIds]) {
+    if (!validIds.has(id)) selectedIds.delete(id);
+  }
+}
 let snapEnabled = true;
 
 // Add-button tool defaults
@@ -215,9 +236,7 @@ function undo() {
   if (!history.length) return;
   redoStack.push(JSON.stringify(config));
   config = JSON.parse(history.pop());
-  if (selectedId && !config.buttons.some(b => b.id === selectedId)) {
-    selectedId = config.buttons[0]?.id ?? null;
-  }
+  pruneSelection();
   persistAndRefresh();
   updateUndoButtons();
 }
@@ -226,9 +245,7 @@ function redo() {
   if (!redoStack.length) return;
   history.push(JSON.stringify(config));
   config = JSON.parse(redoStack.pop());
-  if (selectedId && !config.buttons.some(b => b.id === selectedId)) {
-    selectedId = config.buttons[0]?.id ?? null;
-  }
+  pruneSelection();
   persistAndRefresh();
   updateUndoButtons();
 }
@@ -450,11 +467,12 @@ function renderCanvas() {
   }
 
   // Draw buttons
+  const singleId = getSingleSelectedId();
   for (const btn of config.buttons) {
     const g = getButtonGeometry(btn);
     const px = mmToPxX(btn.x);
     const py = mmToPxY(btn.y);
-    const isSel = btn.id === selectedId;
+    const isSel = selectedIds.has(btn.id);
     const hasErr = lastValidation.issuesByButton.has(btn.id);
 
     const palette = btn.switchType === 'cherry'
@@ -598,8 +616,8 @@ function renderCanvas() {
     }
     ctx.restore();
 
-    // Rotation handle for selected rectangular keycap
-    if (isSel && g.capShape === 'rect') {
+    // Rotation handle only when a single rectangular item is selected
+    if (btn.id === singleId && g.capShape === 'rect') {
       const handle = getRotationHandlePx(btn);
       if (handle) {
         ctx.save();
@@ -620,13 +638,29 @@ function renderCanvas() {
       }
     }
   }
+
+  // Marquee selection box overlay
+  if (dragState?.mode === 'marquee') {
+    const x1 = Math.min(dragState.startPx.x, dragState.curPx.x);
+    const y1 = Math.min(dragState.startPx.y, dragState.curPx.y);
+    const w = Math.abs(dragState.curPx.x - dragState.startPx.x);
+    const h = Math.abs(dragState.curPx.y - dragState.startPx.y);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 208, 0, 0.12)';
+    ctx.strokeStyle = '#ffd000';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.fillRect(x1, y1, w, h);
+    ctx.strokeRect(x1, y1, w, h);
+    ctx.restore();
+  }
 }
 
 // --- Smart Auto-Placement for New Buttons ---
 
 function findFreePosition(templateBtn) {
   const enc = getEnclosureById(config.enclosureId);
-  const sel = config.buttons.find(b => b.id === selectedId);
+  const sel = config.buttons.find(b => b.id === getSingleSelectedId());
   const seedX = sel ? sel.x + 26 : 0;
   const seedY = sel ? sel.y : 0;
 
@@ -712,7 +746,7 @@ function renderTemplateRow() {
     btn.onclick = () => {
       pushHistory();
       config = tpl.build(config.enclosureId);
-      selectedId = config.buttons[0]?.id ?? null;
+      setSingleSelection(config.buttons[0]?.id ?? null);
       computeViewport();
       persistAndRefresh();
     };
@@ -807,8 +841,23 @@ function renderAddCard() {
 
 function renderInspector() {
   const card = document.getElementById('inspector-card');
+  const groupCard = document.getElementById('group-card');
   const hint = document.getElementById('no-selection-card');
-  const btn = config.buttons.find(b => b.id === selectedId);
+  const selected = getSelectedButtons();
+
+  if (selected.length > 1) {
+    card.hidden = true;
+    hint.hidden = true;
+    groupCard.hidden = false;
+    document.getElementById('group-count-tag').textContent = t('groupItems').replace('{n}', selected.length);
+    const addedSwitchCount = selected.filter(b => !isHardwareModule(b)).length;
+    document.getElementById('btn-group-dup').disabled =
+      countSwitchButtons(config.buttons) + addedSwitchCount > MAX_BUTTONS;
+    return;
+  }
+
+  groupCard.hidden = true;
+  const btn = selected[0] ?? null;
   card.hidden = !btn;
   hint.hidden = !!btn;
   if (!btn) return;
@@ -912,7 +961,7 @@ function persistAndRefresh() {
   renderCanvas();
 }
 
-// --- Canvas Pointer Interaction (Drag & Rotate) ---
+// --- Canvas Pointer Interaction (Drag, Group Drag, Marquee Box & Rotate) ---
 
 let dragState = null;
 
@@ -921,8 +970,9 @@ canvas.addEventListener('pointerdown', e => {
   const px = e.clientX - rect.left;
   const py = e.clientY - rect.top;
 
-  // Check rotation handle on selected button first
-  const sel = config.buttons.find(b => b.id === selectedId);
+  // Check rotation handle on single selected item first
+  const singleId = getSingleSelectedId();
+  const sel = singleId ? config.buttons.find(b => b.id === singleId) : null;
   if (sel) {
     const handle = getRotationHandlePx(sel);
     if (handle && Math.hypot(px - handle.x, py - handle.y) <= 11) {
@@ -937,20 +987,44 @@ canvas.addEventListener('pointerdown', e => {
   const mmY = pxToMmY(py);
   const hit = hitTestButton(mmX, mmY);
   if (hit) {
-    selectedId = hit.id;
+    let clickedExistingGroup = false;
+    if (e.shiftKey) {
+      if (selectedIds.has(hit.id)) selectedIds.delete(hit.id);
+      else selectedIds.add(hit.id);
+      renderInspector();
+      renderCanvas();
+      return;
+    } else if (selectedIds.has(hit.id) && selectedIds.size > 1) {
+      clickedExistingGroup = true;
+    } else {
+      setSingleSelection(hit.id);
+    }
+
     pushHistory();
+    const items = getSelectedButtons().map(btn => ({ btn, startX: btn.x, startY: btn.y }));
     dragState = {
       mode: 'move',
-      btn: hit,
-      offsetX: mmX - hit.x,
-      offsetY: mmY - hit.y,
+      items,
+      hitId: hit.id,
+      clickedExistingGroup,
+      startMmX: mmX,
+      startMmY: mmY,
       moved: false,
     };
     canvas.setPointerCapture(e.pointerId);
     renderInspector();
     renderCanvas();
   } else {
-    selectedId = null;
+    // Start marquee selection box on empty canvas
+    const baseSelection = e.shiftKey ? new Set(selectedIds) : new Set();
+    if (!e.shiftKey) selectedIds = new Set();
+    dragState = {
+      mode: 'marquee',
+      startPx: { x: px, y: py },
+      curPx: { x: px, y: py },
+      baseSelection,
+    };
+    canvas.setPointerCapture(e.pointerId);
     renderInspector();
     renderCanvas();
   }
@@ -962,30 +1036,58 @@ canvas.addEventListener('pointermove', e => {
   const py = e.clientY - rect.top;
 
   if (!dragState) {
-    const sel = config.buttons.find(b => b.id === selectedId);
+    const singleId = getSingleSelectedId();
+    const sel = singleId ? config.buttons.find(b => b.id === singleId) : null;
     const handle = sel ? getRotationHandlePx(sel) : null;
     if (handle && Math.hypot(px - handle.x, py - handle.y) <= 11) {
       canvas.style.cursor = 'grab';
     } else if (hitTestButton(pxToMmX(px), pxToMmY(py))) {
       canvas.style.cursor = 'move';
     } else {
-      canvas.style.cursor = 'default';
+      canvas.style.cursor = 'crosshair';
     }
     return;
   }
 
   if (dragState.mode === 'move') {
     const enc = getEnclosureById(config.enclosureId);
-    const rawX = snapValue(pxToMmX(px) - dragState.offsetX, snapEnabled);
-    const rawY = snapValue(pxToMmY(py) - dragState.offsetY, snapEnabled);
-    // Soft clamp inside outer enclosure bounds so user can never lose a button off-board
     const maxX = enc.width / 2 - 2;
     const maxY = enc.depth / 2 - 2;
-    dragState.btn.x = roundCoord(Math.max(-maxX, Math.min(maxX, rawX)));
-    dragState.btn.y = roundCoord(Math.max(-maxY, Math.min(maxY, rawY)));
-    dragState.moved = true;
+    let dx = pxToMmX(px) - dragState.startMmX;
+    let dy = pxToMmY(py) - dragState.startMmY;
+    if (snapEnabled) {
+      dx = snapValue(dx, true);
+      dy = snapValue(dy, true);
+    }
+    // Clamp group delta so every item in the group stays inside enclosure bounds
+    for (const item of dragState.items) {
+      if (item.startX + dx > maxX) dx = maxX - item.startX;
+      if (item.startX + dx < -maxX) dx = -maxX - item.startX;
+      if (item.startY + dy > maxY) dy = maxY - item.startY;
+      if (item.startY + dy < -maxY) dy = -maxY - item.startY;
+    }
+    if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) dragState.moved = true;
+    for (const item of dragState.items) {
+      item.btn.x = roundCoord(item.startX + dx);
+      item.btn.y = roundCoord(item.startY + dy);
+    }
     renderInspector();
     renderValidationStatus();
+    renderCanvas();
+  } else if (dragState.mode === 'marquee') {
+    dragState.curPx = { x: px, y: py };
+    const xMin = pxToMmX(Math.min(dragState.startPx.x, px));
+    const xMax = pxToMmX(Math.max(dragState.startPx.x, px));
+    const yMin = pxToMmY(Math.min(dragState.startPx.y, py));
+    const yMax = pxToMmY(Math.max(dragState.startPx.y, py));
+    const next = new Set(dragState.baseSelection);
+    for (const btn of config.buttons) {
+      if (btn.x >= xMin && btn.x <= xMax && btn.y >= yMin && btn.y <= yMax) {
+        next.add(btn.id);
+      }
+    }
+    selectedIds = next;
+    renderInspector();
     renderCanvas();
   } else if (dragState.mode === 'rotate') {
     const cx = mmToPxX(dragState.btn.x);
@@ -1002,9 +1104,22 @@ canvas.addEventListener('pointermove', e => {
 
 canvas.addEventListener('pointerup', () => {
   if (!dragState) return;
-  if (dragState.mode === 'move' && !dragState.moved) {
-    history.pop(); // no movement occurred
-    updateUndoButtons();
+  if (dragState.mode === 'move') {
+    if (!dragState.moved) {
+      history.pop(); // no movement occurred
+      updateUndoButtons();
+      if (dragState.clickedExistingGroup) {
+        setSingleSelection(dragState.hitId);
+        renderInspector();
+        renderCanvas();
+      }
+    } else {
+      saveByoConfig(config);
+    }
+  } else if (dragState.mode === 'marquee') {
+    dragState = null;
+    renderCanvas();
+    return;
   } else {
     saveByoConfig(config);
   }
@@ -1013,8 +1128,9 @@ canvas.addEventListener('pointerup', () => {
 
 canvas.addEventListener('lostpointercapture', () => {
   if (dragState) {
-    saveByoConfig(config);
+    if (dragState.mode !== 'marquee') saveByoConfig(config);
     dragState = null;
+    renderCanvas();
   }
 });
 
@@ -1050,13 +1166,13 @@ document.getElementById('btn-add-button').onclick = () => {
   draft.x = spot.x;
   draft.y = spot.y;
   config.buttons.push(draft);
-  selectedId = draft.id;
+  setSingleSelection(draft.id);
   if (!spot.found) showToast(t('toastNoSpace'));
   persistAndRefresh();
 };
 
 document.getElementById('insp-label').addEventListener('input', e => {
-  const btn = config.buttons.find(b => b.id === selectedId);
+  const btn = config.buttons.find(b => b.id === getSingleSelectedId());
   if (!btn) return;
   btn.label = e.target.value.slice(0, 18);
   document.getElementById('insp-id-tag').textContent = btn.label || btn.id;
@@ -1065,7 +1181,7 @@ document.getElementById('insp-label').addEventListener('input', e => {
 });
 
 document.getElementById('insp-label-preset').addEventListener('change', e => {
-  const btn = config.buttons.find(b => b.id === selectedId);
+  const btn = config.buttons.find(b => b.id === getSingleSelectedId());
   if (!btn || !e.target.value) return;
   pushHistory();
   btn.label = e.target.value;
@@ -1074,7 +1190,7 @@ document.getElementById('insp-label-preset').addEventListener('change', e => {
 
 for (const axis of ['x', 'y']) {
   document.getElementById(`insp-${axis}`).addEventListener('change', e => {
-    const btn = config.buttons.find(b => b.id === selectedId);
+    const btn = config.buttons.find(b => b.id === getSingleSelectedId());
     if (!btn) return;
     const val = parseFloat(e.target.value);
     if (Number.isNaN(val)) return;
@@ -1085,7 +1201,7 @@ for (const axis of ['x', 'y']) {
 }
 
 document.getElementById('insp-rot').addEventListener('input', e => {
-  const btn = config.buttons.find(b => b.id === selectedId);
+  const btn = config.buttons.find(b => b.id === getSingleSelectedId());
   if (!btn) return;
   btn.rot = ((parseInt(e.target.value, 10) || 0) % 360 + 360) % 360;
   document.getElementById('insp-rot-num').value = btn.rot;
@@ -1095,7 +1211,7 @@ document.getElementById('insp-rot').addEventListener('input', e => {
 document.getElementById('insp-rot').addEventListener('change', () => saveByoConfig(config));
 
 document.getElementById('insp-rot-num').addEventListener('change', e => {
-  const btn = config.buttons.find(b => b.id === selectedId);
+  const btn = config.buttons.find(b => b.id === getSingleSelectedId());
   if (!btn) return;
   pushHistory();
   btn.rot = ((parseInt(e.target.value, 10) || 0) % 360 + 360) % 360;
@@ -1104,7 +1220,7 @@ document.getElementById('insp-rot-num').addEventListener('change', e => {
 
 document.getElementById('insp-rot-presets').addEventListener('click', e => {
   const target = e.target.closest('button');
-  const btn = config.buttons.find(b => b.id === selectedId);
+  const btn = config.buttons.find(b => b.id === getSingleSelectedId());
   if (!target || !btn) return;
   pushHistory();
   if (target.dataset.rot !== undefined) {
@@ -1116,39 +1232,84 @@ document.getElementById('insp-rot-presets').addEventListener('click', e => {
 });
 
 document.getElementById('btn-dup').onclick = duplicateSelected;
+document.getElementById('btn-group-dup').onclick = duplicateSelected;
 function duplicateSelected() {
-  const btn = config.buttons.find(b => b.id === selectedId);
-  if (!btn) return;
-  if (!isHardwareModule(btn) && countSwitchButtons(config.buttons) >= MAX_BUTTONS) {
+  const selected = getSelectedButtons();
+  if (!selected.length) return;
+  const addedSwitches = selected.filter(b => !isHardwareModule(b)).length;
+  if (countSwitchButtons(config.buttons) + addedSwitches > MAX_BUTTONS) {
     showToast(t('toastMaxButtons'));
     return;
   }
   pushHistory();
-  const copy = normalizeButton({ ...btn, id: nextButtonId(), label: nextButtonLabel(btn.switchType) });
-  const spot = findFreePosition(copy);
-  copy.x = spot.x;
-  copy.y = spot.y;
-  config.buttons.push(copy);
-  selectedId = copy.id;
-  if (!spot.found) showToast(t('toastNoSpace'));
+  if (selected.length === 1) {
+    const btn = selected[0];
+    const copy = normalizeButton({ ...btn, id: nextButtonId(), label: nextButtonLabel(btn.switchType) });
+    const spot = findFreePosition(copy);
+    copy.x = spot.x;
+    copy.y = spot.y;
+    config.buttons.push(copy);
+    setSingleSelection(copy.id);
+    if (!spot.found) showToast(t('toastNoSpace'));
+  } else {
+    const enc = getEnclosureById(config.enclosureId);
+    const maxX = enc.width / 2 - 6;
+    const maxY = enc.depth / 2 - 6;
+    const newIds = new Set();
+    for (const btn of selected) {
+      const copy = normalizeButton({
+        ...btn,
+        id: nextButtonId(),
+        label: nextButtonLabel(btn.switchType),
+        x: Math.max(-maxX, Math.min(maxX, roundCoord(btn.x + 12))),
+        y: Math.max(-maxY, Math.min(maxY, roundCoord(btn.y + 12))),
+      });
+      config.buttons.push(copy);
+      newIds.add(copy.id);
+    }
+    selectedIds = newIds;
+  }
   persistAndRefresh();
 }
 
-document.getElementById('btn-mirror').onclick = () => {
-  const btn = config.buttons.find(b => b.id === selectedId);
-  if (!btn) return;
+function mirrorSelectedX() {
+  const selected = getSelectedButtons();
+  if (!selected.length) return;
   pushHistory();
-  btn.x = roundCoord(-btn.x);
-  if (btn.rot) btn.rot = (360 - btn.rot) % 360;
+  for (const btn of selected) {
+    btn.x = roundCoord(-btn.x);
+    if (btn.rot) btn.rot = (360 - btn.rot) % 360;
+  }
+  persistAndRefresh();
+}
+document.getElementById('btn-mirror').onclick = mirrorSelectedX;
+document.getElementById('btn-group-mirror').onclick = mirrorSelectedX;
+
+document.getElementById('btn-align-y').onclick = () => {
+  const selected = getSelectedButtons();
+  if (selected.length < 2) return;
+  pushHistory();
+  const avgY = snapValue(selected.reduce((s, b) => s + b.y, 0) / selected.length, snapEnabled);
+  for (const btn of selected) btn.y = avgY;
+  persistAndRefresh();
+};
+
+document.getElementById('btn-align-x').onclick = () => {
+  const selected = getSelectedButtons();
+  if (selected.length < 2) return;
+  pushHistory();
+  const avgX = snapValue(selected.reduce((s, b) => s + b.x, 0) / selected.length, snapEnabled);
+  for (const btn of selected) btn.x = avgX;
   persistAndRefresh();
 };
 
 document.getElementById('btn-del').onclick = deleteSelected;
+document.getElementById('btn-group-del').onclick = deleteSelected;
 function deleteSelected() {
-  if (!selectedId) return;
+  if (!selectedIds.size) return;
   pushHistory();
-  config.buttons = config.buttons.filter(b => b.id !== selectedId);
-  selectedId = config.buttons[config.buttons.length - 1]?.id ?? null;
+  config.buttons = config.buttons.filter(b => !selectedIds.has(b.id));
+  setSingleSelection(config.buttons[config.buttons.length - 1]?.id ?? null);
   persistAndRefresh();
 }
 
@@ -1224,7 +1385,7 @@ function addModuleItem(type) {
   draft.x = spot.x;
   draft.y = spot.y;
   config.buttons.push(draft);
-  selectedId = draft.id;
+  setSingleSelection(draft.id);
   if (!spot.found) showToast(t('toastNoSpace'));
   persistAndRefresh();
 }
@@ -1280,7 +1441,7 @@ document.getElementById('input-load-json').onchange = async e => {
       enclosureId: getEnclosureById(parsed.enclosureId).id,
       buttons: parsed.buttons.slice(0, MAX_BUTTONS).map((b, i) => normalizeButton(b, i + 1)),
     };
-    selectedId = config.buttons[0]?.id ?? null;
+    setSingleSelection(config.buttons[0]?.id ?? null);
     computeViewport();
     persistAndRefresh();
     showToast(t('toastLoadedJson'));
@@ -1323,19 +1484,32 @@ document.addEventListener('keydown', e => {
     duplicateSelected();
     return;
   }
-  if (typing) return;
-
-  if (e.key === 'Delete' || e.key === 'Backspace') {
-    if (selectedId) { e.preventDefault(); deleteSelected(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !typing) {
+    e.preventDefault();
+    selectedIds = new Set(config.buttons.map(b => b.id));
+    renderInspector();
+    renderCanvas();
     return;
   }
-  const btn = config.buttons.find(b => b.id === selectedId);
-  if (!btn) return;
+  if (typing) return;
+
+  if (e.key === 'Escape' && selectedIds.size) {
+    selectedIds = new Set();
+    renderInspector();
+    renderCanvas();
+    return;
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (selectedIds.size) { e.preventDefault(); deleteSelected(); }
+    return;
+  }
+  const selected = getSelectedButtons();
+  if (!selected.length) return;
   const step = e.shiftKey ? 5 : 1;
-  if (e.key === 'ArrowLeft')  { e.preventDefault(); pushHistory(); btn.x = roundCoord(btn.x - step); persistAndRefresh(); }
-  if (e.key === 'ArrowRight') { e.preventDefault(); pushHistory(); btn.x = roundCoord(btn.x + step); persistAndRefresh(); }
-  if (e.key === 'ArrowUp')    { e.preventDefault(); pushHistory(); btn.y = roundCoord(btn.y - step); persistAndRefresh(); }
-  if (e.key === 'ArrowDown')  { e.preventDefault(); pushHistory(); btn.y = roundCoord(btn.y + step); persistAndRefresh(); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); pushHistory(); for (const b of selected) b.x = roundCoord(b.x - step); persistAndRefresh(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); pushHistory(); for (const b of selected) b.x = roundCoord(b.x + step); persistAndRefresh(); }
+  if (e.key === 'ArrowUp')    { e.preventDefault(); pushHistory(); for (const b of selected) b.y = roundCoord(b.y - step); persistAndRefresh(); }
+  if (e.key === 'ArrowDown')  { e.preventDefault(); pushHistory(); for (const b of selected) b.y = roundCoord(b.y + step); persistAndRefresh(); }
 });
 
 window.addEventListener('resize', () => {

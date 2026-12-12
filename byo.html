@@ -191,9 +191,29 @@
         </div>
       </div>
 
+      <!-- GROUP SELECTION CARD (2+ items) -->
+      <div class="card" id="group-card" hidden>
+        <div class="card-head">
+          <span data-i18n="groupTitle">Grupo selecionado</span>
+          <span class="tag" id="group-count-tag">2</span>
+        </div>
+        <div class="field-group">
+          <span class="field-label" data-i18n="alignLabel">Alinhar</span>
+          <div class="btn-grid-2" id="group-align-row">
+            <button class="pill-btn sm" id="btn-align-y" data-i18n="alignRow">Alinhar na horizontal</button>
+            <button class="pill-btn sm" id="btn-align-x" data-i18n="alignCol">Alinhar na vertical</button>
+          </div>
+        </div>
+        <div class="btn-grid-3">
+          <button class="pill-btn" id="btn-group-dup" data-i18n="duplicate">Duplicar</button>
+          <button class="pill-btn" id="btn-group-mirror" data-i18n="mirrorX">Espelhar X</button>
+          <button class="pill-btn danger" id="btn-group-del" data-i18n="deleteBtn">Remover</button>
+        </div>
+      </div>
+
       <!-- EMPTY SELECTION HINT -->
       <div class="card hint-card" id="no-selection-card">
-        <p data-i18n="canvasTip">Clique em um item para editar, arraste para mover ou use as setas (Shift = 5 mm).</p>
+        <p data-i18n="canvasTip">Clique para editar, Shift+clique ou arraste no fundo para selecionar um grupo, ou use as setas (Shift = 5 mm).</p>
       </div>
 
       <!-- ISSUES LIST -->
