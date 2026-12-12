@@ -217,6 +217,12 @@ const I18N = {
     grpKeycaps: 'Teclas',
     byoEnclosureSize: 'Caixa personalizada',
     byoSwitchMix: 'Switches no layout',
+    mirrorCase: 'Espelhar',
+    orientationLabel: 'Orientação',
+    orientationNormal: 'Padrão',
+    orientationMirrored: 'Espelhada (Invertida)',
+    toastMirrored: 'Orientação espelhada!',
+    toastNormalOrientation: 'Orientação padrão restaurada.',
   },
   'en': {
     downloadBuild: 'Download build sheet (PNG)',
@@ -362,6 +368,12 @@ const I18N = {
     grpKeycaps: 'Keycaps',
     byoEnclosureSize: 'Custom enclosure',
     byoSwitchMix: 'Switches in layout',
+    mirrorCase: 'Mirror',
+    orientationLabel: 'Orientation',
+    orientationNormal: 'Standard',
+    orientationMirrored: 'Mirrored (Reversed)',
+    toastMirrored: 'Controller orientation mirrored!',
+    toastNormalOrientation: 'Standard orientation restored.',
   }
 };
 const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N['pt-BR'][k] || k;
@@ -394,6 +406,8 @@ function applyStaticI18N() {
       editByoBtn.href = byoUrl.href;
     }
   }
+  const mirrorBtn = document.getElementById('btn-mirror-case');
+  if (mirrorBtn) mirrorBtn.hidden = !!model.customByo;
   const productLink = document.getElementById('build-product-link');
   productLink.hidden = !model.productUrl;
   if (model.productUrl) productLink.href = model.productUrl;
@@ -713,7 +727,7 @@ const glitterTex = { red: createGlitterTextures('red'), gold: createGlitterTextu
 const editors = [];
 let activeIndex = 0;
 let viewLayout;
-const motion = { exploded: false, explodeCurrent: 0, explodeTarget: 0 };
+const motion = { exploded: false, explodeCurrent: 0, explodeTarget: 0, mirrored: false };
 
 function activateModule(index) {
   if (index === activeIndex || !viewLayout) return;
@@ -789,8 +803,39 @@ function createEditor(part, index, panel, cropModal, label) {
     ctx.drawImage(img, (cw - drawW) / 2 + ox * cw, (ch - drawH) / 2 + oy * ch, drawW, drawH);
   }
 
+  let backSourceImg = null;
+  function redrawBackArtwork() {
+    backSourceTex?.dispose();
+    backSourceTex = null;
+    if (!backSourceImg) return;
+    if (model.cropRearArtwork || motion.mirrored) {
+      const rearCanvas = document.createElement('canvas');
+      rearCanvas.width = artCanvas.width;
+      rearCanvas.height = artCanvas.height;
+      const rCtx = rearCanvas.getContext('2d');
+      if (motion.mirrored) {
+        rCtx.save();
+        rCtx.translate(rearCanvas.width, 0);
+        rCtx.scale(-1, 1);
+      }
+      drawArtOntoContext(rCtx, rearCanvas.width, rearCanvas.height, backSourceImg, 1, 0, 0);
+      if (motion.mirrored) rCtx.restore();
+      backSourceTex = new THREE.CanvasTexture(rearCanvas);
+    } else {
+      backSourceTex = new THREE.Texture(backSourceImg);
+    }
+    backSourceTex.colorSpace = THREE.SRGBColorSpace;
+    backSourceTex.needsUpdate = true;
+  }
+
   function redrawFrontArtwork() {
+    artCtx.save();
+    if (motion.mirrored) {
+      artCtx.translate(artCanvas.width, 0);
+      artCtx.scale(-1, 1);
+    }
     drawArtOntoContext(artCtx, artCanvas.width, artCanvas.height, frontSourceImg, state.artScale, state.artOx, state.artOy);
+    artCtx.restore();
     frontArtTex.needsUpdate = true;
     for (const btn of (layout?.buttons ?? [])) {
       const cap = state.buttons[btn.id];
@@ -863,21 +908,8 @@ function createEditor(part, index, panel, cropModal, label) {
       redrawFrontArtwork();
     } else {
       state.backArtMode = mode;
-      backSourceTex?.dispose();
-      backSourceTex = null;
-      if (img && model.cropRearArtwork) {
-        const rearCanvas = document.createElement('canvas');
-        rearCanvas.width = artCanvas.width;
-        rearCanvas.height = artCanvas.height;
-        drawArtOntoContext(rearCanvas.getContext('2d'), rearCanvas.width, rearCanvas.height, img, 1, 0, 0);
-        backSourceTex = new THREE.CanvasTexture(rearCanvas);
-      } else if (img) {
-        backSourceTex = new THREE.Texture(img);
-      }
-      if (backSourceTex) {
-        backSourceTex.colorSpace = THREE.SRGBColorSpace;
-        backSourceTex.needsUpdate = true;
-      }
+      backSourceImg = img;
+      redrawBackArtwork();
     }
   }
 
@@ -1544,6 +1576,7 @@ function createEditor(part, index, panel, cropModal, label) {
   const getBuild = () => ({
     modelId: model.id,
     model: model.name,
+    mirrored: motion.mirrored,
     acrylicCode: state.acrylic.code,
     acrylicName: loc(state.acrylic),
     acrylicType: acrylicOrderType(),
@@ -1602,6 +1635,7 @@ function createEditor(part, index, panel, cropModal, label) {
     const yesNo = value => t(value ? 'optionYes' : 'optionNo');
     const rows = [
       [t('controllerModel'), model.modules ? label : model.name],
+      ...(!model.customByo && motion.mirrored ? [[t('orientationLabel'), t('orientationMirrored')]] : []),
       ...(model.customByo ? [[t('byoEnclosureSize'), `${layout.dimensions_mm.width} × ${layout.dimensions_mm.depth} × ${layout.dimensions_mm.height} mm`]] : []),
       [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
       [model.customByo ? t('byoSwitchMix') : t('switchType'), model.customByo ? getByoSwitchSummary() : byId('switch-type').selectedOptions[0].textContent],
@@ -1636,6 +1670,7 @@ function createEditor(part, index, panel, cropModal, label) {
     const yesNo = value => t(value ? 'optionYes' : 'optionNo');
     const detail = [
       [t('quantity'), byId('build-quantity').value],
+      ...(!model.customByo && motion.mirrored ? [[t('orientationLabel'), t('orientationMirrored')]] : []),
       ...(model.customByo ? [[t('byoEnclosureSize'), `${layout.dimensions_mm.width} × ${layout.dimensions_mm.depth} × ${layout.dimensions_mm.height} mm`]] : []),
       [t('material'), `${t('acrylicMaterial')} · ${loc(state.acrylic)}`],
       ...(state.acrylic.code.startsWith('UA-') ? [['SKU', state.acrylic.code]] : []),
@@ -1849,6 +1884,7 @@ function createEditor(part, index, panel, cropModal, label) {
       fa: state.frontArtMode, ba: state.backArtMode,
       hw: { ...getHardwareChoices(), notes: undefined },
       k: Object.fromEntries(layout.buttons.map(btn => [btn.id, state.buttons[btn.id].spec.id])),
+      ...(motion.mirrored ? { mir: 1 } : {}),
       ...(model.customByo ? { byo: encodeByoCompact(model.byoConfig) } : {}),
     };
     return payload;
@@ -1885,6 +1921,7 @@ function createEditor(part, index, panel, cropModal, label) {
           }
         }
       }
+      if (p.mir === 1 && !model.customByo) motion.mirrored = true;
       markCustomized();
       refreshBuildControls();
     } catch (e) { console.warn('Invalid share hash', e); }
@@ -1977,7 +2014,8 @@ function createEditor(part, index, panel, cropModal, label) {
     drawArtOntoContext(cropCtx, cw, ch, frontSourceImg, cropDraft.scale, cropDraft.ox, cropDraft.oy);
     if (!layout) return;
     const w_m = layout.dimensions_mm.width * 0.001, h_m = layout.dimensions_mm.depth * 0.001;
-    const toX = xm => ((xm + w_m / 2) / w_m) * cw, toY = zm => ((zm + h_m / 2) / h_m) * ch;
+    const xSign = motion.mirrored ? -1 : 1;
+    const toX = xm => ((xm * xSign + w_m / 2) / w_m) * cw, toY = zm => ((zm + h_m / 2) / h_m) * ch;
     cropCtx.save();
     cropCtx.strokeStyle = 'rgba(245, 197, 24, 0.92)'; cropCtx.fillStyle = 'rgba(13, 14, 18, 0.55)'; cropCtx.lineWidth = 2;
     for (const outline of layout.front_cutouts_mm ?? []) {
@@ -2596,6 +2634,13 @@ function createEditor(part, index, panel, cropModal, label) {
   return {
     part, label, panel, cropModal, state, rootGroup, rings: selectionRingGroup,
     init, goToStep, getBuild, getShareData, getBuildSheetData, getHardwareChoices, applyExplodeValue,
+    refreshMirrorVisuals() {
+      rootGroup.scale.x = motion.mirrored ? -1 : 1;
+      redrawFrontArtwork();
+      redrawBackArtwork();
+      applyArtworkMaterials();
+      if (state.step === 5) updateReview();
+    },
     get layout() { return layout; },
     hasFiles: () => Boolean(artworkFiles.front || artworkFiles.back || Object.values(state.buttons).some(cap => cap.artFile)),
     hasCustomArt: () => [state.frontArtMode, state.backArtMode].includes('custom') ||
@@ -2670,6 +2715,33 @@ async function startBuilder() {
   for (const picker of panels.map(item => item.querySelector('#module-picker'))) {
     if (picker) picker.disabled = false;
   }
+  function applyMirroredLayout() {
+    const mirrorBtn = document.getElementById('btn-mirror-case');
+    if (mirrorBtn) {
+      mirrorBtn.classList.toggle('active', motion.mirrored);
+      mirrorBtn.setAttribute('aria-pressed', String(motion.mirrored));
+    }
+    if (model.modules && editors.length === 2) {
+      const gap = 22;
+      const [left, right] = editors;
+      const a = left.layout.dimensions_mm;
+      const b = right.layout.dimensions_mm;
+      const dir = motion.mirrored ? -1 : 1;
+      left.rootGroup.position.x = dir * (-(b.width + gap) / 2000);
+      right.rootGroup.position.x = dir * ((a.width + gap) / 2000);
+    }
+    for (const editor of editors) editor.refreshMirrorVisuals();
+  }
+  const mirrorBtn = document.getElementById('btn-mirror-case');
+  if (mirrorBtn && !model.customByo) {
+    mirrorBtn.onclick = () => {
+      motion.mirrored = !motion.mirrored;
+      applyMirroredLayout();
+      showToast(motion.mirrored ? t('toastMirrored') : t('toastNormalOrientation'));
+    };
+  }
+  if (motion.mirrored && !model.customByo) applyMirroredLayout();
+
   window.getUltraArcadeBuild = () => model.modules ? {
     modelId: model.id, model: model.name, quantity: editors[0].getBuild().quantity,
     modules: editors.map(editor => ({ ...editor.getBuild(), modelId: editor.part.moduleId, model: editor.label })),
