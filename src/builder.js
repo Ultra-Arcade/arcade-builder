@@ -496,7 +496,7 @@ const CAM_PRESETS = {
 };
 
 function glideCamera(presetKey, immediate = false) {
-  const inspectPort = model.id === 'flat-plat-alt' && presetKey === 'usb';
+  const inspectPort = model.id.startsWith('flat-plat') && presetKey === 'usb';
   const preset = inspectPort
     ? { pos: [0.009, 0.023, -0.202], target: [0, 0.0106, -0.08] }
     : CAM_PRESETS[presetKey];
@@ -778,7 +778,9 @@ function updateSelectionRings() {
         new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(btn.position_m[0], btn.position_m[1] + (btn.cap_profile === 'xda' ? 0.0093 : square ? 0.0046 : 0.0035) + e * explodedOffsets.cap, btn.position_m[2]);
+      const capOffset = btn.cap_profile === 'xda' ? 0.0093 : square ? 0.0046 : 0.0035;
+      const selectionY = Math.max(btn.position_m[1] + capOffset, layout.dimensions_mm.height / 1000 + 0.0005);
+      ring.position.set(btn.position_m[0], selectionY + e * explodedOffsets.cap, btn.position_m[2]);
       selectionRingGroup.add(ring);
     }
   } else if (state.step === 4 && state.tactCapsEnabled) {
@@ -1886,8 +1888,11 @@ async function init() {
   }
   layerOffsets.push(0.058);
   frontArtOffset = (layerOffsets.at(-2) + layerOffsets.at(-1)) / 2;
-  if (model.id === 'flat-plat-alt') {
+  if (model.id.startsWith('flat-plat')) {
     const groups = LANG === 'en' ? ['Left (L)', 'Right (R)', 'Lower (B)'] : ['Esquerda (L)', 'Direita (R)', 'Inferior (B)'];
+    if (model.id === 'flat-plat') {
+      groups[2] = LANG === 'en' ? 'Center + lower (C/B)' : 'Centro + inferior (C/B)';
+    }
     ['directional', 'action_top', 'action_bottom'].forEach((group, index) => {
       document.querySelector(`[data-target="${group}"]`).textContent = groups[index];
     });

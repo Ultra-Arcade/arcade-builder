@@ -133,5 +133,24 @@
     },
     "cropRearArtwork": true,
     "rgbButtons": false
+  },
+  {
+    "id": "flat-plat",
+    "name": "Hitbox FLAT PLAT",
+    "layout": "enclosure_flat_plat_layout.json",
+    "enclosure": "enclosure_flat_plat.glb",
+    "pcb": "pcb_flat_plat.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true,
+    "rgbButtons": false
   }
 ]
