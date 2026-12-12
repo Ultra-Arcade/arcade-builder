@@ -39,7 +39,6 @@ const I18N = {
     hardware: 'Switches e compatibilidade',
     nativeCompatibility: 'PS3 / PS4 / PS5 Legacy / Switch / PC',
     switchType: 'Switch',
-    chooseSwitch: 'Selecione o switch',
     switchBlue: 'Blue (Clique)',
     switchBrown: 'Brown (Tátil)',
     switchRed: 'Red (Silencioso)',
@@ -51,7 +50,6 @@ const I18N = {
     buttonNotes: 'Observações',
     reviewBuild: 'Revise sua configuração',
     quantity: 'Quantidade',
-    artCommissioned: 'Arte Comissionada',
     artCustom: 'Arte Customizada',
     material: 'Material da caixa',
     acrylicMaterial: 'Acrílico',
@@ -177,7 +175,6 @@ const I18N = {
     hardware: 'Switches and compatibility',
     nativeCompatibility: 'PS3 / PS4 / PS5 Legacy / Switch / PC',
     switchType: 'Switch',
-    chooseSwitch: 'Choose a switch',
     switchBlue: 'Blue (Clicky)',
     switchBrown: 'Brown (Tactile)',
     switchRed: 'Red (Silent)',
@@ -189,7 +186,6 @@ const I18N = {
     buttonNotes: 'Notes',
     reviewBuild: 'Review your configuration',
     quantity: 'Quantity',
-    artCommissioned: 'Commissioned artwork',
     artCustom: 'Custom artwork',
     material: 'Case material',
     acrylicMaterial: 'Acrylic',
@@ -741,8 +737,26 @@ function createEditor(part, index, panel, cropModal, label) {
   function setArtwork(side, mode, customImage = null, file = null) {
     artworkRevision[side]++;
     artworkFiles[side] = file;
-    if (mode !== 'none' && mode !== 'commissioned' && !customImage && !BUILT_IN_ART[mode]?.[side]) mode = 'none';
+    if (mode !== 'none' && !customImage && !BUILT_IN_ART[mode]?.[side]) mode = 'none';
     let img = customImage || builtinImages[BUILT_IN_ART[mode]?.[side]] || null;
+    // Fit the stock logo inside the lower-left margin, keeping its aspect ratio.
+    // Extend only the background beyond the logo to fill wider enclosures.
+    if (img && mode === 'default' && !customImage && side === 'front') {
+      const fitted = document.createElement('canvas');
+      const width = fitted.width = artCanvas.width * (model.modules ? 2 : 1);
+      const height = fitted.height = artCanvas.height;
+      const ctx = fitted.getContext('2d');
+      const scale = Math.min(width / img.width, height / img.height) * 0.96;
+      const cutX = Math.round(img.width * 0.4), cutY = Math.round(img.height * 0.55);
+      const bottom = Math.round(height * 0.98);
+      const x = Math.round(cutX * scale), y = bottom - Math.round((img.height - cutY) * scale);
+      for (const [sx, sw, dx, dw] of [[0, cutX, 0, x], [cutX, img.width - cutX, x, width - x]]) {
+        ctx.drawImage(img, sx, 0, sw, cutY, dx, 0, dw, y);
+        ctx.drawImage(img, sx, cutY, sw, img.height - cutY, dx, y, dw, bottom - y);
+      }
+      ctx.drawImage(img, 0, img.height - 1, img.width, 1, 0, bottom, width, height - bottom);
+      img = fitted;
+    }
     // Keep uploaded images local to their module. The stock designs span the pair.
     if (model.modules && img && !customImage) {
       const half = document.createElement('canvas');
@@ -781,7 +795,7 @@ function createEditor(part, index, panel, cropModal, label) {
     for (const side of ['front', 'back']) {
       const mode = state[`${side}ArtMode`];
       panel.querySelectorAll(`[data-${side}]`).forEach(button => {
-        button.hidden = !['none', 'commissioned'].includes(button.dataset[side]) && !BUILT_IN_ART[button.dataset[side]]?.[side];
+        button.hidden = button.dataset[side] !== 'none' && !BUILT_IN_ART[button.dataset[side]]?.[side];
         const active = button.dataset[side] === mode;
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', active);
@@ -1070,8 +1084,10 @@ function createEditor(part, index, panel, cropModal, label) {
     }
     if (artBackMesh) artBackMesh.position.y = e * -0.016;
     if (artBackPaperMesh) artBackPaperMesh.position.y = e * -0.016;
-    if (artFrontMesh) artFrontMesh.position.y = e * frontArtOffset;
-    if (artFrontPaperMesh) artFrontPaperMesh.position.y = e * frontArtOffset;
+    // Split USB shells reach 12.60 mm, just above the 12.02 mm print plane.
+    const printY = e * frontArtOffset + (model.modules ? 0.0007 : 0);
+    if (artFrontMesh) artFrontMesh.position.y = printY;
+    if (artFrontPaperMesh) artFrontPaperMesh.position.y = printY;
     for (const sw of switchInstances) sw.position.y = sw.userData.mountY + e * explodedOffsets.switch;
     for (const btn of (layout?.buttons || [])) capSlots[btn.id].group.position.y = btn.position_m[1] + e * explodedOffsets.cap;
     for (const aux of (layout?.aux || [])) {
@@ -1166,7 +1182,7 @@ function createEditor(part, index, panel, cropModal, label) {
 
   function updateReview() {
     const hardware = getHardwareChoices();
-    const artKey = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom', commissioned: 'artCommissioned' };
+    const artKey = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom' };
     const yesNo = value => t(value ? 'optionYes' : 'optionNo');
     const rows = [
       [t('controllerModel'), model.modules ? label : model.name],
@@ -1180,7 +1196,7 @@ function createEditor(part, index, panel, cropModal, label) {
     if (model.modules) {
       for (const editor of editors) {
         const choices = editor.getBuild();
-        rows.push([editor.label, [choices.acrylicName, choices.hardware.switch || t('chooseSwitch')].join(' · ')]);
+        rows.push([editor.label, [choices.acrylicName, editor.panel.querySelector('#switch-type').selectedOptions[0].textContent].join(' · ')]);
       }
     }
     byId('build-summary').replaceChildren(...rows.flatMap(([label, value]) => {
@@ -1199,7 +1215,7 @@ function createEditor(part, index, panel, cropModal, label) {
   function getBuildSheetData() {
     const hardware = getHardwareChoices();
     const colors = Object.fromEntries([...KEYCAP_STANDARD, ...KEYCAP_PLA].map(spec => [spec.id, loc(spec)]));
-    const artLabels = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom', commissioned: 'artCommissioned' };
+    const artLabels = { none: 'artNone', default: 'artDefault', alternate: 'artAlternate', custom: 'artCustom' };
     const yesNo = value => t(value ? 'optionYes' : 'optionNo');
     const detail = [
       [t('quantity'), byId('build-quantity').value],
@@ -1415,7 +1431,7 @@ function createEditor(part, index, panel, cropModal, label) {
         const color = p.tc?.[aux.id];
         if (Object.hasOwn(TACT_PRESETS, color)) state.tactColors[aux.id] = color;
       }
-      const artMode = (mode, fallback) => ['none', 'default', 'alternate', 'commissioned'].includes(mode) ? mode : fallback;
+      const artMode = (mode, fallback) => mode === 'commissioned' ? 'none' : ['none', 'default', 'alternate'].includes(mode) ? mode : fallback;
       setArtwork('front', artMode(p.fa, p.fa === 0 ? 'none' : 'default'));
       setArtwork('back', artMode(p.ba, p.ba === 1 ? 'default' : 'none'));
       if (['blue', 'brown', 'red'].includes(p.hw?.switch)) byId('switch-type').value = p.hw.switch;
@@ -1895,10 +1911,9 @@ function createEditor(part, index, panel, cropModal, label) {
         button.classList.toggle('active', group === state.target);
         if (group === state.target) byId('btn-target-label').textContent = button.textContent;
       }
-      for (const option of panel.querySelectorAll('#switch-type option[value]:not([value=""])')) {
-        option.textContent = 'Choc V2 ' + option.textContent;
-      }
     }
+    const family = part.switch === 'lib/switch_cherry_mx.glb' ? 'Cherry MX' : 'Choc V2';
+    for (const option of byId('switch-type').options) option.textContent = family + ' ' + t(option.dataset.i18n);
     layerCount = layout.layer_count ?? 5;
     topBoltLift = (layout.dimensions_mm.height - 15) / 1000;
     explodedOffsets = layout.exploded_offsets_m ?? { pcb: 0.018, switch: 0.038, cap: 0.072 };
@@ -1918,17 +1933,11 @@ function createEditor(part, index, panel, cropModal, label) {
         panel.querySelector(`[data-target="${group}"]`).textContent = groups[index];
       });
       byId('btn-target-label').textContent = groups[0];
-      for (const option of panel.querySelectorAll('#switch-type option[value]:not([value=""])')) {
-        option.textContent = 'Choc V2 ' + option.textContent;
-      }
     }
     const hasSquareCaps = layout.buttons.some(isSquareCap);
     if (layout.buttons.some(button => button.cap_profile === 'xda')) {
       I18N[LANG].capProfile = 'XDA · 1u';
       byId('cap-profile-note').textContent = t('capProfile');
-      for (const option of panel.querySelectorAll('#switch-type option[value]:not([value=""])')) {
-        option.textContent = 'Cherry MX ' + option.textContent;
-      }
     }
     panel.querySelector('[data-target=round]').hidden = !hasSquareCaps || layout.buttons.every(isSquareCap);
     if (hasSquareCaps) {

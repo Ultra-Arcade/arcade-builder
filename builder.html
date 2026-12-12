@@ -101,7 +101,6 @@
           <div class="row" id="front-art-row">
             <button class="pill-btn active" data-front="default" data-i18n="artDefault">Arte Padrão</button>
             <button class="pill-btn" data-front="alternate" data-i18n="artAlternate">Arte Alternativa</button>
-            <button class="pill-btn" data-front="commissioned" data-i18n="artCommissioned">Arte Comissionada</button>
             <button class="pill-btn" data-front="none" data-i18n="artNone">Sem Arte</button>
           </div>
           <label class="file-btn">
@@ -116,7 +115,6 @@
           <div class="row" id="back-art-row">
             <button class="pill-btn active" data-back="default" data-i18n="artDefault">Arte Padrão</button>
             <button class="pill-btn" data-back="alternate" data-i18n="artAlternate">Arte Alternativa</button>
-            <button class="pill-btn" data-back="commissioned" data-i18n="artCommissioned">Arte Comissionada</button>
             <button class="pill-btn" data-back="none" data-i18n="artNone">Sem Arte</button>
           </div>
           <label class="file-btn">
@@ -181,10 +179,9 @@
           <div class="order-fields">
             <label><span data-i18n="switchType">Switch</span>
               <select id="switch-type" required>
-                <option value="" data-i18n="chooseSwitch">Selecione o switch</option>
                 <option value="blue" data-i18n="switchBlue">Blue (Clique)</option>
                 <option value="brown" data-i18n="switchBrown">Brown (Tátil)</option>
-                <option value="red" data-i18n="switchRed">Red (Silencioso)</option>
+                <option value="red" selected data-i18n="switchRed">Red (Silencioso)</option>
               </select>
             </label>
             <label id="rgb-option"><span data-i18n="rgbButtons">Botões LED RGB</span>
