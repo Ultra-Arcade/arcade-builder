@@ -104,6 +104,9 @@ const I18N = {
     grpTop: 'Ação Sup.',
     grpBot: 'Ação Inf.',
     grpAll: 'Todos',
+    grpRound: 'Redondos',
+    grpWasd: 'WASD',
+    capProfile: 'XVX / Womier · perfil baixo',
     btnTip: 'Dica: clique em qualquer botão direto no 3D para pintar individualmente.',
     capTypeColor: 'Tipo e Cor dos Botões',
     modeStd: 'Padrão',
@@ -239,6 +242,9 @@ const I18N = {
     grpTop: 'Top Row',
     grpBot: 'Bottom Row',
     grpAll: 'All',
+    grpRound: 'Round buttons',
+    grpWasd: 'WASD',
+    capProfile: 'XVX / Womier · low profile',
     btnTip: 'Tip: click any button directly on the 3D model to color it individually.',
     capTypeColor: 'Button Type & Color',
     modeStd: 'Standard',
@@ -308,7 +314,9 @@ function applyStaticI18N() {
   picker.value = model.id;
   document.getElementById('viewer-model').textContent = model.name;
   document.getElementById('rgb-option').hidden = model.rgbButtons === false;
-  document.getElementById('build-product-link').href = model.productUrl;
+  const productLink = document.getElementById('build-product-link');
+  productLink.hidden = !model.productUrl;
+  if (model.productUrl) productLink.href = model.productUrl;
   picker.onchange = () => {
     const url = new URL(location.href);
     url.searchParams.set('model', picker.value);
@@ -350,6 +358,8 @@ const KEYCAP_PLA = [
   { id: 'pla_white',  pt: 'Branco (PLA)',   en: 'White (PLA)',  hex: '#eceef0', finish: 'pla' },
 ];
 const ALL_KEYCAPS = [...KEYCAP_STANDARD, ...KEYCAP_PLA];
+const XVX_COLORS = KEYCAP_STANDARD.filter(spec => spec.id === 'black' || spec.id === 'white');
+const isSquareCap = button => button?.cap_profile === 'xvx-low-profile';
 
 // 3 Categories: matte_opaque | transparent | special (Neon moved to Special!)
 const ACRYLIC_ITEMS = [
@@ -748,13 +758,14 @@ function updateSelectionRings() {
   if (state.step === 3) {
     for (const id of getTargetButtonIds()) {
       const btn = layout.buttons.find(b => b.id === id);
-      const r = btn.size_mm === 30 ? 0.0140 : 0.0114;
+      const square = isSquareCap(btn);
+      const r = square ? 0.013 : btn.size_mm === 30 ? 0.0140 : 0.0114;
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(r, r + 0.0012, 36),
+        new THREE.RingGeometry(r, r + (square ? 0.0007 : 0.0012), square ? 4 : 36, 1, square ? Math.PI / 4 : 0),
         new THREE.MeshBasicMaterial({ color: 0xf5c518, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(btn.position_m[0], btn.position_m[1] + 0.0035 + e * 0.072, btn.position_m[2]);
+      ring.position.set(btn.position_m[0], btn.position_m[1] + (square ? 0.0046 : 0.0035) + e * 0.072, btn.position_m[2]);
       selectionRingGroup.add(ring);
     }
   } else if (state.step === 4 && state.tactCapsEnabled) {
@@ -803,6 +814,9 @@ function updateButtonVisual(btnId) {
     slot.mesh.material = makeCapMaterialForButton(bState);
     slot.mesh.renderOrder = (bState.artTex || bState.spec.finish === 'swirl') ? 20 : 0;
   }
+  if (slot.legend) {
+    slot.legend.material.color.set(bState.spec.id === 'black' ? '#f0f0f0' : '#252525');
+  }
   if (slot.artDisc) {
     slot.artDisc.visible = !!bState.artTex;
     if (bState.artTex) slot.artDisc.material = new THREE.MeshStandardMaterial({ map: bState.artTex, roughness: 0.42, metalness: 0.0 });
@@ -810,11 +824,15 @@ function updateButtonVisual(btnId) {
 }
 
 async function rebuildCaps() {
-  const [cap20, cap26] = await Promise.all([loadGLB('lib/cap_20_9.glb'), loadGLB('lib/cap_26_15.glb')]);
+  const [cap20, cap26, capXVX] = await Promise.all([
+    loadGLB('lib/cap_20_9.glb'),
+    loadGLB('lib/cap_26_15.glb'),
+    layout.buttons.some(isSquareCap) ? loadGLB('lib/cap_xvx_low_profile.glb') : null,
+  ]);
   for (const btn of layout.buttons) {
     const slot = capSlots[btn.id];
     while (slot.group.children.length) slot.group.remove(slot.group.children[0]);
-    const cap = (btn.size_mm === 30 ? cap26 : cap20).clone(true);
+    const cap = (isSquareCap(btn) ? capXVX : btn.size_mm === 30 ? cap26 : cap20).clone(true);
     cap.traverse(o => {
       if (o.isMesh) {
         o.castShadow = true; o.receiveShadow = true;
@@ -823,6 +841,27 @@ async function rebuildCaps() {
       }
     });
     slot.group.add(cap);
+    if (isSquareCap(btn)) {
+      const glyph = document.createElement('canvas');
+      glyph.width = glyph.height = 96;
+      const ctx = glyph.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.font = '600 45px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(btn.id, 48, 48);
+      const texture = new THREE.CanvasTexture(glyph);
+      const legend = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.008), new THREE.MeshBasicMaterial({
+        map: texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
+      }));
+      legend.rotation.x = -Math.PI / 2;
+      legend.position.set(-0.002, 0.0045, -0.002);
+      legend.renderOrder = 21;
+      slot.group.add(legend);
+      slot.legend = legend;
+      updateButtonVisual(btn.id);
+      continue;
+    }
     const discGeo = new THREE.CircleGeometry(btn.size_mm === 30 ? 0.0112 : 0.0089, 36);
     discGeo.rotateX(-Math.PI / 2);
     const disc = new THREE.Mesh(discGeo, new THREE.MeshStandardMaterial({ color: 0xffffff }));
@@ -1028,13 +1067,15 @@ function applyExplodeValue(e) {
 function getTargetButtonIds() {
   if (!layout) return [];
   return layout.buttons
-    .filter(btn => state.target === 'all' || state.target === btn.group || state.target === `btn:${btn.id}`)
+    .filter(btn => state.target === 'all' || state.target === btn.group ||
+      state.target === `btn:${btn.id}` || (state.target === 'round' && !isSquareCap(btn)))
     .map(btn => btn.id);
 }
 
 function applyCapSpecToTarget(spec) {
   buttonArtworkRevision++;
   for (const id of getTargetButtonIds()) {
+    if (isSquareCap(capSlots[id].meta) && !XVX_COLORS.includes(spec)) continue;
     state.buttons[id].spec = spec;
     state.buttons[id].artTex = null;
     state.buttons[id].artLabel = null;
@@ -1149,10 +1190,12 @@ function getBuildSheetData() {
     const percent = value => new Intl.NumberFormat(LANG, { style: 'percent', maximumFractionDigits: 2 }).format(value);
     artwork.push([t('sheetCrop'), `${percent(state.artScale)} · X ${percent(state.artOx)} · Y ${percent(state.artOy)}`]);
   }
-  const main = layout.buttons.map(({ id }) => {
+  const main = layout.buttons.map(button => {
+    const { id } = button;
     const btn = state.buttons[id];
     const art = btn.artFile?.name ?? (btn.frontCrop ? t('innerArtFrontCrop') : null);
-    return [id, art ? `${t('colorClear')} · ${art}` : colors[btn.spec.id]];
+    return [id, art ? `${t('colorClear')} · ${art}` :
+      isSquareCap(button) ? `${colors[btn.spec.id]} · ${t('capProfile')}` : colors[btn.spec.id]];
   });
   const auxiliary = state.tactCapsEnabled
     ? (layout.aux ?? []).map(({ id }) => [id.replace('Aux_', 'A'), loc(TACT_PRESETS[state.tactColors[id]])])
@@ -1339,7 +1382,10 @@ function applyShareConfigIfPresent() {
     if (p.k) {
       for (const [id, specId] of Object.entries(p.k)) {
         const sp = ALL_KEYCAPS.find(x => x.id === specId);
-        if (sp && state.buttons[id]) { state.buttons[id].spec = sp; updateButtonVisual(id); }
+        if (sp && state.buttons[id] && (!isSquareCap(capSlots[id].meta) || XVX_COLORS.includes(sp))) {
+          state.buttons[id].spec = sp;
+          updateButtonVisual(id);
+        }
       }
     }
     markCustomized();
@@ -1405,7 +1451,10 @@ function applyPreset(name, silent = false) {
   state.tactCapsEnabled = true;
   const spec = KEYCAP_STANDARD.find(k => k.id === preset.cap);
   for (const btn of layout.buttons) {
-    state.buttons[btn.id] = { spec, artTex: null, artLabel: null };
+    const compatibleSpec = isSquareCap(btn) && !XVX_COLORS.includes(spec)
+      ? KEYCAP_STANDARD.find(cap => cap.id === (name === 'transparente' ? 'white' : 'black'))
+      : spec;
+    state.buttons[btn.id] = { spec: compatibleSpec, artTex: null, artLabel: null };
     updateButtonVisual(btn.id);
   }
   for (const aux of (layout.aux || [])) state.tactColors[aux.id] = preset.tact;
@@ -1434,7 +1483,16 @@ function renderCropModal() {
   const toX = xm => ((xm + w_m / 2) / w_m) * cw, toY = zm => ((zm + h_m / 2) / h_m) * ch;
   cropCtx.save();
   cropCtx.strokeStyle = 'rgba(245, 197, 24, 0.92)'; cropCtx.fillStyle = 'rgba(13, 14, 18, 0.55)'; cropCtx.lineWidth = 2;
+  for (const outline of layout.front_cutouts_mm ?? []) {
+    cropCtx.beginPath();
+    outline.forEach(([x, z], i) => {
+      if (i === 0) cropCtx.moveTo(toX(x / 1000), toY(z / 1000));
+      else cropCtx.lineTo(toX(x / 1000), toY(z / 1000));
+    });
+    cropCtx.closePath(); cropCtx.fill(); cropCtx.stroke();
+  }
   for (const btn of layout.buttons) {
+    if (isSquareCap(btn)) continue;
     const r = ((btn.hole_diameter_mm ?? (btn.size_mm === 30 ? 27.15 : 21.9)) * 0.0005 / w_m) * cw;
     cropCtx.beginPath(); cropCtx.arc(toX(btn.position_m[0]), toY(btn.position_m[2]), r, 0, Math.PI * 2); cropCtx.fill(); cropCtx.stroke();
   }
@@ -1529,7 +1587,9 @@ function renderAcrylicSwatches() {
 }
 
 function renderCapControls(followSelection = true) {
-  const caps = getTargetButtonIds().map(id => state.buttons[id]);
+  const ids = getTargetButtonIds();
+  const caps = ids.map(id => state.buttons[id]);
+  const includesSquare = ids.some(id => isSquareCap(capSlots[id].meta));
   const first = caps[0];
   const sameSpec = first && caps.every(cap => !cap.artTex && cap.spec === first.spec);
   const sameArt = first?.artTex && caps.every(cap => cap.artTex && cap.artLabel === first.artLabel);
@@ -1537,8 +1597,11 @@ function renderCapControls(followSelection = true) {
     state.capMode = caps.some(cap => cap.artTex) ? 'artwork' :
       caps.length && caps.every(cap => cap.spec.finish === 'pla') ? 'pla' : 'standard';
   }
+  if (includesSquare) state.capMode = 'standard';
+  document.getElementById('cap-profile-note').hidden = !includesSquare;
   const isArt = state.capMode === 'artwork';
   document.querySelectorAll('[data-cap-mode]').forEach(button => {
+    button.hidden = includesSquare && button.dataset.capMode !== 'standard';
     const active = button.dataset.capMode === state.capMode;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', active);
@@ -1550,13 +1613,13 @@ function renderCapControls(followSelection = true) {
   const info = document.getElementById('cap-selected-info');
   info.firstElementChild.textContent = sameArt ? t('innerArtLabel') : t('selectedLabel');
   info.lastElementChild.textContent = sameArt ? first.artLabel : sameSpec ? loc(first.spec) : t('mixedButtons');
-  if (!isArt) renderCapPalette(sameSpec ? first.spec : null);
+  if (!isArt) renderCapPalette(sameSpec ? first.spec : null, includesSquare);
 }
 
-function renderCapPalette(selectedSpec) {
+function renderCapPalette(selectedSpec, squareOnly = false) {
   const wrap = document.getElementById('btn-swatches');
   wrap.innerHTML = '';
-  const list = state.capMode === 'pla' ? KEYCAP_PLA : KEYCAP_STANDARD;
+  const list = squareOnly ? XVX_COLORS : state.capMode === 'pla' ? KEYCAP_PLA : KEYCAP_STANDARD;
   for (const spec of list) {
     const d = document.createElement('button');
     d.className = 'swatch' + (spec.id === 'clear' ? ' clear-swatch' : '');
@@ -1664,7 +1727,8 @@ document.querySelectorAll('[data-cap-mode]').forEach(btn => {
 
 let buttonArtworkRevision = 0;
 document.getElementById('upload-btn-art').onchange = async e => {
-  const ids = getTargetButtonIds();
+  const ids = getTargetButtonIds().filter(id => !isSquareCap(capSlots[id].meta));
+  if (!ids.length) return;
   const revision = ++buttonArtworkRevision;
   const upload = await readArtworkFile(e.target);
   if (!upload || revision !== buttonArtworkRevision) return;
@@ -1680,7 +1744,8 @@ document.getElementById('btn-art-from-front').onclick = () => {
   if (!frontSourceImg) return;
   buttonArtworkRevision++;
   for (const id of getTargetButtonIds()) {
-    const meta = layout.buttons.find(b => b.id === id);
+    const meta = capSlots[id].meta;
+    if (isSquareCap(meta)) continue;
     state.buttons[id].artTex = cropFrontArtForButton(meta);
     state.buttons[id].artLabel = t('innerArtFrontCrop');
     state.buttons[id].artFile = null;
@@ -1818,6 +1883,12 @@ async function init() {
 
   layout =
     await (await fetch(`./assets/${model.layout}`)).json();
+  const hasSquareCaps = layout.buttons.some(isSquareCap);
+  document.querySelector('[data-target=round]').hidden = !hasSquareCaps;
+  if (hasSquareCaps) {
+    document.querySelector('[data-target=directional]').textContent = t('grpWasd');
+    document.getElementById('btn-target-label').textContent = t('grpWasd');
+  }
   const artRatio = layout.dimensions_mm.depth / layout.dimensions_mm.width;
   const isFlat = model.id === 'flat';
   artCanvas.height = isFlat ? 1118 : Math.round(artCanvas.width * artRatio);
@@ -1875,8 +1946,9 @@ async function init() {
 
   for (const btn of layout.buttons) {
     const [x, y, z] = btn.position_m;
-    const sw = switchProto.clone(true); sw.position.set(x, y, z);
-    sw.userData.mountY = y;
+    const switchY = btn.switch_y_m ?? y;
+    const sw = switchProto.clone(true); sw.position.set(x, switchY, z);
+    sw.userData.mountY = switchY;
     rootGroup.add(sw); switchInstances.push(sw);
     const capGrp = new THREE.Group(); capGrp.position.set(x, y, z);
     rootGroup.add(capGrp);
@@ -1886,6 +1958,10 @@ async function init() {
   for (const bolt of layout.bolts) {
     const [x, y, z] = bolt.position_m;
     const b = boltProto.clone(true); b.position.set(x, y, z);
+    if (bolt.bottom_nut === false) {
+      const nut = b.getObjectByName('Chicago_BottomNut');
+      if (nut) nut.visible = false;
+    }
     rootGroup.add(b); boltInstances.push(b);
   }
 

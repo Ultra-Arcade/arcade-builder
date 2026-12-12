@@ -55,5 +55,24 @@
     },
     "cropRearArtwork": true,
     "rgbButtons": false
+  },
+  {
+    "id": "flat-wxl-mx",
+    "name": "Hitbox FLAT WXL MX",
+    "layout": "enclosure_flat_wxl_mx_layout.json",
+    "enclosure": "enclosure_flat_wxl_mx.glb",
+    "pcb": "pcb_flat_wxl_mx.glb",
+    "artwork": {
+      "default": {
+        "front": "Artwork_Front.png",
+        "back": "Artwork_Back.png"
+      },
+      "alternate": {
+        "front": "Artwork_Alternate_Front.png",
+        "back": "Artwork_Alternate_Back.png"
+      }
+    },
+    "cropRearArtwork": true,
+    "rgbButtons": false
   }
 ]
