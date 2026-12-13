@@ -98,6 +98,16 @@
 
         <div class="card">
           <div class="card-head">
+            <span data-i18n="boltsTitle">Parafusos (Allen M4 / M3)</span>
+          </div>
+          <div class="seg-tabs" id="bolts-row">
+            <button class="seg-tab active" data-bolts="silver" data-i18n="colorSilver">Prata</button>
+            <button class="seg-tab" data-bolts="black" data-i18n="colorBlack">Preto</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
             <span data-i18n="feetTitle">Pés da Caixa (M4)</span>
           </div>
           <div class="seg-tabs" id="feet-row">
@@ -196,13 +206,14 @@
 
         <div class="card">
           <div class="card-head">
-            <span data-i18n="modulesTitle">Módulos Traseiros</span>
+            <span data-i18n="modulesTitle">Módulos &amp; USB</span>
           </div>
           <div class="field-group">
-            <span class="field-label" data-i18n="neutrikLabel">Neutrik USB</span>
-            <div class="btn-grid-3" id="neutrik-type-row">
-              <button class="pill-btn active" data-ntype="usbc">USB-C</button>
-              <button class="pill-btn" data-ntype="usbb">USB-B</button>
+            <span class="field-label" data-i18n="neutrikLabel">Saída USB (Neutrik / Furo)</span>
+            <div class="btn-grid-2" id="neutrik-type-row">
+              <button class="pill-btn active" data-ntype="usbc">Neutrik USB-C</button>
+              <button class="pill-btn" data-ntype="usbb">Neutrik USB-B</button>
+              <button class="pill-btn" data-ntype="hole" data-i18n="usbHoleOnly">Apenas furo (10×8)</button>
               <button class="pill-btn" data-ntype="none" data-i18n="optNone">Nenhum</button>
             </div>
           </div>
@@ -213,6 +224,18 @@
               <button class="seg-tab" data-nfinish="silver" data-i18n="colorSilver">Prata</button>
             </div>
           </div>
+          <div class="field-group" id="neutrik-pos-wrap">
+            <span class="field-label" data-i18n="usbPosLabel">Posição USB (evita perfis)</span>
+            <div class="btn-grid-3" id="neutrik-pos-row">
+              <button class="pill-btn" data-npos="-125">Esq. Ext.</button>
+              <button class="pill-btn active" data-npos="-85">Esquerda</button>
+              <button class="pill-btn" data-npos="-45">Centro-Esq.</button>
+              <button class="pill-btn" data-npos="45">Centro-Dir.</button>
+              <button class="pill-btn" data-npos="85">Direita</button>
+              <button class="pill-btn" data-npos="125">Dir. Ext.</button>
+            </div>
+          </div>
+
           <div class="field-group">
             <span class="field-label" data-i18n="rockersLabel">Chaves Gangorra Redondas (20 mm)</span>
             <div class="btn-grid-3" id="rocker-row">
@@ -221,12 +244,60 @@
               <button class="pill-btn" data-rockers="2">2</button>
             </div>
           </div>
-          <div class="field-group" id="rocker-type-wrap">
-            <span class="field-label" data-i18n="rockerTypeLabel">Tipo da Chave</span>
-            <div class="seg-tabs" id="rocker-type-row">
-              <button class="seg-tab active" data-rtype="2way" data-i18n="rocker2Way">2 vias (ON/OFF)</button>
-              <button class="seg-tab" data-rtype="3way" data-i18n="rocker3Way">3 vias (ON/OFF/ON)</button>
+          <div id="rocker-opts-wrap">
+            <div class="field-group">
+              <span class="field-label" data-i18n="rockerTypeLabel">Tipo da Chave</span>
+              <div class="seg-tabs" id="rocker-type-row">
+                <button class="seg-tab active" data-rtype="2way" data-i18n="rocker2Way">2 vias (ON/OFF)</button>
+                <button class="seg-tab" data-rtype="3way" data-i18n="rocker3Way">3 vias (ON/OFF/ON)</button>
+              </div>
             </div>
+            <div class="field-group">
+              <span class="field-label" data-i18n="rockerSideLabel">Face das Chaves</span>
+              <div class="btn-grid-2" id="rocker-side-row">
+                <button class="pill-btn active" data-rside="back" data-i18n="faceBack">Traseira</button>
+                <button class="pill-btn" data-rside="left" data-i18n="faceLeft">Esquerda</button>
+                <button class="pill-btn" data-rside="right" data-i18n="faceRight">Direita</button>
+                <button class="pill-btn" data-rside="front" data-i18n="faceFront">Frente</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <span class="field-label" data-i18n="rockerPosLabel">Posição das Chaves</span>
+              <div class="btn-grid-3" id="rocker-pos-row">
+                <button class="pill-btn" data-rpos="left" data-i18n="posLeft">Esquerda</button>
+                <button class="pill-btn" data-rpos="center" data-i18n="posCenter">Centro</button>
+                <button class="pill-btn active" data-rpos="right" data-i18n="posRight">Direita</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="sideBtnsTitle">Botões Laterais (24 mm)</span>
+            <span class="tag" id="side-btns-count">0 / 6</span>
+          </div>
+          <div class="side-btn-list" id="side-btn-list">
+            <div class="side-btn-row" data-swall="back">
+              <span data-i18n="faceBack">Traseira</span>
+              <div class="stepper"><button class="step-minus" data-swall="back">−</button><strong data-scount="back">0</strong><button class="step-plus" data-swall="back">+</button></div>
+            </div>
+            <div class="side-btn-row" data-swall="left">
+              <span data-i18n="faceLeft">Esquerda</span>
+              <div class="stepper"><button class="step-minus" data-swall="left">−</button><strong data-scount="left">0</strong><button class="step-plus" data-swall="left">+</button></div>
+            </div>
+            <div class="side-btn-row" data-swall="right">
+              <span data-i18n="faceRight">Direita</span>
+              <div class="stepper"><button class="step-minus" data-swall="right">−</button><strong data-scount="right">0</strong><button class="step-plus" data-swall="right">+</button></div>
+            </div>
+            <div class="side-btn-row" data-swall="front">
+              <span data-i18n="faceFront">Frente</span>
+              <div class="stepper"><button class="step-minus" data-swall="front">−</button><strong data-scount="front">0</strong><button class="step-plus" data-swall="front">+</button></div>
+            </div>
+          </div>
+          <div class="field-group" style="margin-top:8px;">
+            <span class="field-label" data-i18n="sideBtnsColorLabel">Cor dos Botões Laterais</span>
+            <div class="swatches" id="side-btn-swatches"></div>
           </div>
         </div>
       </div>

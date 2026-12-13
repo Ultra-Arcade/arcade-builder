@@ -238,8 +238,39 @@ aside {
 .preset-dot { width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid rgba(255,255,255,0.28); }
 
 .row { display: flex; gap: 6px; }
+.btn-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .btn-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .face-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+
+.side-btn-list { display: flex; flex-direction: column; gap: 6px; }
+.side-btn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #13151b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #1a1d26;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.stepper button:hover { border-color: var(--accent); color: var(--accent); }
+.stepper strong { min-width: 14px; text-align: center; font-size: 12px; }
 
 .pill-btn {
   flex: 1;
