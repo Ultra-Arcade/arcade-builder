@@ -1,5 +1,9 @@
 import {
   MAX_BUTTONS,
+  MAX_OLED,
+  MAX_ANALOG,
+  OLED_BUTTON_COST,
+  ANALOG_BUTTON_COST,
   EDGE_MARGIN_MM,
   MIN_LASER_BRIDGE_MM,
   CORNER_RADIUS_MM,
@@ -12,6 +16,7 @@ import {
   BYO_TEMPLATES,
   isHardwareModule,
   countSwitchButtons,
+  getButtonBudget,
   getEnclosureById,
   getButtonGeometry,
   isCapAllowedForSwitch,
@@ -58,7 +63,7 @@ const I18N = {
     addTitle: '+ Adicionar',
     tabButtons: 'Botões',
     tabModules: 'Módulos',
-    modulesDesc: 'Não contam no limite de 38 botões.',
+    modulesDesc: 'Máx. 1 OLED e 2 analógicos. Cada módulo consome 2 botões do limite de 38.',
     modAnalogName: 'Analógico',
     switchLabel: 'Switch',
     capStyleLabel: 'Capa',
@@ -83,7 +88,9 @@ const I18N = {
     statusOk: 'Pronto para 3D e SVG',
     statusEmpty: 'Adicione ao menos 1 botão',
     statusIssues: '{n} ajuste(s)',
-    toastMaxButtons: 'Limite máximo de 38 botões (incluindo auxiliares) atingido.',
+    toastMaxButtons: 'Limite de botões atingido (cada OLED/Analógico consome 2 posições).',
+    toastMaxOled: 'Limite máximo de 1 tela OLED 0.96".',
+    toastMaxAnalog: 'Limite máximo de 2 analógicos.',
     toastNoSpace: 'Sem espaço livre automático; mova o botão para uma posição válida.',
     toastXdaConverted: 'XDA não é compatível com Choc V2 — alterado para Low Profile.',
     toastSvgSaved: 'SVG de recortes (1:1 mm) salvo!',
@@ -93,7 +100,7 @@ const I18N = {
     issueClearance: 'ponte < 3 mm',
     issueOverlap: 'capas sobrepostas',
     issueIncompat: 'XDA incompatível com Choc V2',
-    buttonsCount: '{n} / 38 botões',
+    buttonsCount: '{n} / {max} botões',
   },
   'en': {
     pageTitle: 'Ultra Arcade — Build Your Own',
@@ -119,7 +126,7 @@ const I18N = {
     addTitle: '+ Add',
     tabButtons: 'Buttons',
     tabModules: 'Modules',
-    modulesDesc: 'Modules do not count toward the 38-button limit.',
+    modulesDesc: 'Max 1 OLED and 2 analog sticks. Each module subtracts 2 from the 38-button limit.',
     modAnalogName: 'Analog Stick',
     switchLabel: 'Switch',
     capStyleLabel: 'Cap',
@@ -144,7 +151,9 @@ const I18N = {
     statusOk: 'Ready for 3D & SVG',
     statusEmpty: 'Add at least 1 button',
     statusIssues: '{n} issue(s)',
-    toastMaxButtons: 'Maximum of 38 buttons (including aux switches) reached.',
+    toastMaxButtons: 'Button limit reached (each OLED/Analog uses 2 button slots).',
+    toastMaxOled: 'Maximum of 1 OLED screen allowed.',
+    toastMaxAnalog: 'Maximum of 2 analog sticks allowed.',
     toastNoSpace: 'No automatic free spot found; drag the button to a valid position.',
     toastXdaConverted: 'XDA is not compatible with Choc V2 — switched to Low Profile.',
     toastSvgSaved: 'Cutout SVG (1:1 mm) downloaded!',
@@ -154,7 +163,7 @@ const I18N = {
     issueClearance: 'bridge < 3 mm',
     issueOverlap: 'caps overlap',
     issueIncompat: 'XDA incompatible with Choc V2',
-    buttonsCount: '{n} / 38 buttons',
+    buttonsCount: '{n} / {max} buttons',
   },
 };
 const t = key => I18N[LANG]?.[key] ?? I18N['pt-BR'][key] ?? key;
@@ -828,10 +837,30 @@ function renderSwitchCapControls(prefix, target, onChange) {
   }
 }
 
+function canAddItem(switchType) {
+  const b = getButtonBudget(config.buttons);
+  if (switchType === 'oled') {
+    if (b.oledCount >= MAX_OLED) return { ok: false, reason: 'toastMaxOled' };
+    if (b.remainingSlots < OLED_BUTTON_COST) return { ok: false, reason: 'toastMaxButtons' };
+    return { ok: true };
+  }
+  if (switchType === 'analog') {
+    if (b.analogCount >= MAX_ANALOG) return { ok: false, reason: 'toastMaxAnalog' };
+    if (b.remainingSlots < ANALOG_BUTTON_COST) return { ok: false, reason: 'toastMaxButtons' };
+    return { ok: true };
+  }
+  if (b.remainingSlots < 1) return { ok: false, reason: 'toastMaxButtons' };
+  return { ok: true };
+}
+
 function renderAddCard() {
-  const count = countSwitchButtons(config.buttons);
-  document.getElementById('add-count-tag').textContent = `${count} / ${MAX_BUTTONS}`;
-  document.getElementById('btn-add-button').disabled = !isHardwareModule(addDraft) && count >= MAX_BUTTONS;
+  const b = getButtonBudget(config.buttons);
+  document.getElementById('add-count-tag').textContent = `${b.switchCount} / ${b.maxSwitches}`;
+  document.getElementById('btn-add-button').disabled = b.remainingSlots < 1;
+  const oledBtn = document.getElementById('btn-add-oled');
+  const analogBtn = document.getElementById('btn-add-analog');
+  if (oledBtn) oledBtn.disabled = !canAddItem('oled').ok;
+  if (analogBtn) analogBtn.disabled = !canAddItem('analog').ok;
   renderSwitchCapControls('add', addDraft, (next, converted) => {
     Object.assign(addDraft, next);
     if (converted) showToast(t('toastXdaConverted'));
@@ -850,9 +879,14 @@ function renderInspector() {
     hint.hidden = true;
     groupCard.hidden = false;
     document.getElementById('group-count-tag').textContent = t('groupItems').replace('{n}', selected.length);
-    const addedSwitchCount = selected.filter(b => !isHardwareModule(b)).length;
+    const b = getButtonBudget(config.buttons);
+    const addOled = selected.filter(x => x.switchType === 'oled').length;
+    const addAnalog = selected.filter(x => x.switchType === 'analog').length;
+    const addSlots = selected.reduce((s, x) => s + (x.switchType === 'oled' ? OLED_BUTTON_COST : x.switchType === 'analog' ? ANALOG_BUTTON_COST : 1), 0);
     document.getElementById('btn-group-dup').disabled =
-      countSwitchButtons(config.buttons) + addedSwitchCount > MAX_BUTTONS;
+      b.oledCount + addOled > MAX_OLED ||
+      b.analogCount + addAnalog > MAX_ANALOG ||
+      b.usedSlots + addSlots > MAX_BUTTONS;
     return;
   }
 
@@ -905,13 +939,16 @@ function renderInspector() {
     if (document.activeElement !== rotNum) rotNum.value = btn.rot || 0;
   }
 
-  document.getElementById('btn-dup').disabled = !isHardwareModule(btn) && countSwitchButtons(config.buttons) >= MAX_BUTTONS;
+  document.getElementById('btn-dup').disabled = !canAddItem(btn.switchType).ok;
 }
 
 function renderValidationStatus() {
   lastValidation = validateLayout(config);
   const enc = getEnclosureById(config.enclosureId);
-  document.getElementById('count-pill').textContent = t('buttonsCount').replace('{n}', countSwitchButtons(config.buttons));
+  const b = lastValidation.budget;
+  document.getElementById('count-pill').textContent = t('buttonsCount')
+    .replace('{n}', b.switchCount)
+    .replace('{max}', b.maxSwitches);
   document.getElementById('size-pill').textContent = `${loc(enc.name)} · ${enc.width} × ${enc.depth} mm`;
 
   const pill = document.getElementById('validation-pill');
@@ -1147,8 +1184,9 @@ document.getElementById('btn-snap').onclick = e => {
 };
 
 document.getElementById('btn-add-button').onclick = () => {
-  if (!isHardwareModule(addDraft) && countSwitchButtons(config.buttons) >= MAX_BUTTONS) {
-    showToast(t('toastMaxButtons'));
+  const check = canAddItem(addDraft.switchType);
+  if (!check.ok) {
+    showToast(t(check.reason));
     return;
   }
   pushHistory();
@@ -1236,11 +1274,13 @@ document.getElementById('btn-group-dup').onclick = duplicateSelected;
 function duplicateSelected() {
   const selected = getSelectedButtons();
   if (!selected.length) return;
-  const addedSwitches = selected.filter(b => !isHardwareModule(b)).length;
-  if (countSwitchButtons(config.buttons) + addedSwitches > MAX_BUTTONS) {
-    showToast(t('toastMaxButtons'));
-    return;
-  }
+  const b = getButtonBudget(config.buttons);
+  const addOled = selected.filter(x => x.switchType === 'oled').length;
+  const addAnalog = selected.filter(x => x.switchType === 'analog').length;
+  const addSlots = selected.reduce((s, x) => s + (x.switchType === 'oled' ? OLED_BUTTON_COST : x.switchType === 'analog' ? ANALOG_BUTTON_COST : 1), 0);
+  if (b.oledCount + addOled > MAX_OLED) { showToast(t('toastMaxOled')); return; }
+  if (b.analogCount + addAnalog > MAX_ANALOG) { showToast(t('toastMaxAnalog')); return; }
+  if (b.usedSlots + addSlots > MAX_BUTTONS) { showToast(t('toastMaxButtons')); return; }
   pushHistory();
   if (selected.length === 1) {
     const btn = selected[0];
@@ -1370,6 +1410,11 @@ document.querySelectorAll('[data-add-tab]').forEach(tab => {
 });
 
 function addModuleItem(type) {
+  const check = canAddItem(type);
+  if (!check.ok) {
+    showToast(t(check.reason));
+    return;
+  }
   pushHistory();
   const draft = normalizeButton({
     id: nextButtonId(),

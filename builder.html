@@ -101,30 +101,45 @@
       <!-- STEP 2: ARTE -->
       <div class="step-pane" data-pane="2">
         <div class="card">
-          <div class="card-head"><span data-i18n="frontArtTitle">Arte Frontal</span></div>
+          <div class="card-head">
+            <span data-i18n="frontArtTitle">Arte Frontal</span>
+            <span class="tag" id="front-art-dims"></span>
+          </div>
           <div class="row" id="front-art-row">
             <button class="pill-btn active" data-front="default" data-i18n="artDefault">Arte Padrão</button>
             <button class="pill-btn" data-front="alternate" data-i18n="artAlternate">Arte Alternativa</button>
             <button class="pill-btn" data-front="none" data-i18n="artNone">Sem Arte</button>
+            <button class="pill-btn" data-front="custom" data-i18n="artCustomShort">Personalizada</button>
           </div>
-          <label class="file-btn">
-            <span data-i18n="uploadFront">Enviar Arte Frontal (PNG / JPG)</span>
-            <input type="file" id="upload-front" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
-          </label>
-          <button class="pill-btn hidden-block" id="btn-open-crop" data-i18n="adjustCrop">Ajustar Recorte e Posição (2D)</button>
+          <div class="art-custom-wrap hidden-block" id="front-custom-wrap">
+            <div class="art-dims-note" id="front-art-dims-note"></div>
+            <label class="file-btn">
+              <span data-i18n="uploadFront">Enviar Arte Frontal (PNG / JPG)</span>
+              <input type="file" id="upload-front" accept="image/png,image/jpeg" />
+            </label>
+            <button class="pill-btn hidden-block" id="btn-open-crop" data-i18n="adjustCrop">Ajustar Recorte e Posição (2D)</button>
+            <button class="pill-btn" id="btn-download-art-template" data-i18n="downloadArtTemplate">Baixar gabarito da arte (SVG 1:1 mm)</button>
+          </div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span data-i18n="backArtTitle">Arte Traseira</span></div>
+          <div class="card-head">
+            <span data-i18n="backArtTitle">Arte Traseira</span>
+            <span class="tag" id="back-art-dims"></span>
+          </div>
           <div class="row" id="back-art-row">
             <button class="pill-btn active" data-back="default" data-i18n="artDefault">Arte Padrão</button>
             <button class="pill-btn" data-back="alternate" data-i18n="artAlternate">Arte Alternativa</button>
             <button class="pill-btn" data-back="none" data-i18n="artNone">Sem Arte</button>
+            <button class="pill-btn" data-back="custom" data-i18n="artCustomShort">Personalizada</button>
           </div>
-          <label class="file-btn">
-            <span data-i18n="uploadBack">Enviar Arte Traseira (PNG / JPG)</span>
-            <input type="file" id="upload-back" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
-          </label>
+          <div class="art-custom-wrap hidden-block" id="back-custom-wrap">
+            <div class="art-dims-note" id="back-art-dims-note"></div>
+            <label class="file-btn">
+              <span data-i18n="uploadBack">Enviar Arte Traseira (PNG / JPG)</span>
+              <input type="file" id="upload-back" accept="image/png,image/jpeg" />
+            </label>
+          </div>
         </div>
       </div>
 
@@ -160,7 +175,7 @@
           <div id="cap-art-wrap" class="hidden-block" style="display:flex;flex-direction:column;gap:8px;">
             <label class="file-btn">
               <span data-i18n="uploadBtnArt">Enviar Arte p/ Botão Selecionado (PNG / JPG)</span>
-              <input type="file" id="upload-btn-art" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
+              <input type="file" id="upload-btn-art" accept="image/png,image/jpeg" />
             </label>
             <div class="row">
               <button class="pill-btn" id="btn-art-from-front" data-i18n="cropFromFront">Recortar da Arte Frontal</button>

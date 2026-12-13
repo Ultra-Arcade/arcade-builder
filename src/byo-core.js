@@ -3,6 +3,10 @@
 
 export const BYO_STORAGE_KEY = 'ultra-arcade-byo-v1';
 export const MAX_BUTTONS = 38;
+export const MAX_OLED = 1;
+export const MAX_ANALOG = 2;
+export const OLED_BUTTON_COST = 2;
+export const ANALOG_BUTTON_COST = 2;
 export const EDGE_MARGIN_MM = 5.0;
 export const MIN_LASER_BRIDGE_MM = 3.0; // Industry-standard 1.0x thickness minimum web for 3mm cast acrylic
 export const MIN_CAP_GAP_MM = 0.8;      // Allows standard 19mm keyboard pitch (18mm caps -> 1mm gap) without collision
@@ -26,6 +30,27 @@ export const SWITCH_TYPES = [
 
 export const isHardwareModule = item => item?.switchType === 'oled' || item?.switchType === 'analog';
 export const countSwitchButtons = list => (list ?? []).filter(item => !isHardwareModule(item)).length;
+export function getButtonBudget(list) {
+  const items = list ?? [];
+  const oledCount = items.filter(i => i.switchType === 'oled').length;
+  const analogCount = items.filter(i => i.switchType === 'analog').length;
+  const switchCount = items.length - oledCount - analogCount;
+  const moduleCost = oledCount * OLED_BUTTON_COST + analogCount * ANALOG_BUTTON_COST;
+  const maxSwitches = Math.max(0, MAX_BUTTONS - moduleCost);
+  const usedSlots = switchCount + moduleCost;
+  return {
+    switchCount,
+    oledCount,
+    analogCount,
+    moduleCost,
+    maxSwitches,
+    usedSlots,
+    remainingSlots: MAX_BUTTONS - usedSlots,
+    tooManyButtons: usedSlots > MAX_BUTTONS,
+    tooManyOled: oledCount > MAX_OLED,
+    tooManyAnalog: analogCount > MAX_ANALOG,
+  };
+}
 
 export const CAP_STYLES = [
   { id: 'circle',      label: { pt: 'Redondo', en: 'Circle' } },
@@ -375,14 +400,17 @@ export function validateLayout(config) {
     }
   }
 
-  const tooMany = countSwitchButtons(buttons) > MAX_BUTTONS;
+  const budget = getButtonBudget(buttons);
+  const tooMany = budget.tooManyButtons || budget.tooManyOled || budget.tooManyAnalog;
+  const limitErrors = (budget.tooManyButtons ? 1 : 0) + (budget.tooManyOled ? 1 : 0) + (budget.tooManyAnalog ? 1 : 0);
   return {
     valid: !tooMany && issuesByButton.size === 0 && buttons.length > 0,
     empty: buttons.length === 0,
     tooMany,
+    budget,
     issuesByButton,
     conflictPairs,
-    issueCount: issuesByButton.size + (tooMany ? 1 : 0),
+    issueCount: issuesByButton.size + limitErrors,
   };
 }
 

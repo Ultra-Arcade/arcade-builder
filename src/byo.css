@@ -367,7 +367,8 @@ aside {
   color: var(--muted);
 }
 .size-btn:hover,
-.module-btn:hover { border-color: var(--accent); }
+.module-btn:hover:not(:disabled) { border-color: var(--accent); }
+.module-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .size-btn.active { border-color: var(--accent); background: rgba(245, 197, 24, 0.12); }
 
 .module-btn { position: relative; padding-left: 12px; }

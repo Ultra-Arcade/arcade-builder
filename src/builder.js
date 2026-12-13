@@ -147,6 +147,11 @@ const I18N = {
     artDefault: 'Arte Padrão',
     artAlternate: 'Arte Alternativa',
     artNone: 'Sem Arte',
+    artCustomShort: 'Personalizada',
+    downloadArtTemplate: 'Baixar gabarito da arte (SVG 1:1 mm)',
+    artDims300: 'Tamanho real: {w} × {h} mm · 300 DPI: {pw} × {ph} px',
+    toastArtTemplateSaved: 'Gabarito da arte (SVG 1:1 mm) salvo!',
+    toastLoadingArt: 'Carregando imagem...',
     uploadFront: 'Enviar Arte Frontal (PNG / JPG)',
     uploadBack: 'Enviar Arte Traseira (PNG / JPG)',
     adjustCrop: 'Ajustar Recorte e Posição (2D)',
@@ -298,6 +303,11 @@ const I18N = {
     artDefault: 'Default Art',
     artAlternate: 'Alternative Art',
     artNone: 'No Artwork',
+    artCustomShort: 'Custom',
+    downloadArtTemplate: 'Download artwork template (SVG 1:1 mm)',
+    artDims300: 'Actual size: {w} × {h} mm · 300 DPI: {pw} × {ph} px',
+    toastArtTemplateSaved: 'Artwork template (SVG 1:1 mm) saved!',
+    toastLoadingArt: 'Loading image...',
     uploadFront: 'Upload Front Artwork (PNG / JPG)',
     uploadBack: 'Upload Back Artwork (PNG / JPG)',
     adjustCrop: 'Adjust Crop & Position (2D)',
@@ -917,11 +927,14 @@ function createEditor(part, index, panel, cropModal, label) {
     for (const side of ['front', 'back']) {
       const mode = state[`${side}ArtMode`];
       panel.querySelectorAll(`[data-${side}]`).forEach(button => {
-        button.hidden = button.dataset[side] !== 'none' && !BUILT_IN_ART[button.dataset[side]]?.[side];
-        const active = button.dataset[side] === mode;
+        const key = button.dataset[side];
+        button.hidden = !['none', 'custom'].includes(key) && !BUILT_IN_ART[key]?.[side];
+        const active = key === mode;
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', active);
       });
+      const wrap = byId(`${side}-custom-wrap`);
+      if (wrap) wrap.classList.toggle('hidden-block', mode !== 'custom');
     }
     applyArtworkMaterials();
     byId('btn-art-from-front').disabled = !frontSourceImg;
@@ -1454,7 +1467,7 @@ function createEditor(part, index, panel, cropModal, label) {
       artBackPaperMesh.visible = showBack;
       artBackPaperMesh.material = new THREE.MeshStandardMaterial({ color: 0xf0f0ec, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide });
     }
-    byId('btn-open-crop').classList.toggle('hidden-block', state.frontArtMode !== 'custom');
+    byId('btn-open-crop').classList.toggle('hidden-block', state.frontArtMode !== 'custom' || !artworkFiles.front);
     applyCaseMaterials();
   }
 
@@ -2368,9 +2381,12 @@ function createEditor(part, index, panel, cropModal, label) {
     const file = input.files[0];
     input.value = '';
     if (!file) return null;
+    showToast(t('toastLoadingArt'));
     const url = URL.createObjectURL(file);
     try {
-      return { img: await loadImage(url), name: file.name, file };
+      const img = await loadImage(url);
+      if (img.decode) await img.decode().catch(() => {});
+      return { img, name: file.name, file };
     } catch {
       showToast(t('toastInvalidArt'));
       return null;
@@ -2379,11 +2395,83 @@ function createEditor(part, index, panel, cropModal, label) {
     }
   }
 
+  function downloadArtworkTemplateSVG() {
+    if (!layout) return;
+    if (model.customByo && model.byoConfig) {
+      const svg = generateCutoutSVG(model.byoConfig);
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.download = `ultra-arcade-${model.byoConfig.enclosureId}-gabarito.svg`;
+      a.href = url; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(t('toastArtTemplateSaved'));
+      return;
+    }
+    const W = Math.round(layout.dimensions_mm.width * 10) / 10;
+    const D = Math.round(layout.dimensions_mm.depth * 10) / 10;
+    const cx = W / 2, cy = D / 2;
+    const xSign = motion.mirrored ? -1 : 1;
+    const rx = layout.corner_radius_mm ?? 6;
+    const shapes = [];
+    for (const outline of layout.front_cutouts_mm ?? []) {
+      const pts = outline.map(([x, z]) => `${(cx + x * xSign).toFixed(2)},${(cy + z).toFixed(2)}`).join(' ');
+      shapes.push(`    <polygon points="${pts}" />`);
+    }
+    for (const btn of layout.buttons) {
+      if (isSquareCap(btn)) continue;
+      const r = (btn.hole_diameter_mm ?? (btn.size_mm === 30 ? 27.15 : 21.9)) / 2;
+      shapes.push(`    <circle cx="${(cx + btn.position_m[0] * 1000 * xSign).toFixed(2)}" cy="${(cy + btn.position_m[2] * 1000).toFixed(2)}" r="${r.toFixed(2)}" />`);
+    }
+    const boltsSvg = (layout.bolts ?? []).map(b =>
+      `    <circle cx="${(cx + b.position_m[0] * 1000 * xSign).toFixed(2)}" cy="${(cy + b.position_m[2] * 1000).toFixed(2)}" r="${((b.hole_diameter_mm ?? 5.5) / 2).toFixed(2)}" />`
+    );
+    const auxSvg = (layout.aux ?? []).map(a =>
+      `    <circle cx="${(cx + a.position_m[0] * 1000 * xSign).toFixed(2)}" cy="${(cy + a.position_m[2] * 1000).toFixed(2)}" r="${((a.hole_diameter_mm ?? 3.7) / 2).toFixed(2)}" />`
+    );
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${D}mm" viewBox="0 0 ${W} ${D}">
+  <title>Ultra Arcade Artwork Template — ${model.name}${motion.mirrored ? ' (Mirrored)' : ''}</title>
+  <g id="outer-boundary" fill="none" stroke="#ff0000" stroke-width="0.25">
+    <rect x="0" y="0" width="${W}" height="${D}" rx="${rx}" ry="${rx}" />
+  </g>
+  <g id="button-cutouts" fill="none" stroke="#0066ff" stroke-width="0.25">
+${shapes.join('\n')}
+  </g>
+  <g id="aux-and-bolts" fill="none" stroke="#888888" stroke-width="0.2">
+${[...boltsSvg, ...auxSvg].join('\n')}
+  </g>
+</svg>
+`;
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.download = `ultra-arcade-${model.id}${motion.mirrored ? '-mirrored' : ''}-gabarito.svg`;
+    a.href = url; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(t('toastArtTemplateSaved'));
+  }
+
+  const tplBtn = byId('btn-download-art-template');
+  if (tplBtn) tplBtn.onclick = downloadArtworkTemplateSVG;
+
   for (const side of ['front', 'back']) {
     const view = side === 'front' ? 'hero' : 'back';
     panel.querySelectorAll(`[data-${side}]`).forEach(button => {
       button.onclick = () => {
-        setArtwork(side, button.dataset[side]);
+        const nextMode = button.dataset[side];
+        if (nextMode === 'custom') {
+          state[`${side}ArtMode`] = 'custom';
+          if (!artworkFiles[side]) {
+            if (side === 'front') { frontSourceImg = null; redrawFrontArtwork(); }
+            else { backSourceImg = null; redrawBackArtwork(); }
+          }
+          markCustomized();
+          refreshArtwork();
+          glideCamera(view);
+          return;
+        }
+        setArtwork(side, nextMode);
         markCustomized();
         refreshArtwork();
         glideCamera(view);
@@ -2499,6 +2587,18 @@ function createEditor(part, index, panel, cropModal, label) {
       }
     }
     const artRatio = layout.dimensions_mm.depth / layout.dimensions_mm.width;
+    const wMm = Math.round(layout.dimensions_mm.width);
+    const dMm = Math.round(layout.dimensions_mm.depth);
+    const pxW = Math.round((layout.dimensions_mm.width / 25.4) * 300);
+    const pxH = Math.round((layout.dimensions_mm.depth / 25.4) * 300);
+    const dimTag = `${wMm} × ${dMm} mm`;
+    const dimNote = t('artDims300').replace('{w}', wMm).replace('{h}', dMm).replace('{pw}', pxW).replace('{ph}', pxH);
+    for (const side of ['front', 'back']) {
+      const tagEl = byId(`${side}-art-dims`);
+      const noteEl = byId(`${side}-art-dims-note`);
+      if (tagEl) tagEl.textContent = dimTag;
+      if (noteEl) noteEl.textContent = dimNote;
+    }
     const isFlat = model.id === 'flat';
     artCanvas.height = isFlat ? 1118 : Math.round(artCanvas.width * artRatio);
     cropCanvas.height = isFlat ? 635 : Math.round(cropCanvas.width * artRatio);
