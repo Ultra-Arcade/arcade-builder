@@ -95,6 +95,16 @@
             <span data-i18n="selectedLabel">Selecionado:</span><strong>UA-000 · Transparente</strong>
           </div>
         </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="feetTitle">Pés da Caixa (M4)</span>
+          </div>
+          <div class="seg-tabs" id="feet-row">
+            <button class="seg-tab active" data-feet="on" data-i18n="feetOn">Com pés (4×)</button>
+            <button class="seg-tab" data-feet="off" data-i18n="feetOff">Sem pés</button>
+          </div>
+        </div>
       </div>
 
       <!-- STEP 2: ARTE (6 FACES) -->
@@ -189,19 +199,33 @@
             <span data-i18n="modulesTitle">Módulos Traseiros</span>
           </div>
           <div class="field-group">
-            <span class="field-label" data-i18n="neutrikLabel">Neutrik USB-C</span>
-            <div class="btn-grid-3" id="neutrik-row">
-              <button class="pill-btn active" data-neutrik="black" data-i18n="colorBlack">Preto</button>
-              <button class="pill-btn" data-neutrik="silver" data-i18n="colorSilver">Prata</button>
-              <button class="pill-btn" data-neutrik="none" data-i18n="optNone">Nenhum</button>
+            <span class="field-label" data-i18n="neutrikLabel">Neutrik USB</span>
+            <div class="btn-grid-3" id="neutrik-type-row">
+              <button class="pill-btn active" data-ntype="usbc">USB-C</button>
+              <button class="pill-btn" data-ntype="usbb">USB-B</button>
+              <button class="pill-btn" data-ntype="none" data-i18n="optNone">Nenhum</button>
+            </div>
+          </div>
+          <div class="field-group" id="neutrik-finish-wrap">
+            <span class="field-label" data-i18n="neutrikFinishLabel">Acabamento Neutrik</span>
+            <div class="seg-tabs" id="neutrik-finish-row">
+              <button class="seg-tab active" data-nfinish="black" data-i18n="colorBlack">Preto</button>
+              <button class="seg-tab" data-nfinish="silver" data-i18n="colorSilver">Prata</button>
             </div>
           </div>
           <div class="field-group">
-            <span class="field-label" data-i18n="rockersLabel">Chaves Gangorra (Rocker Switches)</span>
+            <span class="field-label" data-i18n="rockersLabel">Chaves Gangorra Redondas (20 mm)</span>
             <div class="btn-grid-3" id="rocker-row">
               <button class="pill-btn" data-rockers="0">0</button>
               <button class="pill-btn active" data-rockers="1">1</button>
               <button class="pill-btn" data-rockers="2">2</button>
+            </div>
+          </div>
+          <div class="field-group" id="rocker-type-wrap">
+            <span class="field-label" data-i18n="rockerTypeLabel">Tipo da Chave</span>
+            <div class="seg-tabs" id="rocker-type-row">
+              <button class="seg-tab active" data-rtype="2way" data-i18n="rocker2Way">2 vias (ON/OFF)</button>
+              <button class="seg-tab" data-rtype="3way" data-i18n="rocker3Way">3 vias (ON/OFF/ON)</button>
             </div>
           </div>
         </div>

@@ -56,7 +56,7 @@
   ],
   "rear_module_slots": [
     { "id": "Neutrik",  "type": "neutrik", "x": -85.0, "y_offset": 0.0, "hole_mm": 24.0 },
-    { "id": "Rocker_1", "type": "rocker",  "x": 65.0,  "y_offset": 0.0, "width_mm": 19.2, "height_mm": 12.8 },
-    { "id": "Rocker_2", "type": "rocker",  "x": 100.0, "y_offset": 0.0, "width_mm": 19.2, "height_mm": 12.8 }
+    { "id": "Rocker_1", "type": "rocker",  "x": 65.0,  "y_offset": 0.0, "hole_mm": 20.0 },
+    { "id": "Rocker_2", "type": "rocker",  "x": 100.0, "y_offset": 0.0, "hole_mm": 20.0 }
   ]
 }

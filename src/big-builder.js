@@ -39,7 +39,10 @@ const I18N = {
     leverTitle: 'Alavanca · Sanwa JLF',
     partBalltop: 'Balltop', partDust: 'Dustwasher', partShaft: 'Haste',
     modulesTitle: 'Módulos Traseiros',
-    neutrikLabel: 'Neutrik USB-C', rockersLabel: 'Chaves Gangorra (Rocker Switches)',
+    feetTitle: 'Pés da Caixa (M4)', feetOn: 'Com pés (4×)', feetOff: 'Sem pés',
+    neutrikLabel: 'Neutrik USB', neutrikFinishLabel: 'Acabamento Neutrik',
+    rockersLabel: 'Chaves Gangorra Redondas (20 mm)', rockerTypeLabel: 'Tipo da Chave',
+    rocker2Way: '2 vias (ON/OFF)', rocker3Way: '3 vias (ON/OFF/ON)',
     colorBlack: 'Preto', colorSilver: 'Prata', optNone: 'Nenhum',
     reviewBuild: 'Revise sua configuração',
     sheetOrderHelp: 'Baixe a ficha em PNG com as vistas 3D e todas as cores selecionadas.',
@@ -82,7 +85,10 @@ const I18N = {
     leverTitle: 'Lever · Sanwa JLF',
     partBalltop: 'Balltop', partDust: 'Dustwasher', partShaft: 'Shaft Cover',
     modulesTitle: 'Rear Modules',
-    neutrikLabel: 'Neutrik USB-C', rockersLabel: 'Rocker Switches',
+    feetTitle: 'Enclosure Feet (M4)', feetOn: 'With feet (4×)', feetOff: 'No feet',
+    neutrikLabel: 'Neutrik USB', neutrikFinishLabel: 'Neutrik Finish',
+    rockersLabel: 'Round Rocker Switches (20 mm)', rockerTypeLabel: 'Switch Type',
+    rocker2Way: '2-way (ON/OFF)', rocker3Way: '3-way (ON/OFF/ON)',
     colorBlack: 'Black', colorSilver: 'Silver', optNone: 'None',
     reviewBuild: 'Review your configuration',
     sheetOrderHelp: 'Download a PNG build sheet with 3D views and all selected colors.',
@@ -171,8 +177,11 @@ const state = {
   buttons: Object.fromEntries(layout.buttons.map(b => [b.id, { rim: 'black', plunger: 'white' }])),
   leverPart: 'balltop',
   lever: { balltop: 'yellow', dustwasher: 'black', shaft: 'black' },
-  neutrik: 'black',
+  feet: true,
+  neutrikType: 'usbc',
+  neutrikFinish: 'black',
   rockers: 1,
+  rockerType: '2way',
 };
 
 // --- Three.js Scene ---
@@ -218,7 +227,7 @@ const CAM_PRESETS = {
   inside: { pos: [0.28, 0.36, 0.56], target: [0, 0.045, 0] },
   top:    { pos: [0.0, 0.60, 0.04],  target: [0, 0.032, 0] },
   back:   { pos: [0.0, 0.18, -0.52], target: [0, 0.032, 0] },
-  bottom: { pos: [0.0, -0.56, 0.06], target: [0, 0.03, 0] },
+  bottom: { pos: [0.0, -0.56, -0.06], target: [0, 0.03, 0] },
   left:   { pos: [-0.52, 0.15, 0.02], target: [0, 0.032, 0] },
   right:  { pos: [0.52, 0.15, 0.02],  target: [0, 0.032, 0] },
 };
@@ -310,13 +319,15 @@ function makePanelMesh(shape, depth = TH) {
   return mesh;
 }
 
-function makeArtSheet(shape, w, h) {
+function makeArtSheet(shape, w, h, flip180 = false) {
   const geo = new THREE.ShapeGeometry(shape, 16);
   const pos = geo.attributes.position;
   const uvs = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
-    uvs[i * 2] = (pos.getX(i) + w / 2) / w;
-    uvs[i * 2 + 1] = (pos.getY(i) + h / 2) / h;
+    const u = (pos.getX(i) + w / 2) / w;
+    const v = (pos.getY(i) + h / 2) / h;
+    uvs[i * 2] = flip180 ? 1 - u : u;
+    uvs[i * 2 + 1] = flip180 ? 1 - v : v;
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   const front = new THREE.Mesh(geo);
@@ -429,8 +440,8 @@ function buildSanwaJLF(leverMeta, topInnerBottomY, topOuterTopY) {
   steelShaft.position.y = topOuterTopY + 0.005;
   grp.add(steelShaft);
 
-  // Dustwasher (Ø 56 mm, resting on top outer plate)
-  const dust = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.0014, 40));
+  // Dustwasher (Ø 40 mm, resting on top outer plate)
+  const dust = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.0014, 40));
   dust.position.y = topOuterTopY + 0.0009;
   dust.castShadow = true; dust.receiveShadow = true;
   grp.add(dust);
@@ -450,49 +461,185 @@ function buildSanwaJLF(leverMeta, topInnerBottomY, topOuterTopY) {
   return { group: grp, balltop, dustwasher: dust, shaft };
 }
 
-// --- Rear Hardware Modules: Neutrik USB-C & Rocker Switches ---
-function buildNeutrikModule(finish) {
+// --- Allen Pan Head Bolts (M4 Top/Bottom, M3 Sides) ---
+const boltSteelMat = new THREE.MeshStandardMaterial({ color: 0xcfd6e0, metalness: 0.88, roughness: 0.24 });
+const boltSocketMat = new THREE.MeshStandardMaterial({ color: 0x1e222a, metalness: 0.5, roughness: 0.65 });
+
+function buildAllenPanHeadProto(headDiamM, headHeightM, hexAcrossFlatsM) {
   const grp = new THREE.Group();
-  const col = finish === 'silver' ? 0xc8ced8 : 0x1d2026;
-  const flangeMat = new THREE.MeshStandardMaterial({ color: col, metalness: finish === 'silver' ? 0.85 : 0.35, roughness: 0.32 });
+  const r = headDiamM / 2;
+  const h = headHeightM;
+  // Pan/button head profile (bottom-to-top for outward normals)
+  const prof = [
+    new THREE.Vector2(0.0001, 0),
+    new THREE.Vector2(r, 0),
+    new THREE.Vector2(r, h * 0.42),
+    new THREE.Vector2(r * 0.88, h * 0.78),
+    new THREE.Vector2(r * 0.62, h),
+    new THREE.Vector2(0.0001, h),
+  ];
+  const head = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), boltSteelMat);
+  head.rotation.x = Math.PI / 2; // local +Z points outward from face
+  grp.add(head);
+  const hexR = (hexAcrossFlatsM / 2) / Math.cos(Math.PI / 6);
+  const socket = new THREE.Mesh(new THREE.CylinderGeometry(hexR, hexR, 0.00045, 6), boltSocketMat);
+  socket.rotation.x = Math.PI / 2;
+  socket.position.z = h - 0.0001;
+  grp.add(socket);
+  return grp;
+}
+const m4PanHeadProto = buildAllenPanHeadProto(0.0076, 0.0022, 0.0025);
+const m3PanHeadProto = buildAllenPanHeadProto(0.0057, 0.00165, 0.0020);
+
+// --- Rear Hardware Modules: Neutrik USB-C / USB-B (with internal barrel) & Round 20mm Rockers ---
+function buildNeutrikModule(portType, finish) {
+  const grp = new THREE.Group();
+  const isSilver = finish === 'silver';
+  const col = isSilver ? 0xc8ced8 : 0x1d2026;
+  const flangeMat = new THREE.MeshStandardMaterial({ color: col, metalness: isSilver ? 0.86 : 0.35, roughness: 0.30 });
+  const darkBodyMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.55, metalness: 0.25 });
+  const metalShellMat = new THREE.MeshStandardMaterial({ color: 0xc8ced8, metalness: 0.88, roughness: 0.22 });
+
+  // Outer D-series flange (26 x 31 x 3 mm)
   const flange = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.031, 0.003), flangeMat);
   flange.position.z = -0.0015;
   grp.add(flange);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0108, 0.0108, 0.004, 28), flangeMat);
+
+  // 2 diagonal flange mounting screws
+  for (const [sx, sy] of [[-0.0095, 0.012], [0.0095, -0.012]]) {
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.0036, 12), metalShellMat);
+    sc.rotation.x = Math.PI / 2;
+    sc.position.set(sx, sy, -0.0016);
+    grp.add(sc);
+  }
+
+  // Front circular collar
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0110, 0.0110, 0.004, 28), flangeMat);
   ring.rotation.x = Math.PI / 2;
   ring.position.z = -0.0025;
   grp.add(ring);
+
+  // Full internal cylindrical Neutrik feedthrough barrel (Ø23.6 mm × 32 mm into enclosure for clearance check)
+  const barrelLen = 0.032;
+  const barrel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0118, 0.0118, barrelLen, 28),
+    isSilver ? metalShellMat : darkBodyMat
+  );
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.z = barrelLen / 2;
+  grp.add(barrel);
+
+  // Internal rear connector shroud at inner end of Neutrik barrel
+  const rearPlug = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.006), darkBodyMat);
+  rearPlug.position.z = barrelLen + 0.003;
+  grp.add(rearPlug);
+
+  // External port opening (USB-C vs USB-B)
   const recess = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0086, 0.0086, 0.0045, 24),
-    new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.7 })
+    new THREE.CylinderGeometry(0.0088, 0.0088, 0.0044, 24),
+    new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.72 })
   );
   recess.rotation.x = Math.PI / 2;
   recess.position.z = -0.0026;
   grp.add(recess);
-  const port = new THREE.Mesh(
-    new THREE.BoxGeometry(0.0088, 0.0032, 0.005),
-    new THREE.MeshStandardMaterial({ color: 0xc8ced8, metalness: 0.85, roughness: 0.25 })
-  );
-  port.position.z = -0.0028;
-  grp.add(port);
+
+  if (portType === 'usbb') {
+    // USB-B square metal shell + inner core
+    const usbBShell = new THREE.Mesh(new THREE.BoxGeometry(0.0115, 0.0102, 0.0048), metalShellMat);
+    usbBShell.position.z = -0.0027;
+    grp.add(usbBShell);
+    const usbBInner = new THREE.Mesh(
+      new THREE.BoxGeometry(0.0082, 0.0070, 0.0052),
+      new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.6 })
+    );
+    usbBInner.position.z = -0.0028;
+    grp.add(usbBInner);
+    const usbBPost = new THREE.Mesh(
+      new THREE.BoxGeometry(0.0042, 0.0030, 0.0054),
+      new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.5 })
+    );
+    usbBPost.position.z = -0.0029;
+    grp.add(usbBPost);
+  } else {
+    // USB-C stadium slot + tongue
+    const usbCShell = new THREE.Mesh(new THREE.BoxGeometry(0.0092, 0.0034, 0.0048), metalShellMat);
+    usbCShell.position.z = -0.0027;
+    grp.add(usbCShell);
+    const usbCSlot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.0076, 0.0018, 0.0052),
+      new THREE.MeshStandardMaterial({ color: 0x0a0b0e, roughness: 0.7 })
+    );
+    usbCSlot.position.z = -0.0028;
+    grp.add(usbCSlot);
+  }
   return grp;
 }
 
-function buildRockerSwitch() {
+function buildRoundRockerSwitch(ways) {
   const grp = new THREE.Group();
-  const bezel = new THREE.Mesh(
-    new THREE.BoxGeometry(0.021, 0.015, 0.003),
-    new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.5 })
-  );
-  bezel.position.z = -0.0015;
+  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.48 });
+  const rockerMat = new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 0.36 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af5a, metalness: 0.85, roughness: 0.28 });
+
+  // Outer round 23 mm bezel flange (for Ø20 mm panel hole)
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0024, 32), bezelMat);
+  bezel.rotation.x = Math.PI / 2;
+  bezel.position.z = -0.0012;
   grp.add(bezel);
-  const toggle = new THREE.Mesh(
-    new THREE.BoxGeometry(0.014, 0.009, 0.006),
-    new THREE.MeshStandardMaterial({ color: 0x2c313c, roughness: 0.35 })
+
+  // Dark inner recess
+  const recess = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0090, 0.0090, 0.0028, 28),
+    new THREE.MeshStandardMaterial({ color: 0x0d0e12, roughness: 0.7 })
   );
-  toggle.rotation.y = 0.22;
-  toggle.position.z = -0.0035;
-  grp.add(toggle);
+  recess.rotation.x = Math.PI / 2;
+  recess.position.z = -0.0014;
+  grp.add(recess);
+
+  // Round rocker actuator (tilted for 2-way ON/OFF, centered for 3-way ON/OFF/ON)
+  const actuator = new THREE.Mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 0.0042, 24), rockerMat);
+  actuator.rotation.x = Math.PI / 2;
+  actuator.rotation.z = ways === '3way' ? 0 : 0.28;
+  actuator.position.z = -0.0030;
+  grp.add(actuator);
+
+  // Subtle white position markings on actuator face
+  const markMat = new THREE.MeshBasicMaterial({ color: 0xe6e8ef });
+  if (ways === '3way') {
+    // 3-way: I - O - II dots/bars
+    const barL = new THREE.Mesh(new THREE.BoxGeometry(0.0008, 0.0032, 0.0004), markMat);
+    barL.position.set(-0.0044, 0, -0.0052);
+    const ringC = new THREE.Mesh(new THREE.RingGeometry(0.0009, 0.0014, 16), markMat);
+    ringC.rotation.y = Math.PI;
+    ringC.position.set(0, 0, -0.0052);
+    const barR1 = new THREE.Mesh(new THREE.BoxGeometry(0.0007, 0.0032, 0.0004), markMat);
+    barR1.position.set(0.0038, 0, -0.0052);
+    const barR2 = new THREE.Mesh(new THREE.BoxGeometry(0.0007, 0.0032, 0.0004), markMat);
+    barR2.position.set(0.0051, 0, -0.0052);
+    grp.add(barL, ringC, barR1, barR2);
+  } else {
+    // 2-way: I / O
+    const barI = new THREE.Mesh(new THREE.BoxGeometry(0.0009, 0.0034, 0.0004), markMat);
+    barI.position.set(-0.0032, 0, -0.0056);
+    const ringO = new THREE.Mesh(new THREE.RingGeometry(0.0010, 0.0016, 16), markMat);
+    ringO.rotation.y = Math.PI;
+    ringO.position.set(0.0032, 0, -0.0046);
+    grp.add(barI, ringO);
+  }
+
+  // Internal cylindrical housing (Ø19.6 mm × 18 mm into enclosure) + brass spade terminals
+  const bodyLen = 0.018;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0098, 0.0095, bodyLen, 24), bezelMat);
+  body.rotation.x = Math.PI / 2;
+  body.position.z = bodyLen / 2;
+  grp.add(body);
+
+  const pinXs = ways === '3way' ? [-0.0048, 0, 0.0048] : [-0.0036, 0.0036];
+  for (const px of pinXs) {
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.0008, 0.0048, 0.0068), brassMat);
+    pin.position.set(px, 0, bodyLen + 0.0034);
+    grp.add(pin);
+  }
   return grp;
 }
 
@@ -556,7 +703,7 @@ function createFaceShapes(face) {
     }
     if (face === 'back') {
       const nSlot = layout.rear_module_slots.find(s => s.type === 'neutrik');
-      if (state.neutrik !== 'none' && nSlot) {
+      if (state.neutrikType !== 'none' && nSlot) {
         punchCircle(inner, nSlot.x * MM, nSlot.y_offset * MM, nSlot.hole_mm * MM);
         punchCircle(outer, nSlot.x * MM, nSlot.y_offset * MM, nSlot.hole_mm * MM);
         punchCircle(art, nSlot.x * MM, nSlot.y_offset * MM, nSlot.hole_mm * MM);
@@ -564,9 +711,10 @@ function createFaceShapes(face) {
       const rSlots = layout.rear_module_slots.filter(s => s.type === 'rocker');
       for (let i = 0; i < state.rockers && i < rSlots.length; i++) {
         const rs = rSlots[i];
-        punchRect(inner, rs.x * MM, rs.y_offset * MM, rs.width_mm * MM, rs.height_mm * MM);
-        punchRect(outer, rs.x * MM, rs.y_offset * MM, rs.width_mm * MM, rs.height_mm * MM);
-        punchRect(art, rs.x * MM, rs.y_offset * MM, rs.width_mm * MM, rs.height_mm * MM);
+        const d = (rs.hole_mm || 20.0) * MM;
+        punchCircle(inner, rs.x * MM, rs.y_offset * MM, d);
+        punchCircle(outer, rs.x * MM, rs.y_offset * MM, d);
+        punchCircle(art, rs.x * MM, rs.y_offset * MM, d);
       }
     }
     return { inner, outer, art, w: FBW, h: SH };
@@ -590,7 +738,26 @@ function buildFaceAssembly(face) {
   const holder = new THREE.Group();
   const innerMesh = makePanelMesh(inner, TH);
   const outerMesh = makePanelMesh(outer, TH);
-  const artObj = makeArtSheet(art, w, h);
+  const artObj = makeArtSheet(art, w, h, face === 'bottom');
+
+  // Attach Allen M3 pan head bolts to side outer panels (into MakerBeam T-nuts)
+  if (face === 'front' || face === 'back') {
+    for (const px of [-170.5, 0, 170.5]) {
+      for (const py of layout.side_bolt_y_offsets_mm) {
+        const b = m3PanHeadProto.clone();
+        b.position.set(px * MM, py * MM, TH);
+        outerMesh.add(b);
+      }
+    }
+  } else if (face === 'left' || face === 'right') {
+    for (const px of [-66.5, 66.5]) {
+      for (const py of layout.side_bolt_y_offsets_mm) {
+        const b = m3PanHeadProto.clone();
+        b.position.set(px * MM, py * MM, TH);
+        outerMesh.add(b);
+      }
+    }
+  }
 
   // In local face coordinates, +Z points OUTWARD from the box:
   // inner spans z = [0, TH], art sits at z = TH + 0.0001, outer spans z = [TH, 2*TH]
@@ -640,8 +807,8 @@ function rebuildBackFaceAndModules() {
   const rearOuterZ = -(LRW / 2 + TH * 2); // -0.080
 
   const nSlot = layout.rear_module_slots.find(s => s.type === 'neutrik');
-  if (state.neutrik !== 'none' && nSlot) {
-    const n = buildNeutrikModule(state.neutrik);
+  if (state.neutrikType !== 'none' && nSlot) {
+    const n = buildNeutrikModule(state.neutrikType, state.neutrikFinish);
     // Note: on back face (rotated PI around Y), local +x maps to world -x
     n.position.set(-nSlot.x * MM, midY + nSlot.y_offset * MM, rearOuterZ);
     rearModulesGroup.add(n);
@@ -649,7 +816,7 @@ function rebuildBackFaceAndModules() {
   const rSlots = layout.rear_module_slots.filter(s => s.type === 'rocker');
   for (let i = 0; i < state.rockers && i < rSlots.length; i++) {
     const rs = rSlots[i];
-    const r = buildRockerSwitch();
+    const r = buildRoundRockerSwitch(state.rockerType);
     r.position.set(-rs.x * MM, midY + rs.y_offset * MM, rearOuterZ);
     rearModulesGroup.add(r);
   }
@@ -683,18 +850,47 @@ const pcbBoard = new THREE.Mesh(
 pcbBoard.position.set(0.0792, TH * 2 + SH - 0.008, 0.0347);
 root.add(pcbBoard);
 
-// Stainless M3 bolts on top/bottom/side MakerBeam holes
-const boltMat = new THREE.MeshStandardMaterial({ color: 0xd0d6df, metalness: 0.9, roughness: 0.22 });
-const boltGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.0012, 16);
+// Stainless Allen M4 pan head bolts on top & bottom MakerBeam holes
+const bottomCornerBolts = [];
 for (const p of layout.posts) {
-  const topBolt = new THREE.Mesh(boltGeo, boltMat);
-  topBolt.position.set(p.x * MM, TH * 2 + SH + TH * 2 + 0.0005, p.z * MM);
-  faceAssemblies.top.outerMesh.add(
-    (() => { const m = new THREE.Mesh(boltGeo, boltMat); m.rotation.x = Math.PI / 2; m.position.set(p.x * MM, -p.z * MM, TH + 0.0005); return m; })()
-  );
-  faceAssemblies.bottom.outerMesh.add(
-    (() => { const m = new THREE.Mesh(boltGeo, boltMat); m.rotation.x = Math.PI / 2; m.position.set(p.x * MM, -p.z * MM, TH + 0.0005); return m; })()
-  );
+  const topBolt = m4PanHeadProto.clone();
+  topBolt.position.set(p.x * MM, -p.z * MM, TH);
+  faceAssemblies.top.outerMesh.add(topBolt);
+
+  const botBolt = m4PanHeadProto.clone();
+  botBolt.position.set(p.x * MM, -p.z * MM, TH);
+  faceAssemblies.bottom.outerMesh.add(botBolt);
+  if (Math.abs(p.x) > 10) bottomCornerBolts.push(botBolt);
+}
+
+// Optional M4 Enclosure Feet (loaded directly from M4Feet.3mf mesh)
+const feetGroup = new THREE.Group();
+faceAssemblies.bottom.outerMesh.add(feetGroup);
+try {
+  const feetData = await (await fetch('./assets/models/m4_feet.json')).json();
+  const footGeo = new THREE.BufferGeometry();
+  const posArr = new Float32Array(feetData.positions.length);
+  for (let i = 0; i < feetData.positions.length; i++) posArr[i] = feetData.positions[i] * MM;
+  footGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  footGeo.setIndex(feetData.indices);
+  footGeo.computeVertexNormals();
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.78, metalness: 0.05 });
+  for (const p of layout.posts) {
+    if (Math.abs(p.x) < 10) continue; // 4 corners only
+    const foot = new THREE.Mesh(footGeo, footMat);
+    foot.position.set(p.x * MM, -p.z * MM, TH);
+    foot.castShadow = true;
+    foot.receiveShadow = true;
+    feetGroup.add(foot);
+  }
+} catch {}
+
+function applyFeetVisibility() {
+  feetGroup.visible = !!state.feet;
+  // When feet are mounted, the 4 corner M4 bolts sit recessed inside the feet
+  for (const b of bottomCornerBolts) b.position.z = state.feet ? TH + 0.0022 : TH;
+  shadowPlane.position.y = state.feet ? -0.0072 : -0.001;
+  document.querySelectorAll('#feet-row .seg-tab').forEach(b => b.classList.toggle('active', (b.dataset.feet === 'on') === !!state.feet));
 }
 
 // 8 Sanwa 30mm Buttons
@@ -968,13 +1164,18 @@ function renderLeverSwatches() {
 function updateReview() {
   const cName = id => loc(ARCADE_COLORS.find(c => c.id === id) ?? ARCADE_COLORS[0]);
   const artFaces = FACES.filter(f => state.faces[f].mode !== 'none').map(f => `${t(FACE_KEY[f])}: ${state.faces[f].mode === 'custom' ? (state.faces[f].fileName || t('artCustomShort')) : t('artDefault')}`);
-  const neutrikTxt = state.neutrik === 'none' ? t('optNone') : state.neutrik === 'silver' ? t('colorSilver') : t('colorBlack');
+  const neutrikTxt = state.neutrikType === 'none'
+    ? t('optNone')
+    : `${state.neutrikType === 'usbb' ? 'USB-B' : 'USB-C'} (${state.neutrikFinish === 'silver' ? t('colorSilver') : t('colorBlack')})`;
+  const rockerTxt = state.rockers === 0
+    ? '0'
+    : `${state.rockers}× 20 mm (${state.rockerType === '3way' ? t('rocker3Way') : t('rocker2Way')})`;
   const rows = [
     [t('sumModel'), `${model.name} (${D.width}×${D.depth}×${D.total_height} mm)`],
-    [t('sumCase'), `${state.acrylic.code} · ${loc(state.acrylic)}`],
+    [t('sumCase'), `${state.acrylic.code} · ${loc(state.acrylic)} · ${state.feet ? t('feetOn') : t('feetOff')}`],
     [t('sumFrame'), t('sumFrameVal')],
     [t('sumLever'), `${cName(state.lever.balltop)} / ${cName(state.lever.dustwasher)} / ${cName(state.lever.shaft)}`],
-    [t('sumModules'), `Neutrik: ${neutrikTxt} · Rockers: ${state.rockers}`],
+    [t('sumModules'), `Neutrik: ${neutrikTxt} · Rockers: ${rockerTxt}`],
     [t('sumArt'), artFaces.length ? artFaces.join(' · ') : t('artNone')],
   ];
   document.getElementById('build-summary').replaceChildren(...rows.flatMap(([k, v]) => {
@@ -1146,10 +1347,33 @@ document.querySelectorAll('#lever-part-tabs .seg-tab').forEach(b => {
     renderLeverSwatches();
   };
 });
-document.querySelectorAll('#neutrik-row .pill-btn').forEach(b => {
+function syncModuleControlsUI() {
+  document.querySelectorAll('#neutrik-type-row .pill-btn').forEach(x => x.classList.toggle('active', x.dataset.ntype === state.neutrikType));
+  document.querySelectorAll('#neutrik-finish-row .seg-tab').forEach(x => x.classList.toggle('active', x.dataset.nfinish === state.neutrikFinish));
+  document.getElementById('neutrik-finish-wrap').classList.toggle('hidden-block', state.neutrikType === 'none');
+  document.querySelectorAll('#rocker-row .pill-btn').forEach(x => x.classList.toggle('active', Number(x.dataset.rockers) === state.rockers));
+  document.querySelectorAll('#rocker-type-row .seg-tab').forEach(x => x.classList.toggle('active', x.dataset.rtype === state.rockerType));
+  document.getElementById('rocker-type-wrap').classList.toggle('hidden-block', state.rockers === 0);
+}
+
+document.querySelectorAll('#feet-row .seg-tab').forEach(b => {
   b.onclick = () => {
-    state.neutrik = b.dataset.neutrik;
-    document.querySelectorAll('#neutrik-row .pill-btn').forEach(x => x.classList.toggle('active', x === b));
+    state.feet = b.dataset.feet === 'on';
+    applyFeetVisibility();
+  };
+});
+document.querySelectorAll('#neutrik-type-row .pill-btn').forEach(b => {
+  b.onclick = () => {
+    state.neutrikType = b.dataset.ntype;
+    syncModuleControlsUI();
+    rebuildBackFaceAndModules();
+    glideCamera('back');
+  };
+});
+document.querySelectorAll('#neutrik-finish-row .seg-tab').forEach(b => {
+  b.onclick = () => {
+    state.neutrikFinish = b.dataset.nfinish;
+    syncModuleControlsUI();
     rebuildBackFaceAndModules();
     glideCamera('back');
   };
@@ -1157,7 +1381,15 @@ document.querySelectorAll('#neutrik-row .pill-btn').forEach(b => {
 document.querySelectorAll('#rocker-row .pill-btn').forEach(b => {
   b.onclick = () => {
     state.rockers = Number(b.dataset.rockers);
-    document.querySelectorAll('#rocker-row .pill-btn').forEach(x => x.classList.toggle('active', x === b));
+    syncModuleControlsUI();
+    rebuildBackFaceAndModules();
+    glideCamera('back');
+  };
+});
+document.querySelectorAll('#rocker-type-row .seg-tab').forEach(b => {
+  b.onclick = () => {
+    state.rockerType = b.dataset.rtype;
+    syncModuleControlsUI();
     rebuildBackFaceAndModules();
     glideCamera('back');
   };
@@ -1195,7 +1427,8 @@ document.getElementById('download-build').onclick = () => {
 
 document.getElementById('btn-share').onclick = async () => {
   const payload = {
-    m: model.id, a: state.acrylic.code, b: state.buttons, l: state.lever, n: state.neutrik, r: state.rockers,
+    m: model.id, a: state.acrylic.code, ft: state.feet ? 1 : 0, b: state.buttons, l: state.lever,
+    nt: state.neutrikType, nf: state.neutrikFinish, r: state.rockers, rt: state.rockerType,
     f: Object.fromEntries(FACES.map(k => [k, state.faces[k].mode === 'custom' ? 'none' : state.faces[k].mode])),
   };
   const url = new URL(location.href);
@@ -1262,8 +1495,11 @@ function applyShareConfigIfPresent() {
         shaft: p.l.shaft || 'black',
       };
     }
-    if (typeof p.n === 'string' && ['black', 'silver', 'none'].includes(p.n)) state.neutrik = p.n;
+    if (typeof p.ft === 'number') state.feet = !!p.ft;
+    if (typeof p.nt === 'string' && ['usbc', 'usbb', 'none'].includes(p.nt)) state.neutrikType = p.nt;
+    if (typeof p.nf === 'string' && ['black', 'silver'].includes(p.nf)) state.neutrikFinish = p.nf;
     if (typeof p.r === 'number' && [0, 1, 2].includes(p.r)) state.rockers = p.r;
+    if (typeof p.rt === 'string' && ['2way', '3way'].includes(p.rt)) state.rockerType = p.rt;
     if (p.f && typeof p.f === 'object') {
       for (const f of FACES) {
         if (p.f[f] === 'default' || p.f[f] === 'none') state.faces[f].mode = p.f[f];
@@ -1271,8 +1507,8 @@ function applyShareConfigIfPresent() {
     }
     document.querySelectorAll('#preset-grid .preset-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.acat === state.acrylicCat));
-    document.querySelectorAll('#neutrik-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.neutrik === state.neutrik));
-    document.querySelectorAll('#rocker-row .pill-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.rockers) === state.rockers));
+    applyFeetVisibility();
+    syncModuleControlsUI();
     rebuildBackFaceAndModules();
     renderAcrylicSwatches();
     for (const f of FACES) applyFaceArtwork(f);
@@ -1288,6 +1524,8 @@ function applyShareConfigIfPresent() {
 }
 
 // Boot
+applyFeetVisibility();
+syncModuleControlsUI();
 rebuildBackFaceAndModules();
 if (!applyShareConfigIfPresent()) {
   applyPreset('padrao', true);
