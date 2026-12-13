@@ -274,10 +274,64 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
-// --- Canvas & Viewport Transform ---
+// --- Canvas & Viewport Transform (with Zoom & Pan) ---
 const canvas = document.getElementById('byo-canvas');
 const ctx = canvas.getContext('2d');
-let view = { scale: 2.5, originX: 0, originY: 0, cssW: 800, cssH: 600 };
+let view = { baseScale: 2.5, scale: 2.5, baseOriginX: 0, baseOriginY: 0, originX: 0, originY: 0, cssW: 800, cssH: 600 };
+let camZoom = 1.0;
+let camPanX = 0;
+let camPanY = 0;
+let panMode = false;
+const MIN_ZOOM = 1.0;
+const MAX_ZOOM = 4.0;
+
+function updateZoomUI() {
+  const valEl = document.getElementById('btn-zoom-reset');
+  if (valEl) valEl.textContent = `${Math.round(camZoom * 100)}%`;
+  const panBtn = document.getElementById('btn-pan-mode');
+  if (panBtn) {
+    panBtn.classList.toggle('active', panMode);
+    panBtn.setAttribute('aria-pressed', String(panMode));
+  }
+}
+
+function clampPan() {
+  if (camZoom <= 1.01) { camPanX = 0; camPanY = 0; return; }
+  const enc = getEnclosureById(config.enclosureId);
+  const maxPanX = (enc.width * view.scale) * 0.55;
+  const maxPanY = (enc.depth * view.scale) * 0.55;
+  camPanX = Math.max(-maxPanX, Math.min(maxPanX, camPanX));
+  camPanY = Math.max(-maxPanY, Math.min(maxPanY, camPanY));
+}
+
+function applyCameraToView() {
+  view.scale = view.baseScale * camZoom;
+  clampPan();
+  view.originX = view.baseOriginX + camPanX;
+  view.originY = view.baseOriginY + camPanY;
+  updateZoomUI();
+}
+
+function setZoomAt(nextZoom, pivotPxX = view.cssW / 2, pivotPxY = view.cssH / 2) {
+  const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+  if (Math.abs(clamped - camZoom) < 0.001) return;
+  const mmX = pxToMmX(pivotPxX);
+  const mmY = pxToMmY(pivotPxY);
+  camZoom = clamped;
+  view.scale = view.baseScale * camZoom;
+  camPanX = pivotPxX - view.baseOriginX - mmX * view.scale;
+  camPanY = pivotPxY - view.baseOriginY - mmY * view.scale;
+  applyCameraToView();
+  renderCanvas();
+}
+
+function resetCamera() {
+  camZoom = 1.0;
+  camPanX = 0;
+  camPanY = 0;
+  applyCameraToView();
+  renderCanvas();
+}
 
 function computeViewport() {
   const wrap = document.getElementById('canvas-wrap');
@@ -289,15 +343,17 @@ function computeViewport() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const enc = getEnclosureById(config.enclosureId);
-  const padX = 96;
-  const padTop = 104;
-  const padBottom = 90;
+  const isCompact = w < 640;
+  const padX = isCompact ? 26 : 88;
+  const padTop = isCompact ? 68 : 96;
+  const padBottom = isCompact ? 54 : 84;
   const availW = Math.max(120, w - padX * 2);
   const availH = Math.max(120, h - padTop - padBottom);
-  const scale = Math.min(availW / enc.width, availH / enc.depth);
-  const originX = w / 2;
-  const originY = padTop + availH / 2;
-  view = { scale, originX, originY, cssW: w, cssH: h };
+  const baseScale = Math.min(availW / enc.width, availH / enc.depth);
+  const baseOriginX = w / 2;
+  const baseOriginY = padTop + availH / 2;
+  view = { baseScale, scale: baseScale * camZoom, baseOriginX, baseOriginY, originX: baseOriginX, originY: baseOriginY, cssW: w, cssH: h };
+  applyCameraToView();
 }
 
 const mmToPxX = x => view.originX + x * view.scale;
@@ -316,13 +372,13 @@ function getRotationHandlePx(btn) {
   return { x: mmToPxX(hx), y: mmToPxY(hy) };
 }
 
-function hitTestButton(mmX, mmY) {
+function hitTestButton(mmX, mmY, extraMm = 0) {
   // Reverse order so top-most drawn button is picked first
   for (let i = config.buttons.length - 1; i >= 0; i--) {
     const btn = config.buttons[i];
     const g = getButtonGeometry(btn);
     if (g.capShape === 'circle') {
-      const r = Math.max(g.capRadius, g.cutoutRadius, 5);
+      const r = Math.max(g.capRadius, g.cutoutRadius, 5) + extraMm;
       if (Math.hypot(mmX - btn.x, mmY - btn.y) <= r) return btn;
     } else {
       const rad = -((btn.rot || 0) * Math.PI) / 180;
@@ -330,7 +386,7 @@ function hitTestButton(mmX, mmY) {
       const dy = mmY - btn.y;
       const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
       const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
-      if (Math.abs(lx) <= g.capHalfW + 1 && Math.abs(ly) <= g.capHalfH + 1) return btn;
+      if (Math.abs(lx) <= g.capHalfW + 1 + extraMm && Math.abs(ly) <= g.capHalfH + 1 + extraMm) return btn;
     }
   }
   return null;
@@ -998,21 +1054,52 @@ function persistAndRefresh() {
   renderCanvas();
 }
 
-// --- Canvas Pointer Interaction (Drag, Group Drag, Marquee Box & Rotate) ---
+// --- Canvas Pointer Interaction (Drag, Group Drag, Marquee Box, Pinch-Zoom, Pan & Rotate) ---
 
 let dragState = null;
+const activePointers = new Map();
+let pinchState = null;
 
 canvas.addEventListener('pointerdown', e => {
   const rect = canvas.getBoundingClientRect();
   const px = e.clientX - rect.left;
   const py = e.clientY - rect.top;
+  activePointers.set(e.pointerId, { x: px, y: py });
+
+  // Two-finger pinch-to-zoom & pan on touchscreens
+  if (activePointers.size === 2) {
+    if (dragState?.mode === 'move' && !dragState.moved) {
+      history.pop();
+      updateUndoButtons();
+    }
+    dragState = null;
+    const pts = [...activePointers.values()];
+    pinchState = {
+      startDist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+      startMidX: (pts[0].x + pts[1].x) / 2,
+      startMidY: (pts[0].y + pts[1].y) / 2,
+      startZoom: camZoom,
+      startPanX: camPanX,
+      startPanY: camPanY,
+    };
+    return;
+  }
+
+  // Pan mode or middle-mouse drag pans the viewport
+  if (panMode || e.button === 1) {
+    dragState = { mode: 'pan', startPx: { x: px, y: py }, startPanX: camPanX, startPanY: camPanY };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
 
   // Check rotation handle on single selected item first
   const singleId = getSingleSelectedId();
   const sel = singleId ? config.buttons.find(b => b.id === singleId) : null;
   if (sel) {
     const handle = getRotationHandlePx(sel);
-    if (handle && Math.hypot(px - handle.x, py - handle.y) <= 11) {
+    const hitR = e.pointerType === 'touch' ? 18 : 11;
+    if (handle && Math.hypot(px - handle.x, py - handle.y) <= hitR) {
       pushHistory();
       dragState = { mode: 'rotate', btn: sel };
       canvas.setPointerCapture(e.pointerId);
@@ -1022,7 +1109,8 @@ canvas.addEventListener('pointerdown', e => {
 
   const mmX = pxToMmX(px);
   const mmY = pxToMmY(py);
-  const hit = hitTestButton(mmX, mmY);
+  const touchExtra = e.pointerType === 'touch' ? 4 / Math.max(0.8, camZoom) : 0;
+  const hit = hitTestButton(mmX, mmY, touchExtra);
   if (hit) {
     let clickedExistingGroup = false;
     if (e.shiftKey) {
@@ -1051,6 +1139,10 @@ canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     renderInspector();
     renderCanvas();
+  } else if (e.pointerType === 'touch' && camZoom > 1.01) {
+    // On touch when zoomed in, dragging empty space pans naturally!
+    dragState = { mode: 'pan', startPx: { x: px, y: py }, startPanX: camPanX, startPanY: camPanY };
+    canvas.setPointerCapture(e.pointerId);
   } else {
     // Start marquee selection box on empty canvas
     const baseSelection = e.shiftKey ? new Set(selectedIds) : new Set();
@@ -1071,8 +1163,25 @@ canvas.addEventListener('pointermove', e => {
   const rect = canvas.getBoundingClientRect();
   const px = e.clientX - rect.left;
   const py = e.clientY - rect.top;
+  if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: px, y: py });
+
+  if (pinchState && activePointers.size === 2) {
+    const pts = [...activePointers.values()];
+    const curDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+    const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchState.startZoom * (curDist / pinchState.startDist)));
+    const ratio = nextZoom / pinchState.startZoom;
+    camZoom = nextZoom;
+    camPanX = (pinchState.startPanX - (pinchState.startMidX - view.baseOriginX)) * ratio + (midX - view.baseOriginX);
+    camPanY = (pinchState.startPanY - (pinchState.startMidY - view.baseOriginY)) * ratio + (midY - view.baseOriginY);
+    applyCameraToView();
+    renderCanvas();
+    return;
+  }
 
   if (!dragState) {
+    if (panMode) { canvas.style.cursor = 'grab'; return; }
     const singleId = getSingleSelectedId();
     const sel = singleId ? config.buttons.find(b => b.id === singleId) : null;
     const handle = sel ? getRotationHandlePx(sel) : null;
@@ -1086,7 +1195,12 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
 
-  if (dragState.mode === 'move') {
+  if (dragState.mode === 'pan') {
+    camPanX = dragState.startPanX + (px - dragState.startPx.x);
+    camPanY = dragState.startPanY + (py - dragState.startPx.y);
+    applyCameraToView();
+    renderCanvas();
+  } else if (dragState.mode === 'move') {
     const enc = getEnclosureById(config.enclosureId);
     const maxX = enc.width / 2 - 2;
     const maxY = enc.depth / 2 - 2;
@@ -1139,11 +1253,18 @@ canvas.addEventListener('pointermove', e => {
   }
 });
 
-canvas.addEventListener('pointerup', () => {
+function endPointer(e) {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) pinchState = null;
   if (!dragState) return;
+  if (dragState.mode === 'pan') {
+    canvas.style.cursor = panMode ? 'grab' : 'default';
+    dragState = null;
+    return;
+  }
   if (dragState.mode === 'move') {
     if (!dragState.moved) {
-      history.pop(); // no movement occurred
+      history.pop();
       updateUndoButtons();
       if (dragState.clickedExistingGroup) {
         setSingleSelection(dragState.hitId);
@@ -1161,15 +1282,35 @@ canvas.addEventListener('pointerup', () => {
     saveByoConfig(config);
   }
   dragState = null;
-});
+}
 
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('lostpointercapture', () => {
   if (dragState) {
-    if (dragState.mode !== 'marquee') saveByoConfig(config);
+    if (!['marquee', 'pan'].includes(dragState.mode)) saveByoConfig(config);
     dragState = null;
     renderCanvas();
   }
 });
+
+// Mouse wheel zoom around pointer
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+  setZoomAt(camZoom * factor, e.clientX - rect.left, e.clientY - rect.top);
+}, { passive: false });
+
+// Zoom bar controls
+document.getElementById('btn-zoom-in').onclick = () => setZoomAt(Math.round((camZoom + 0.35) * 20) / 20);
+document.getElementById('btn-zoom-out').onclick = () => setZoomAt(Math.round((camZoom - 0.35) * 20) / 20);
+document.getElementById('btn-zoom-reset').onclick = resetCamera;
+document.getElementById('btn-pan-mode').onclick = () => {
+  panMode = !panMode;
+  updateZoomUI();
+  canvas.style.cursor = panMode ? 'grab' : 'default';
+};
 
 // --- Button & Control Wiring ---
 
