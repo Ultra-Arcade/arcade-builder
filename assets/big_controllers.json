@@ -1,0 +1,11 @@
+[
+  {
+    "id": "slim-vewlix",
+    "name": "Ultra Arcade SLIM Vewlix",
+    "layout": "slim_vewlix_layout.json",
+    "description": {
+      "pt": "Controle grande perfil slim · 400 × 180 × 63 mm · Sanwa JLF + 8 botões 30 mm Vewlix",
+      "en": "Slim full-size fightstick · 400 × 180 × 63 mm · Sanwa JLF + 8× 30 mm Vewlix buttons"
+    }
+  }
+]
