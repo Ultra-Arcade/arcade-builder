@@ -1,0 +1,252 @@
+{
+  "id": "basic-dual-directional",
+  "enclosure": "basic",
+  "layout_id": "dual-directional",
+  "name": "Ultra Arcade Basic \u00b7 Dual Directional",
+  "units": "mm",
+  "layer_thickness_mm": 3.0,
+  "corner_radius_mm": 5.0,
+  "dimensions_mm": {
+    "width": 380.0,
+    "depth": 220.0,
+    "outer_top_width": 380.0,
+    "outer_top_depth": 220.0,
+    "side_height": 51.0,
+    "total_height": 63.0,
+    "front_back_width": 360.0,
+    "left_right_width": 180.0,
+    "post_size": 15.0,
+    "post_height": 50.0
+  },
+  "posts": [
+    {
+      "id": "Post_FL",
+      "x": -166.5,
+      "z": 82.5
+    },
+    {
+      "id": "Post_FC",
+      "x": 0.0,
+      "z": 82.5
+    },
+    {
+      "id": "Post_FR",
+      "x": 166.5,
+      "z": 82.5
+    },
+    {
+      "id": "Post_BL",
+      "x": -166.5,
+      "z": -82.5
+    },
+    {
+      "id": "Post_BC",
+      "x": 0.0,
+      "z": -82.5
+    },
+    {
+      "id": "Post_BR",
+      "x": 166.5,
+      "z": -82.5
+    }
+  ],
+  "side_bolt_xs_front_back": [
+    -166.5,
+    0.0,
+    166.5
+  ],
+  "side_bolt_xs_left_right": [
+    -82.5,
+    82.5
+  ],
+  "side_bolt_y_offsets_mm": [
+    -15.0,
+    15.0
+  ],
+  "usb_default_x": -90,
+  "usb_presets": [
+    -120,
+    -90,
+    -45,
+    45,
+    90,
+    120
+  ],
+  "lever": {
+    "id": "JLF",
+    "type": "sanwa-jlf",
+    "default_top": "balltop",
+    "x": -81.72,
+    "z": -8.61,
+    "shaft_hole_mm": 24.0,
+    "mount_holes": [
+      {
+        "x": -101.55,
+        "z": -48.99,
+        "diam": 5.5
+      },
+      {
+        "x": -61.97,
+        "z": -48.99,
+        "diam": 5.5
+      },
+      {
+        "x": -61.93,
+        "z": 32.97,
+        "diam": 5.5
+      },
+      {
+        "x": -101.55,
+        "z": 33.01,
+        "diam": 5.5
+      }
+    ]
+  },
+  "pcb": {
+    "mount_surface": "top",
+    "mount_holes": [
+      {
+        "x": 12.0,
+        "z": 32.0,
+        "diam": 3.0
+      },
+      {
+        "x": 100.0,
+        "z": 32.0,
+        "diam": 3.0
+      },
+      {
+        "x": 12.0,
+        "z": 69.0,
+        "diam": 3.0
+      },
+      {
+        "x": 100.0,
+        "z": 69.0,
+        "diam": 3.0
+      }
+    ]
+  },
+  "buttons": [
+    {
+      "id": "3P",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": -12.05,
+      "z": -14.75
+    },
+    {
+      "id": "LP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": -3.95,
+      "z": -47.42
+    },
+    {
+      "id": "MP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 28.33,
+      "z": -57.17
+    },
+    {
+      "id": "HP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 61.98,
+      "z": -57.66
+    },
+    {
+      "id": "LK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 20.91,
+      "z": -24.07
+    },
+    {
+      "id": "MK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 54.85,
+      "z": -24.76
+    },
+    {
+      "id": "HK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 88.2,
+      "z": -19.68
+    },
+    {
+      "id": "EX3",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": -14.59,
+      "z": 19.03
+    },
+    {
+      "id": "3K",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 17.59,
+      "z": 9.38
+    },
+    {
+      "id": "EX1",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 51.34,
+      "z": 8.99
+    },
+    {
+      "id": "EX2",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 85.18,
+      "z": 13.47
+    },
+    {
+      "id": "EX4",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": -12.15,
+      "z": 52.39
+    }
+  ]
+}

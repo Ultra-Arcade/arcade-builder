@@ -9,16 +9,17 @@ const loc = obj => (LANG === 'en' ? obj.en : obj.pt);
 
 const I18N = {
   'pt-BR': {
-    pageTitle: 'Montador Ultra Arcade — SLIM Vewlix',
+    pageTitle: 'Montador Ultra Arcade — Controles Grandes',
     loading: 'Carregando prévia 3D...',
     viewInside: 'Ver por dentro',
     assemble: 'Montar',
     downloadPng: 'Baixar PNG',
     share: 'Compartilhar',
-    viewportHint: 'Arraste para girar · Clique em qualquer botão no 3D',
+    viewportHint: 'Arraste para girar · Clique em qualquer botão ou tecla no 3D',
     camFront: 'Frente', camTop: 'Topo', camRear: 'Traseira', camBottom: 'Fundo', camLeft: 'Esq.', camRight: 'Dir.',
-    controllerModel: 'Controle Grande (POC)',
-    stepCase: 'Caixa', stepArt: 'Arte', stepButtons: 'Botões', stepHardware: 'Alavanca', stepReview: 'Revisão',
+    enclosureLabel: 'Caixa / Modelo',
+    layoutLabel: 'Layout',
+    stepCase: 'Caixa', stepArt: 'Arte', stepButtons: 'Botões', stepHardware: 'Alavanca', stepModules: 'Módulos', stepReview: 'Revisão',
     templatesTitle: 'Modelos Prontos',
     tplDefault: 'Padrão', tplBlack: 'Preto Matte', tplClear: 'Transparente', tplRedSmoke: 'Fumê + Vermelho',
     acrylicTitle: 'Acrílico da Caixa (6 faces duplas 3 mm)',
@@ -31,14 +32,17 @@ const I18N = {
     downloadFaceTemplate: 'Baixar gabarito desta face (SVG 1:1 mm)',
     faceStatusLabel: 'Status:',
     artDims300: 'Tamanho real: {w} × {h} mm · 300 DPI: {pw} × {ph} px',
-    whichButton: 'Qual botão personalizar?',
-    grpAll: 'Todos', grpTop: 'Linha Sup.', grpBot: 'Linha Inf.',
-    btnTip: 'Dica: clique em qualquer botão direto no 3D para pintar individualmente.',
-    btnPartTitle: 'Parte do Botão (30 mm)',
-    partPlunger: 'Miolo (Plunger)', partRim: 'Aro (Rim)',
+    whichButton: 'Qual botão / tecla personalizar?',
+    grpAll: 'Todos', grpDir: 'Direcionais', grpTop: 'Linha Sup.', grpBot: 'Linha Inf.',
+    btnTip: 'Dica: clique em qualquer botão ou tecla direto no 3D para pintar individualmente.',
+    btnPartTitle: 'Parte do Botão',
+    btnPartKeycap: 'Cor da Keycap (Cherry MX + XDA)',
+    partPlunger: 'Miolo / Keycap', partRim: 'Aro (Rim)',
     selectedColor: 'Selecionado:', mixed: 'Cores diferentes',
     leverTitle: 'Alavanca · Sanwa JLF',
-    partBalltop: 'Balltop', partDust: 'Dustwasher', partShaft: 'Haste',
+    leverTopStyle: 'Formato do Topo',
+    styleBalltop: 'Balltop (Esfera)', styleBattop: 'Battop (Bastão)',
+    partBalltop: 'Topo', partDust: 'Dustwasher', partShaft: 'Haste',
     modulesTitle: 'Módulos & USB',
     boltsTitle: 'Parafusos (Allen M4 / M3)',
     feetTitle: 'Pés da Caixa (M4)', feetOn: 'Com pés (4×)', feetOff: 'Sem pés',
@@ -51,25 +55,27 @@ const I18N = {
     sideBtnsTitle: 'Botões Laterais (24 mm)', sideBtnsColorLabel: 'Cor dos Botões Laterais',
     colorBlack: 'Preto', colorSilver: 'Prata', optNone: 'Nenhum',
     reviewBuild: 'Revise sua configuração',
-    sheetOrderHelp: 'Baixe a ficha em PNG com as vistas 3D e todas as cores selecionadas.',
+    sheetOrderHelp: 'Baixe a ficha em PNG com a vista 3D e todas as cores selecionadas.',
     prevStep: '← Anterior', nextStep: 'Próximo →', downloadBuild: 'Baixar ficha (PNG)',
     toastPreset: 'Modelo aplicado!', toastPng: 'Prévia PNG salva!', toastSheet: 'Ficha PNG gerada!',
     toastShareCopied: 'Link da montagem copiado!', toastShareUrl: 'Montagem salva na URL!',
     toastTemplate: 'Gabarito SVG (1:1 mm) salvo!', toastInvalidArt: 'Escolha um arquivo PNG ou JPG.',
     sumModel: 'Modelo', sumCase: 'Caixa', sumFrame: 'Estrutura', sumFrameVal: '6× MakerBeam XL 15×15×50 mm',
-    sumLever: 'Alavanca (Sanwa JLF)', sumModules: 'Módulos Traseiros', sumArt: 'Artes (6 faces)',
+    sumControls: 'Controles', sumLever: 'Alavanca (Sanwa JLF)', sumModules: 'Módulos & Laterais', sumArt: 'Artes (6 faces)',
+    usbPosLabels: ['Esq. Ext.', 'Esquerda', 'Centro-Esq.', 'Centro-Dir.', 'Direita', 'Dir. Ext.'],
   },
   'en': {
-    pageTitle: 'Ultra Arcade Builder — SLIM Vewlix',
+    pageTitle: 'Ultra Arcade Builder — Full-Size Controllers',
     loading: 'Loading 3D preview...',
     viewInside: 'View inside',
     assemble: 'Assemble',
     downloadPng: 'Download PNG',
     share: 'Share',
-    viewportHint: 'Drag to orbit · Click any button in 3D',
+    viewportHint: 'Drag to orbit · Click any button or key in 3D',
     camFront: 'Front', camTop: 'Top', camRear: 'Rear', camBottom: 'Bottom', camLeft: 'Left', camRight: 'Right',
-    controllerModel: 'Full-Size Controller (POC)',
-    stepCase: 'Case', stepArt: 'Artwork', stepButtons: 'Buttons', stepHardware: 'Lever', stepReview: 'Review',
+    enclosureLabel: 'Enclosure',
+    layoutLabel: 'Layout',
+    stepCase: 'Case', stepArt: 'Artwork', stepButtons: 'Buttons', stepHardware: 'Lever', stepModules: 'Modules', stepReview: 'Review',
     templatesTitle: 'Starter Templates',
     tplDefault: 'Default', tplBlack: 'Matte Black', tplClear: 'Clear', tplRedSmoke: 'Smoke + Red',
     acrylicTitle: 'Case Acrylic (6 double 3 mm faces)',
@@ -82,14 +88,17 @@ const I18N = {
     downloadFaceTemplate: 'Download face template (SVG 1:1 mm)',
     faceStatusLabel: 'Status:',
     artDims300: 'Actual size: {w} × {h} mm · 300 DPI: {pw} × {ph} px',
-    whichButton: 'Which button to customize?',
-    grpAll: 'All', grpTop: 'Top Row', grpBot: 'Bottom Row',
-    btnTip: 'Tip: click any button directly on the 3D model to paint it individually.',
-    btnPartTitle: 'Button Part (30 mm)',
-    partPlunger: 'Plunger', partRim: 'Rim',
+    whichButton: 'Which button / key to customize?',
+    grpAll: 'All', grpDir: 'Directions', grpTop: 'Top Row', grpBot: 'Bottom Row',
+    btnTip: 'Tip: click any button or key directly on the 3D model to paint it individually.',
+    btnPartTitle: 'Button Part',
+    btnPartKeycap: 'Keycap Color (Cherry MX + XDA)',
+    partPlunger: 'Plunger / Cap', partRim: 'Rim',
     selectedColor: 'Selected:', mixed: 'Mixed colors',
     leverTitle: 'Lever · Sanwa JLF',
-    partBalltop: 'Balltop', partDust: 'Dustwasher', partShaft: 'Shaft Cover',
+    leverTopStyle: 'Top Style',
+    styleBalltop: 'Balltop', styleBattop: 'Battop',
+    partBalltop: 'Top', partDust: 'Dustwasher', partShaft: 'Shaft Cover',
     modulesTitle: 'Modules & USB',
     boltsTitle: 'Bolts (Allen M4 / M3)',
     feetTitle: 'Enclosure Feet (M4)', feetOn: 'With feet (4×)', feetOff: 'No feet',
@@ -102,13 +111,14 @@ const I18N = {
     sideBtnsTitle: 'Side Buttons (24 mm)', sideBtnsColorLabel: 'Side Buttons Color',
     colorBlack: 'Black', colorSilver: 'Silver', optNone: 'None',
     reviewBuild: 'Review your configuration',
-    sheetOrderHelp: 'Download a PNG build sheet with 3D views and all selected colors.',
+    sheetOrderHelp: 'Download a PNG build sheet with the 3D view and all selected colors.',
     prevStep: '← Back', nextStep: 'Next →', downloadBuild: 'Download build sheet (PNG)',
     toastPreset: 'Template applied!', toastPng: 'PNG preview saved!', toastSheet: 'Build sheet PNG generated!',
     toastShareCopied: 'Build link copied!', toastShareUrl: 'Build saved to URL!',
     toastTemplate: 'SVG template (1:1 mm) downloaded!', toastInvalidArt: 'Choose a PNG or JPG file.',
     sumModel: 'Model', sumCase: 'Case', sumFrame: 'Frame', sumFrameVal: '6× MakerBeam XL 15×15×50 mm',
-    sumLever: 'Lever (Sanwa JLF)', sumModules: 'Rear Modules', sumArt: 'Artwork (6 faces)',
+    sumControls: 'Controls', sumLever: 'Lever (Sanwa JLF)', sumModules: 'Modules & Side', sumArt: 'Artwork (6 faces)',
+    usbPosLabels: ['Far Left', 'Left', 'Mid-Left', 'Mid-Right', 'Right', 'Far Right'],
   },
 };
 const t = k => I18N[LANG]?.[k] ?? I18N['pt-BR'][k] ?? k;
@@ -150,6 +160,7 @@ const ARCADE_COLORS = [
 ];
 
 const FACES = ['top', 'bottom', 'front', 'back', 'left', 'right'];
+const SIDE_WALLS = ['back', 'front', 'left', 'right'];
 const FACE_CAM = { top: 'top', bottom: 'bottom', front: 'hero', back: 'back', left: 'left', right: 'right' };
 const FACE_KEY = { top: 'faceTop', bottom: 'faceBottom', front: 'faceFront', back: 'faceBack', left: 'faceLeft', right: 'faceRight' };
 
@@ -161,20 +172,70 @@ function showToast(msg) {
   el._t = setTimeout(() => el.classList.remove('show'), 2300);
 }
 
-// --- Load catalog & layout ---
+// --- Load Catalog ---
 const catalog = await (await fetch('./assets/big_controllers.json')).json();
-const model = catalog.find(m => m.id === params.get('model')) ?? catalog[0];
-const layout = await (await fetch(`./assets/${model.layout}`)).json();
+const enclosuresList = [];
+const seenEnc = new Set();
+for (const item of catalog) {
+  if (!seenEnc.has(item.enclosure)) {
+    seenEnc.add(item.enclosure);
+    enclosuresList.push({
+      id: item.enclosure,
+      name: item.enclosureShort,
+      fullName: item.enclosureName,
+      dimensions: item.dimensions,
+    });
+  }
+}
+
+const layoutCache = new Map();
+async function fetchLayout(item) {
+  if (layoutCache.has(item.id)) return layoutCache.get(item.id);
+  const data = await (await fetch(`./assets/${item.layout}`)).json();
+  layoutCache.set(item.id, data);
+  return data;
+}
+
+// Resolve initial model from ?model=, ?enclosure=, or hash
+function resolveInitialModel() {
+  let reqModel = params.get('model');
+  if (!reqModel && location.hash.startsWith('#big=')) {
+    try { reqModel = JSON.parse(atob(location.hash.slice(5))).m; } catch {}
+  }
+  if (reqModel) {
+    const found = catalog.find(m => m.id === reqModel);
+    if (found) return found;
+  }
+  const reqEnc = params.get('enclosure');
+  if (reqEnc) {
+    const found = catalog.find(m => m.enclosure === reqEnc && m.layoutId === 'vewlix')
+      ?? catalog.find(m => m.enclosure === reqEnc);
+    if (found) return found;
+  }
+  return catalog.find(m => m.id === 'slim-vewlix') ?? catalog[0];
+}
+
+let model = resolveInitialModel();
+let layout = await fetchLayout(model);
 
 // Apply static i18n
 document.documentElement.lang = LANG;
-document.title = t('pageTitle');
 document.getElementById('big-home').href = LANG === 'en' ? './?lang=en' : './';
-document.getElementById('viewer-model').textContent = model.name;
-const sel = document.getElementById('big-model-select');
-sel.replaceChildren(...catalog.map(m => new Option(m.name, m.id)));
-sel.value = model.id;
 document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+
+const encSelect = document.getElementById('big-enclosure-select');
+const laySelect = document.getElementById('big-layout-select');
+encSelect.replaceChildren(...enclosuresList.map(e => new Option(`${e.name} (${e.dimensions.replace(' × 63 mm', '')})`, e.id)));
+
+function populateLayoutDropdown(enclosureId, selectedLayoutId) {
+  const options = catalog.filter(m => m.enclosure === enclosureId);
+  laySelect.replaceChildren(...options.map(m => new Option(loc(m.layoutName), m.layoutId)));
+  const pick = options.find(m => m.layoutId === selectedLayoutId)
+    ?? options.find(m => m.layoutId === 'vewlix')
+    ?? options[0];
+  laySelect.value = pick.layoutId;
+  return pick;
+}
 
 // --- State ---
 const state = {
@@ -185,14 +246,15 @@ const state = {
   faces: Object.fromEntries(FACES.map(f => [f, { mode: f === 'top' || f === 'bottom' ? 'default' : 'none', customImg: null, fileName: null }])),
   btnTarget: 'all',
   btnPart: 'plunger',
-  buttons: Object.fromEntries(layout.buttons.map(b => [b.id, { rim: 'black', plunger: 'white' }])),
+  defaultBtnColors: { rim: 'black', plunger: 'white' },
+  buttons: {},
   leverPart: 'balltop',
-  lever: { balltop: 'yellow', dustwasher: 'black', shaft: 'black' },
+  lever: { topType: 'balltop', topOverridden: false, balltop: 'yellow', dustwasher: 'black', shaft: 'black' },
   bolts: 'silver',
   feet: true,
   neutrikType: 'usbc',
   neutrikFinish: 'black',
-  usbPos: -85,
+  usbPos: layout.usb_default_x ?? -85,
   rockers: 1,
   rockerType: '2way',
   rockerSide: 'back',
@@ -200,6 +262,19 @@ const state = {
   sideButtons: { back: 0, left: 0, right: 0, front: 0 },
   sideBtnColor: 'black',
 };
+
+function syncButtonsStateForLayout(preserveExisting = true) {
+  const next = {};
+  for (const b of layout.buttons) {
+    if (preserveExisting && state.buttons[b.id]) {
+      next[b.id] = { ...state.buttons[b.id] };
+    } else {
+      next[b.id] = { ...state.defaultBtnColors };
+    }
+  }
+  state.buttons = next;
+}
+syncButtonsStateForLayout(false);
 
 // --- Three.js Scene ---
 const canvas = document.getElementById('viewport');
@@ -219,8 +294,8 @@ const camera = new THREE.PerspectiveCamera(35, 1, 0.005, 6);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
-controls.minDistance = 0.18;
-controls.maxDistance = 1.4;
+controls.minDistance = 0.16;
+controls.maxDistance = 1.6;
 controls.target.set(0, 0.032, 0);
 
 const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -231,7 +306,7 @@ scene.add(keyLight);
 scene.add(new THREE.AmbientLight(0xdce4f5, 0.45));
 
 const shadowPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.4, 1.4),
+  new THREE.PlaneGeometry(1.6, 1.6),
   new THREE.ShadowMaterial({ opacity: 0.28 })
 );
 shadowPlane.rotation.x = -Math.PI / 2;
@@ -239,21 +314,45 @@ shadowPlane.position.y = -0.001;
 shadowPlane.receiveShadow = true;
 scene.add(shadowPlane);
 
-const CAM_PRESETS = {
-  hero:   { pos: [0.0, 0.38, 0.50],  target: [0, 0.035, 0] },
-  inside: { pos: [0.28, 0.36, 0.56], target: [0, 0.045, 0] },
-  top:    { pos: [0.0, 0.60, 0.04],  target: [0, 0.032, 0] },
-  back:   { pos: [0.0, 0.18, -0.52], target: [0, 0.032, 0] },
-  bottom: { pos: [0.0, -0.56, -0.06], target: [0, 0.03, 0] },
-  left:   { pos: [-0.52, 0.15, 0.02], target: [0, 0.032, 0] },
-  right:  { pos: [0.52, 0.15, 0.02],  target: [0, 0.032, 0] },
-};
+// Dynamic geometry dimensions (updated on model load)
+const MM = 0.001;
+let D, TH, W, DEP, OW, ODEP, SH, FBW, LRW, CR;
+function updateDimensionGlobals() {
+  D = layout.dimensions_mm;
+  TH = layout.layer_thickness_mm * MM;
+  W = D.width * MM;
+  DEP = D.depth * MM;
+  OW = (D.outer_top_width ?? D.width) * MM;
+  ODEP = (D.outer_top_depth ?? D.depth) * MM;
+  SH = D.side_height * MM;
+  FBW = D.front_back_width * MM;
+  LRW = D.left_right_width * MM;
+  CR = layout.corner_radius_mm * MM;
+}
+updateDimensionGlobals();
+
+function getCamPreset(name) {
+  const scale = Math.max(0.78, Math.min(1.18, Math.max(W, DEP * 1.6) / 0.400));
+  const base = {
+    hero:   { pos: [0.0, 0.38, 0.50],   target: [0, 0.035, 0] },
+    inside: { pos: [0.28, 0.36, 0.56],  target: [0, 0.045, 0] },
+    top:    { pos: [0.0, 0.60, 0.04],   target: [0, 0.032, 0] },
+    back:   { pos: [0.0, 0.18, -0.52],  target: [0, 0.032, 0] },
+    bottom: { pos: [0.0, -0.56, -0.06], target: [0, 0.03, 0] },
+    left:   { pos: [-0.52, 0.15, 0.02], target: [0, 0.032, 0] },
+    right:  { pos: [0.52, 0.15, 0.02],  target: [0, 0.032, 0] },
+  }[name] ?? { pos: [0.0, 0.38, 0.50], target: [0, 0.035, 0] };
+  return {
+    pos: [base.pos[0] * scale, base.pos[1] * scale, base.pos[2] * scale],
+    target: base.target,
+  };
+}
 
 let camAnim = null;
 const orbit = new THREE.Spherical();
 const camOff = new THREE.Vector3();
 function glideCamera(name, instant = false) {
-  const p = CAM_PRESETS[name] ?? CAM_PRESETS.hero;
+  const p = getCamPreset(name);
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === name));
   const toTarget = new THREE.Vector3(...p.target);
   const toSph = new THREE.Spherical().setFromVector3(new THREE.Vector3(...p.pos).sub(toTarget));
@@ -273,16 +372,6 @@ function glideCamera(name, instant = false) {
 controls.addEventListener('start', () => { camAnim = null; });
 
 // --- Procedural Geometry Helpers ---
-const MM = 0.001;
-const D = layout.dimensions_mm;
-const TH = layout.layer_thickness_mm * MM; // 0.003 m
-const W = D.width * MM;        // 0.400
-const DEP = D.depth * MM;      // 0.180
-const SH = D.side_height * MM; // 0.051
-const FBW = D.front_back_width * MM; // 0.368
-const LRW = D.left_right_width * MM; // 0.148
-const CR = layout.corner_radius_mm * MM; // 0.005
-
 function roundedRectShape(w, h, r) {
   const hw = w / 2, hh = h / 2;
   const rad = Math.min(r, hw, hh);
@@ -357,11 +446,10 @@ function makeArtSheet(shape, w, h, flip180 = false) {
 
 // --- MakerBeam XL 15x15x50 mm T-Slot Aluminum Extrusion ---
 function buildMakerBeamXL(heightM) {
-  const s = 0.0075; // half of 15mm
-  const slotW = 0.0017; // half of 3.4mm slot opening
+  const s = 0.0075;
+  const slotW = 0.0017;
   const slotD = 0.0026;
   const shape = new THREE.Shape();
-  // Perimeter with 4 crisp T-slot notches
   shape.moveTo(-s, -s);
   shape.lineTo(-slotW, -s); shape.lineTo(-slotW, -s + slotD); shape.lineTo(slotW, -s + slotD); shape.lineTo(slotW, -s);
   shape.lineTo(s, -s);
@@ -379,54 +467,145 @@ function buildMakerBeamXL(heightM) {
   mesh.castShadow = true; mesh.receiveShadow = true;
   return mesh;
 }
+const postProto = buildMakerBeamXL(0.050);
 
-// --- Sanwa OBSF-30 Arcade Button (Separate Rim & Plunger, 18mm internal barrel) ---
-function buildSanwaButton30(btnMeta) {
+// --- Sanwa Arcade Button (30 mm or 24 mm, Separate Rim & Plunger, 18 mm barrel) ---
+function buildArcadeButton(btnMeta) {
   const grp = new THREE.Group();
-  // Internal dark barrel + microswitch below outer plate (18 mm tall)
+  const s = (btnMeta.size_mm === 24) ? 0.80 : 1.0;
+
   const barrel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0146, 0.0142, 0.018, 28),
+    new THREE.CylinderGeometry(0.0146 * s, 0.0142 * s, 0.018, 28),
     new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.55 })
   );
   barrel.position.y = -0.009;
   grp.add(barrel);
 
-  // Outer Rim (LatheGeometry, bottom-to-top for outward normals)
   const rimProfile = [
-    new THREE.Vector2(0.0132, 0.0000),
-    new THREE.Vector2(0.0167, 0.0000),
-    new THREE.Vector2(0.0167, 0.0018),
-    new THREE.Vector2(0.0156, 0.0032),
-    new THREE.Vector2(0.0134, 0.0032),
-    new THREE.Vector2(0.0132, 0.0002),
+    new THREE.Vector2(0.0132 * s, 0.0000),
+    new THREE.Vector2(0.0167 * s, 0.0000),
+    new THREE.Vector2(0.0167 * s, 0.0018),
+    new THREE.Vector2(0.0156 * s, 0.0032),
+    new THREE.Vector2(0.0134 * s, 0.0032),
+    new THREE.Vector2(0.0132 * s, 0.0002),
   ];
   const rim = new THREE.Mesh(new THREE.LatheGeometry(rimProfile, 36));
   rim.castShadow = true; rim.receiveShadow = true;
   rim.userData.pickType = 'button'; rim.userData.pickId = btnMeta.id; rim.userData.pickPart = 'rim';
   grp.add(rim);
 
-  // Domed Plunger (slightly convex Sanwa profile, bottom-to-top)
   const plProfile = [
-    new THREE.Vector2(0.0127, 0.0005),
-    new THREE.Vector2(0.0127, 0.0046),
-    new THREE.Vector2(0.0114, 0.0056),
-    new THREE.Vector2(0.0070, 0.0061),
-    new THREE.Vector2(0.0001, 0.0062),
+    new THREE.Vector2(0.0127 * s, 0.0005),
+    new THREE.Vector2(0.0127 * s, 0.0046),
+    new THREE.Vector2(0.0114 * s, 0.0056),
+    new THREE.Vector2(0.0070 * s, 0.0061),
+    new THREE.Vector2(0.0001,     0.0062),
   ];
   const plunger = new THREE.Mesh(new THREE.LatheGeometry(plProfile, 36));
   plunger.castShadow = true; plunger.receiveShadow = true;
   plunger.userData.pickType = 'button'; plunger.userData.pickId = btnMeta.id; plunger.userData.pickPart = 'plunger';
   grp.add(plunger);
 
-  return { group: grp, rim, plunger };
+  return { group: grp, rim, plunger, kind: 'arcade' };
 }
 
-// --- Sanwa JLF Lever Assembly ---
+// --- Cherry MX Switch + Blank XDA Uniform Keycap (18 x 18 x 9.1 mm) ---
+function createXdaKeycapGeometry() {
+  const botHalf = 0.0090; // 18.0 mm base
+  const topHalf = 0.0071; // 14.2 mm top
+  const height = 0.0091;  // 9.1 mm XDA height
+  const segs = 12;
+  const geo = new THREE.BoxGeometry(botHalf * 2, height, botHalf * 2, segs, 6, segs);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const tY = (y + height / 2) / height; // 0 at bottom, 1 at top
+    // Smooth taper from bottom to top
+    const scale = 1 - (1 - topHalf / botHalf) * Math.pow(tY, 0.85);
+    x *= scale;
+    z *= scale;
+    // Soft rounded corners in XZ
+    const maxR = botHalf * scale;
+    const cornerR = 0.0018;
+    const inner = Math.max(0.0001, maxR - cornerR);
+    const ax = Math.abs(x), az = Math.abs(z);
+    if (ax > inner && az > inner) {
+      const dx = ax - inner, dz = az - inner;
+      const d = Math.hypot(dx, dz);
+      if (d > cornerR) {
+        const f = cornerR / d;
+        x = Math.sign(x) * (inner + dx * f);
+        z = Math.sign(z) * (inner + dz * f);
+      }
+    }
+    // Subtle spherical XDA dish on top face
+    if (tY > 0.92) {
+      const rNorm = Math.min(1, Math.hypot(x, z) / topHalf);
+      const dish = (1 - rNorm * rNorm) * 0.00075;
+      y -= dish;
+    }
+    pos.setXYZ(i, x, y + height / 2, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const xdaKeycapGeo = createXdaKeycapGeometry();
+const mxBodyMat = new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.52 });
+const mxStemMat = new THREE.MeshStandardMaterial({ color: 0xd61c24, roughness: 0.4 });
+
+function buildCherryMxXdaKey(btnMeta) {
+  const grp = new THREE.Group();
+
+  // Lower MX housing below top plate (14 x 14 x 8.5 mm)
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(0.0138, 0.0085, 0.0138), mxBodyMat);
+  lower.position.y = -0.00425;
+  grp.add(lower);
+
+  // Upper MX switch collar above plate (15 x 15 x 2.2 mm)
+  const collar = new THREE.Mesh(new THREE.BoxGeometry(0.0152, 0.0022, 0.0152), mxBodyMat);
+  collar.position.y = 0.0011;
+  grp.add(collar);
+
+  // MX Red cross stem
+  const stemA = new THREE.Mesh(new THREE.BoxGeometry(0.0042, 0.0038, 0.0013), mxStemMat);
+  const stemB = new THREE.Mesh(new THREE.BoxGeometry(0.0013, 0.0038, 0.0042), mxStemMat);
+  stemA.position.y = 0.0035;
+  stemB.position.y = 0.0035;
+  grp.add(stemA, stemB);
+
+  // Blank XDA uniform keycap
+  const cap = new THREE.Mesh(xdaKeycapGeo);
+  cap.position.y = 0.0026;
+  cap.castShadow = true;
+  cap.receiveShadow = true;
+  cap.userData.pickType = 'button';
+  cap.userData.pickId = btnMeta.id;
+  cap.userData.pickPart = 'plunger';
+  grp.add(cap);
+
+  return { group: grp, rim: null, plunger: cap, kind: 'mx' };
+}
+
+// --- Sanwa JLF Lever Assembly (Balltop + Battop) ---
+const batTopProfile = [
+  new THREE.Vector2(0.0062, 0.000),
+  new THREE.Vector2(0.0082, 0.006),
+  new THREE.Vector2(0.0108, 0.016),
+  new THREE.Vector2(0.0138, 0.028),
+  new THREE.Vector2(0.0152, 0.038),
+  new THREE.Vector2(0.0144, 0.045),
+  new THREE.Vector2(0.0112, 0.050),
+  new THREE.Vector2(0.0060, 0.0525),
+  new THREE.Vector2(0.0001, 0.0532),
+];
+const batTopGeo = new THREE.LatheGeometry(batTopProfile, 36);
+
 function buildSanwaJLF(leverMeta, topInnerBottomY, topOuterTopY) {
   const grp = new THREE.Group();
   grp.position.set(leverMeta.x * MM, 0, leverMeta.z * MM);
 
-  // Steel mounting plate (53 x 95 x 1.6 mm) bolted underneath Top Inner
   const plate = new THREE.Mesh(
     new THREE.BoxGeometry(0.053, 0.0016, 0.095),
     new THREE.MeshStandardMaterial({ color: 0xc2c8d2, metalness: 0.88, roughness: 0.25 })
@@ -434,7 +613,6 @@ function buildSanwaJLF(leverMeta, topInnerBottomY, topOuterTopY) {
   plate.position.y = topInnerBottomY - 0.0008;
   grp.add(plate);
 
-  // Black JLF gimbal housing + clear square restrictor gate below plate
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(0.052, 0.022, 0.052),
     new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.6 })
@@ -449,7 +627,6 @@ function buildSanwaJLF(leverMeta, topInnerBottomY, topOuterTopY) {
   gate.position.y = topInnerBottomY - 0.0256;
   grp.add(gate);
 
-  // Internal stainless shaft
   const steelShaft = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0045, 0.0045, 0.044, 20),
     new THREE.MeshStandardMaterial({ color: 0xd0d6e0, metalness: 0.9, roughness: 0.2 })
@@ -457,28 +634,32 @@ function buildSanwaJLF(leverMeta, topInnerBottomY, topOuterTopY) {
   steelShaft.position.y = topOuterTopY + 0.005;
   grp.add(steelShaft);
 
-  // Dustwasher (Ø 40 mm, resting on top outer plate)
   const dust = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.0014, 40));
   dust.position.y = topOuterTopY + 0.0009;
   dust.castShadow = true; dust.receiveShadow = true;
   grp.add(dust);
 
-  // Shaft cover (Ø 11.5 mm)
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.023, 24));
   shaft.position.y = topOuterTopY + 0.0125;
   shaft.castShadow = true;
   grp.add(shaft);
 
-  // Sanwa 35 mm Balltop
+  // 35 mm Balltop
   const balltop = new THREE.Mesh(new THREE.SphereGeometry(0.0175, 36, 28));
   balltop.position.y = topOuterTopY + 0.036;
   balltop.castShadow = true; balltop.receiveShadow = true;
   grp.add(balltop);
 
-  return { group: grp, balltop, dustwasher: dust, shaft };
+  // Classic American Battop (~53 mm tall)
+  const battop = new THREE.Mesh(batTopGeo);
+  battop.position.y = topOuterTopY + 0.020;
+  battop.castShadow = true; battop.receiveShadow = true;
+  grp.add(battop);
+
+  return { group: grp, balltop, battop, dustwasher: dust, shaft };
 }
 
-// --- Allen Pan Head Bolts (M4 Top/Bottom, M3 Sides) — solid silver or solid black ---
+// --- Allen Pan Head Bolts (M4 Top/Bottom, M3 Sides) ---
 const boltSteelMat = new THREE.MeshStandardMaterial({ color: 0xcfd6e0, metalness: 0.88, roughness: 0.24 });
 
 function buildAllenPanHeadProto(headDiamM, headHeightM, hexAcrossFlatsM) {
@@ -486,7 +667,6 @@ function buildAllenPanHeadProto(headDiamM, headHeightM, hexAcrossFlatsM) {
   const r = headDiamM / 2;
   const h = headHeightM;
   const hexR = (hexAcrossFlatsM / 2) / Math.cos(Math.PI / 6);
-  // Pan head with recessed inner bore in the SAME material (no black paint on silver bolts)
   const prof = [
     new THREE.Vector2(hexR, h * 0.45),
     new THREE.Vector2(hexR, h),
@@ -496,12 +676,10 @@ function buildAllenPanHeadProto(headDiamM, headHeightM, hexAcrossFlatsM) {
     new THREE.Vector2(r, 0),
     new THREE.Vector2(0.0001, 0),
   ];
-  // Bottom-to-top profile for outward normals
   const outProf = [...prof].reverse();
   const head = new THREE.Mesh(new THREE.LatheGeometry(outProf, 24), boltSteelMat);
-  head.rotation.x = Math.PI / 2; // local +Z points outward from face
+  head.rotation.x = Math.PI / 2;
   grp.add(head);
-  // Inner hex socket floor (same solid material, recessed slightly so lighting shades it naturally)
   const floor = new THREE.Mesh(new THREE.CircleGeometry(hexR * 1.02, 6), boltSteelMat);
   floor.position.z = h * 0.48;
   grp.add(floor);
@@ -518,7 +696,7 @@ function applyBoltMaterial() {
   document.querySelectorAll('#bolts-row .seg-tab').forEach(b => b.classList.toggle('active', b.dataset.bolts === state.bolts));
 }
 
-// --- Wall-Mounted Modules (+Z = outward from wall, -Z = inward into enclosure) ---
+// --- Wall-Mounted Modules ---
 function buildNeutrikModule(portType, finish) {
   const grp = new THREE.Group();
   const isSilver = finish === 'silver';
@@ -527,12 +705,10 @@ function buildNeutrikModule(portType, finish) {
   const darkBodyMat = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.55, metalness: 0.25 });
   const metalShellMat = new THREE.MeshStandardMaterial({ color: 0xc8ced8, metalness: 0.88, roughness: 0.22 });
 
-  // Outer D-series flange (26 x 31 x 3 mm)
   const flange = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.031, 0.003), flangeMat);
   flange.position.z = 0.0015;
   grp.add(flange);
 
-  // 2 diagonal flange mounting screws
   for (const [sx, sy] of [[-0.0095, 0.012], [0.0095, -0.012]]) {
     const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.0036, 12), metalShellMat);
     sc.rotation.x = Math.PI / 2;
@@ -540,13 +716,11 @@ function buildNeutrikModule(portType, finish) {
     grp.add(sc);
   }
 
-  // Front circular collar
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0110, 0.0110, 0.004, 28), flangeMat);
   ring.rotation.x = Math.PI / 2;
   ring.position.z = 0.0025;
   grp.add(ring);
 
-  // Full internal cylindrical Neutrik feedthrough barrel (Ø23.6 mm × 32 mm inward along -Z)
   const barrelLen = 0.032;
   const barrel = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0118, 0.0118, barrelLen, 28),
@@ -556,12 +730,10 @@ function buildNeutrikModule(portType, finish) {
   barrel.position.z = -barrelLen / 2;
   grp.add(barrel);
 
-  // Internal rear connector shroud at inner end of Neutrik barrel
   const rearPlug = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.006), darkBodyMat);
   rearPlug.position.z = -(barrelLen + 0.003);
   grp.add(rearPlug);
 
-  // External port opening (USB-C vs USB-B)
   const recess = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0088, 0.0088, 0.0044, 24),
     new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.72 })
@@ -611,12 +783,10 @@ function makeRockerCapTexture(ways) {
   g.lineWidth = 6;
   g.lineCap = 'round';
   if (ways === '3way') {
-    // I   O   II
     g.beginPath(); g.moveTo(28, 46); g.lineTo(28, 82); g.stroke();
     g.beginPath(); g.arc(64, 64, 12, 0, Math.PI * 2); g.stroke();
     g.beginPath(); g.moveTo(94, 46); g.lineTo(94, 82); g.moveTo(106, 46); g.lineTo(106, 82); g.stroke();
   } else {
-    // I   O (both crisp and centered!)
     g.beginPath(); g.moveTo(38, 44); g.lineTo(38, 84); g.stroke();
     g.beginPath(); g.arc(88, 64, 14, 0, Math.PI * 2); g.stroke();
   }
@@ -637,13 +807,11 @@ function buildRoundRockerSwitch(ways) {
   });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af5a, metalness: 0.85, roughness: 0.28 });
 
-  // Outer round 23 mm bezel flange (for Ø20 mm panel hole)
   const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0024, 32), bezelMat);
   bezel.rotation.x = Math.PI / 2;
   bezel.position.z = 0.0012;
   grp.add(bezel);
 
-  // Dark inner recess
   const recess = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0090, 0.0090, 0.0028, 28),
     new THREE.MeshStandardMaterial({ color: 0x0d0e12, roughness: 0.7 })
@@ -652,7 +820,6 @@ function buildRoundRockerSwitch(ways) {
   recess.position.z = 0.0014;
   grp.add(recess);
 
-  // Round rocker actuator with crisp I / O or I / O / II texture on outer (+Z) face
   const actHolder = new THREE.Group();
   actHolder.position.z = 0.0028;
   if (ways === '2way') actHolder.rotation.y = 0.16;
@@ -664,7 +831,6 @@ function buildRoundRockerSwitch(ways) {
   actHolder.add(capDisc);
   grp.add(actHolder);
 
-  // Internal cylindrical housing (Ø19.6 mm × 18 mm inward along -Z) + brass spade terminals
   const bodyLen = 0.018;
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0098, 0.0095, bodyLen, 24), bezelMat);
   body.rotation.x = Math.PI / 2;
@@ -680,7 +846,6 @@ function buildRoundRockerSwitch(ways) {
   return grp;
 }
 
-// --- 24 mm Side Arcade Button (18 mm internal barrel along -Z, rim+plunger facing +Z) ---
 function buildSideButton24(colorId) {
   const grp = new THREE.Group();
   const barrel = new THREE.Mesh(
@@ -718,43 +883,83 @@ function buildSideButton24(colorId) {
   return grp;
 }
 
-// --- Build Full SLIM Vewlix 3D Assembly ---
+// --- Preload Shared Assets (PCB, Feet, Default Artworks) ---
+function loadImage(url) {
+  return new Promise((res, rej) => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => res(img); img.onerror = rej; img.src = url;
+  });
+}
+const defaultArtFront = await loadImage('./assets/artworks/Artwork_Front.png').catch(() => null);
+const defaultArtBack = await loadImage('./assets/artworks/Artwork_Back.png').catch(() => null);
+
+let footGeoProto = null;
+try {
+  const feetData = await (await fetch('./assets/models/m4_feet.json')).json();
+  footGeoProto = new THREE.BufferGeometry();
+  const posArr = new Float32Array(feetData.positions.length);
+  for (let i = 0; i < feetData.positions.length; i++) posArr[i] = feetData.positions[i] * MM;
+  footGeoProto.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  footGeoProto.setIndex(feetData.indices);
+  footGeoProto.computeVertexNormals();
+} catch {}
+const footMatProto = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.78, metalness: 0.05 });
+
+let pcbModelProto = null;
+const gltfLoader = new GLTFLoader();
+gltfLoader.load('./assets/models/pcb_abb56.glb', gltf => {
+  pcbModelProto = gltf.scene;
+  pcbModelProto.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  attachPcbMeshIfReady();
+});
+
+// --- Scene Root & Dynamic Assembly Containers ---
 const root = new THREE.Group();
 scene.add(root);
 
 const selectionRings = new THREE.Group();
 root.add(selectionRings);
 
-const faceAssemblies = {}; // { top, bottom, front, back, left, right }
-const buttonSlots = {};
-const clickableTargets = [];
-let rearModulesGroup = new THREE.Group();
-let jlfRig = null;
+const modelGroup = new THREE.Group();
+root.add(modelGroup);
 
-const SIDE_WALLS = ['back', 'front', 'left', 'right'];
+let faceAssemblies = {};
+let buttonSlots = {};
+let clickableTargets = [];
+let jlfRig = null;
+let pcbGroup = new THREE.Group();
+let feetGroup = new THREE.Group();
+let bottomCornerBolts = [];
 
 function getWallFeatures(wall) {
   const usb = (wall === 'back' && state.neutrikType !== 'none')
     ? { type: state.neutrikType, finish: state.neutrikFinish, x: state.usbPos, y: state.neutrikType === 'hole' ? (D.side_height / 2 - 4.0) : 0 }
     : null;
 
+  const halfFB = (D.front_back_width / 2) - 24;
+  const halfLR = (D.left_right_width / 2) - 24;
+  const postFB = Math.abs(layout.side_bolt_xs_front_back?.[0] ?? 170.5);
+
   const rockers = [];
   if (wall === state.rockerSide && state.rockers > 0) {
     const isWide = wall === 'back' || wall === 'front';
+    const midSpan = Math.min(halfFB - 20, Math.max(45, postFB * 0.5));
+    const nearCenter = Math.max(28, postFB * 0.28);
     const mapWide = {
-      left:   state.rockers === 1 ? [-85] : [-110, -70],
-      center: state.rockers === 1 ? [-45] : [-45, 45],
-      right:  state.rockers === 1 ? [85]  : [70, 110],
+      left:   state.rockers === 1 ? [-midSpan] : [-midSpan - 18, -midSpan + 18],
+      center: state.rockers === 1 ? [-nearCenter] : [-nearCenter, nearCenter],
+      right:  state.rockers === 1 ? [midSpan]  : [midSpan - 18, midSpan + 18],
     };
+    const sideOff = Math.min(34, Math.max(20, halfLR - 16));
     const mapSide = {
-      left:   state.rockers === 1 ? [-32] : [-36, -6],
-      center: state.rockers === 1 ? [0]   : [-18, 18],
-      right:  state.rockers === 1 ? [32]  : [6, 36],
+      left:   state.rockers === 1 ? [-sideOff] : [-sideOff - 6, -6],
+      center: state.rockers === 1 ? [0]        : [-16, 16],
+      right:  state.rockers === 1 ? [sideOff]  : [6, sideOff + 6],
     };
     const xs = (isWide ? mapWide : mapSide)[state.rockerPos] || [0];
     for (const x of xs) {
       if (usb && Math.abs(x - usb.x) < 26) continue;
-      rockers.push({ x, y: 0, ways: state.rockerType });
+      rockers.push({ x: Math.round(x), y: 0, ways: state.rockerType });
     }
   }
 
@@ -762,7 +967,10 @@ function getWallFeatures(wall) {
   const wantBtns = state.sideButtons[wall] || 0;
   if (wantBtns > 0) {
     const isWide = wall === 'back' || wall === 'front';
-    const candidates = isWide ? [-125, -90, -55, 55, 90, 125] : [-34, 0, 34];
+    const wideStep = Math.min(35, Math.max(28, (postFB - 26) / 3));
+    const candidates = isWide
+      ? [-3 * wideStep, -2 * wideStep, -1 * wideStep, 1 * wideStep, 2 * wideStep, 3 * wideStep].map(Math.round)
+      : [-(Math.min(36, Math.round(halfLR - 14))), 0, Math.min(36, Math.round(halfLR - 14))];
     for (const x of candidates) {
       if (sideBtns.length >= wantBtns) break;
       if (usb && Math.abs(x - usb.x) < 28) continue;
@@ -776,25 +984,34 @@ function getWallFeatures(wall) {
 function createFaceShapes(face) {
   if (face === 'top') {
     const inner = roundedRectShape(W, DEP, CR);
-    const outer = roundedRectShape(W, DEP, CR);
-    const art = roundedRectShape(W - 0.001, DEP - 0.001, Math.max(0.001, CR - 0.0005));
+    const outer = roundedRectShape(OW, ODEP, CR);
+    const art = roundedRectShape(OW - 0.001, ODEP - 0.001, Math.max(0.001, CR - 0.0005));
     for (const p of layout.posts) {
       punchCircle(inner, p.x * MM, -p.z * MM, 0.0032);
       punchCircle(outer, p.x * MM, -p.z * MM, 0.0032);
       punchCircle(art, p.x * MM, -p.z * MM, 0.0036);
     }
     for (const b of layout.buttons) {
-      punchCircle(inner, b.x * MM, -b.z * MM, b.inner_hole_mm * MM);
-      punchCircle(outer, b.x * MM, -b.z * MM, b.outer_hole_mm * MM);
-      punchCircle(art, b.x * MM, -b.z * MM, b.outer_hole_mm * MM);
+      if (b.kind === 'mx') {
+        punchRect(inner, b.x * MM, -b.z * MM, b.inner_hole_mm * MM, b.inner_hole_mm * MM);
+        punchRect(outer, b.x * MM, -b.z * MM, b.outer_hole_mm * MM, b.outer_hole_mm * MM);
+        punchRect(art,   b.x * MM, -b.z * MM, b.outer_hole_mm * MM, b.outer_hole_mm * MM);
+      } else {
+        punchCircle(inner, b.x * MM, -b.z * MM, b.inner_hole_mm * MM);
+        punchCircle(outer, b.x * MM, -b.z * MM, b.outer_hole_mm * MM);
+        punchCircle(art,   b.x * MM, -b.z * MM, b.outer_hole_mm * MM);
+      }
     }
-    punchCircle(inner, layout.lever.x * MM, -layout.lever.z * MM, layout.lever.shaft_hole_mm * MM);
-    punchCircle(outer, layout.lever.x * MM, -layout.lever.z * MM, layout.lever.shaft_hole_mm * MM);
-    punchCircle(art, layout.lever.x * MM, -layout.lever.z * MM, layout.lever.shaft_hole_mm * MM);
-    // Countersunk JLF & PCB mount holes on Top Inner ONLY (hidden beneath artwork & Top Outer)
-    for (const h of layout.lever.mount_holes) punchCircle(inner, h.x * MM, -h.z * MM, h.diam * MM);
-    for (const h of layout.pcb.mount_holes) punchCircle(inner, h.x * MM, -h.z * MM, h.diam * MM);
-    return { inner, outer, art, w: W, h: DEP };
+    if (layout.lever) {
+      punchCircle(inner, layout.lever.x * MM, -layout.lever.z * MM, layout.lever.shaft_hole_mm * MM);
+      punchCircle(outer, layout.lever.x * MM, -layout.lever.z * MM, layout.lever.shaft_hole_mm * MM);
+      punchCircle(art,   layout.lever.x * MM, -layout.lever.z * MM, layout.lever.shaft_hole_mm * MM);
+      for (const h of layout.lever.mount_holes) punchCircle(inner, h.x * MM, -h.z * MM, h.diam * MM);
+    }
+    if ((layout.pcb?.mount_surface ?? 'top') === 'top') {
+      for (const h of (layout.pcb?.mount_holes ?? [])) punchCircle(inner, h.x * MM, -h.z * MM, h.diam * MM);
+    }
+    return { inner, outer, art, w: OW, h: ODEP };
   }
   if (face === 'bottom') {
     const inner = roundedRectShape(W, DEP, CR);
@@ -805,6 +1022,9 @@ function createFaceShapes(face) {
       punchCircle(outer, p.x * MM, -p.z * MM, 0.0032);
       punchCircle(art, p.x * MM, -p.z * MM, 0.0036);
     }
+    if (layout.pcb?.mount_surface === 'bottom') {
+      for (const h of (layout.pcb?.mount_holes ?? [])) punchCircle(inner, h.x * MM, -h.z * MM, h.diam * MM);
+    }
     return { inner, outer, art, w: W, h: DEP };
   }
   const isWide = face === 'front' || face === 'back';
@@ -812,7 +1032,9 @@ function createFaceShapes(face) {
   const inner = roundedRectShape(pw, SH, 0);
   const outer = roundedRectShape(pw, SH, 0);
   const art = roundedRectShape(pw - 0.001, SH - 0.001, 0);
-  const boltXs = isWide ? [-170.5, 0, 170.5] : [-66.5, 66.5];
+  const boltXs = isWide
+    ? (layout.side_bolt_xs_front_back ?? [-170.5, 0, 170.5])
+    : (layout.side_bolt_xs_left_right ?? [-66.5, 66.5]);
   for (const px of boltXs) {
     for (const py of layout.side_bolt_y_offsets_mm) {
       punchCircle(inner, px * MM, py * MM, 0.0032);
@@ -823,26 +1045,25 @@ function createFaceShapes(face) {
   const feats = getWallFeatures(face);
   if (feats.usb) {
     if (feats.usb.type === 'hole') {
-      // 10 × 8 mm pass-through hole flush with the underside of the two top layers (0.25mm triangulation guard)
       const hy = (D.side_height / 2 - 4.25) * MM;
       punchRect(inner, feats.usb.x * MM, hy, 0.010, 0.008);
       punchRect(outer, feats.usb.x * MM, hy, 0.010, 0.008);
-      punchRect(art, feats.usb.x * MM, hy, 0.010, 0.008);
+      punchRect(art,   feats.usb.x * MM, hy, 0.010, 0.008);
     } else {
       punchCircle(inner, feats.usb.x * MM, 0, 0.024);
       punchCircle(outer, feats.usb.x * MM, 0, 0.024);
-      punchCircle(art, feats.usb.x * MM, 0, 0.024);
+      punchCircle(art,   feats.usb.x * MM, 0, 0.024);
     }
   }
   for (const r of feats.rockers) {
     punchCircle(inner, r.x * MM, r.y * MM, 0.020);
     punchCircle(outer, r.x * MM, r.y * MM, 0.020);
-    punchCircle(art, r.x * MM, r.y * MM, 0.020);
+    punchCircle(art,   r.x * MM, r.y * MM, 0.020);
   }
   for (const sb of feats.sideBtns) {
     punchCircle(inner, sb.x * MM, sb.y * MM, 0.024);
     punchCircle(outer, sb.x * MM, sb.y * MM, 0.024);
-    punchCircle(art, sb.x * MM, sb.y * MM, 0.024);
+    punchCircle(art,   sb.x * MM, sb.y * MM, 0.024);
   }
   return { inner, outer, art, w: pw, h: SH };
 }
@@ -854,10 +1075,11 @@ function buildFaceAssembly(face) {
   const outerMesh = makePanelMesh(outer, TH);
   const artObj = makeArtSheet(art, w, h, face === 'bottom');
 
-  // Attach Allen M3 pan head bolts & wall-mounted modules to side outer panels
   if (SIDE_WALLS.includes(face)) {
     const isWide = face === 'front' || face === 'back';
-    const boltXs = isWide ? [-170.5, 0, 170.5] : [-66.5, 66.5];
+    const boltXs = isWide
+      ? (layout.side_bolt_xs_front_back ?? [-170.5, 0, 170.5])
+      : (layout.side_bolt_xs_left_right ?? [-66.5, 66.5]);
     for (const px of boltXs) {
       for (const py of layout.side_bolt_y_offsets_mm) {
         const b = m3PanHeadProto.clone();
@@ -883,147 +1105,162 @@ function buildFaceAssembly(face) {
     }
   }
 
-  // In local face coordinates, +Z points OUTWARD from the box:
-  // inner spans z = [0, TH], art sits at z = TH + 0.0001, outer spans z = [TH, 2*TH]
   innerMesh.position.z = 0;
   artObj.group.position.z = TH + 0.0001;
   outerMesh.position.z = TH;
   holder.add(innerMesh, artObj.group, outerMesh);
 
-  const midY = TH * 2 + SH / 2; // 0.006 + 0.0255 = 0.0315
+  const midY = TH * 2 + SH / 2;
   let explodeDir = new THREE.Vector3(0, 1, 0);
   if (face === 'top') {
     holder.rotation.x = -Math.PI / 2;
-    holder.position.set(0, TH * 2 + SH, 0); // y = 0.057 -> outer top = 0.063
+    holder.position.set(0, TH * 2 + SH, 0);
     explodeDir.set(0, 1, 0);
   } else if (face === 'bottom') {
     holder.rotation.x = Math.PI / 2;
-    holder.position.set(0, TH * 2, 0); // y = 0.006 -> outer bottom = 0.000
+    holder.position.set(0, TH * 2, 0);
     explodeDir.set(0, -1, 0);
   } else if (face === 'front') {
-    holder.position.set(0, midY, LRW / 2); // z = +0.074 -> outer = +0.080
+    holder.position.set(0, midY, LRW / 2);
     explodeDir.set(0, 0, 1);
   } else if (face === 'back') {
     holder.rotation.y = Math.PI;
-    holder.position.set(0, midY, -LRW / 2); // z = -0.074 -> outer = -0.080
+    holder.position.set(0, midY, -LRW / 2);
     explodeDir.set(0, 0, -1);
   } else if (face === 'right') {
     holder.rotation.y = Math.PI / 2;
-    holder.position.set(FBW / 2 - TH * 2, midY, 0); // x = +0.178 -> outer = +0.184
+    holder.position.set(FBW / 2 - TH * 2, midY, 0);
     explodeDir.set(1, 0, 0);
   } else if (face === 'left') {
     holder.rotation.y = -Math.PI / 2;
-    holder.position.set(-(FBW / 2 - TH * 2), midY, 0); // x = -0.178 -> outer = -0.184
+    holder.position.set(-(FBW / 2 - TH * 2), midY, 0);
     explodeDir.set(-1, 0, 0);
   }
 
   return { face, holder, innerMesh, outerMesh, artObj, basePos: holder.position.clone(), explodeDir, wMm: Math.round(w * 1000), hMm: Math.round(h * 1000) };
 }
 
+function attachPcbMeshIfReady() {
+  if (!pcbModelProto || !pcbGroup) return;
+  const old = pcbGroup.getObjectByName('abb56-pcb-mesh');
+  if (old) pcbGroup.remove(old);
+  const holes = layout.pcb?.mount_holes ?? [];
+  if (!holes.length) return;
+  const cx = holes.reduce((s, h) => s + h.x, 0) / holes.length;
+  const cz = holes.reduce((s, h) => s + h.z, 0) / holes.length;
+  const pcbClone = pcbModelProto.clone(true);
+  pcbClone.name = 'abb56-pcb-mesh';
+  const topInnerBotY = TH * 2 + SH;
+  if (layout.pcb?.mount_surface === 'bottom') {
+    pcbClone.rotation.x = Math.PI;
+    pcbClone.position.set(cx * MM, TH * 2 + 0.003, cz * MM);
+  } else {
+    pcbClone.position.set(cx * MM, topInnerBotY - 0.003, cz * MM);
+  }
+  pcbGroup.add(pcbClone);
+}
+
 function rebuildSideWallsAndModules() {
   for (const wall of SIDE_WALLS) {
-    if (faceAssemblies[wall]) root.remove(faceAssemblies[wall].holder);
+    if (faceAssemblies[wall]) modelGroup.remove(faceAssemblies[wall].holder);
     faceAssemblies[wall] = buildFaceAssembly(wall);
-    root.add(faceAssemblies[wall].holder);
+    modelGroup.add(faceAssemblies[wall].holder);
   }
   applyCaseMaterials();
   for (const wall of SIDE_WALLS) applyFaceArtwork(wall);
   applyExplode(motion.explodeCurrent);
 }
 
-// Build static internal frame + 6 faces + buttons + JLF
-for (const face of FACES) {
-  faceAssemblies[face] = buildFaceAssembly(face);
-  root.add(faceAssemblies[face].holder);
-}
+function rebuildEntireModel() {
+  while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
+  faceAssemblies = {};
+  buttonSlots = {};
+  clickableTargets = [];
+  jlfRig = null;
+  bottomCornerBolts = [];
 
-// 6 MakerBeam XL 15x15x50 mm vertical corner & center posts
-const postsGroup = new THREE.Group();
-const postProto = buildMakerBeamXL(D.post_height * MM);
-for (const p of layout.posts) {
-  const post = postProto.clone();
-  post.position.set(p.x * MM, TH * 2, p.z * MM);
-  postsGroup.add(post);
-}
-root.add(postsGroup);
-
-// Real Ultra Arcade ABB 5.6 PCB mounted under Top Inner on 4× 3 mm brass hex standoffs
-const pcbGroup = new THREE.Group();
-const standoffMat = new THREE.MeshStandardMaterial({ color: 0xd4af5a, metalness: 0.85, roughness: 0.28 });
-const standoffGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.003, 6);
-const topInnerBotY = TH * 2 + SH; // 0.057 m
-for (const h of layout.pcb.mount_holes) {
-  const so = new THREE.Mesh(standoffGeo, standoffMat);
-  so.position.set(h.x * MM, topInnerBotY - 0.0015, h.z * MM);
-  pcbGroup.add(so);
-}
-root.add(pcbGroup);
-new GLTFLoader().load('./assets/models/pcb_abb56.glb', gltf => {
-  const pcbModel = gltf.scene;
-  pcbModel.position.set(0.07923, topInnerBotY - 0.003, 0.03472);
-  pcbModel.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  pcbGroup.add(pcbModel);
-});
-
-// Stainless Allen M4 pan head bolts on top & bottom MakerBeam holes
-const bottomCornerBolts = [];
-for (const p of layout.posts) {
-  const topBolt = m4PanHeadProto.clone();
-  topBolt.position.set(p.x * MM, -p.z * MM, TH);
-  faceAssemblies.top.outerMesh.add(topBolt);
-
-  const botBolt = m4PanHeadProto.clone();
-  botBolt.position.set(p.x * MM, -p.z * MM, TH);
-  faceAssemblies.bottom.outerMesh.add(botBolt);
-  if (Math.abs(p.x) > 10) bottomCornerBolts.push(botBolt);
-}
-
-// Optional M4 Enclosure Feet (loaded directly from M4Feet.3mf mesh)
-const feetGroup = new THREE.Group();
-faceAssemblies.bottom.outerMesh.add(feetGroup);
-try {
-  const feetData = await (await fetch('./assets/models/m4_feet.json')).json();
-  const footGeo = new THREE.BufferGeometry();
-  const posArr = new Float32Array(feetData.positions.length);
-  for (let i = 0; i < feetData.positions.length; i++) posArr[i] = feetData.positions[i] * MM;
-  footGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-  footGeo.setIndex(feetData.indices);
-  footGeo.computeVertexNormals();
-  const footMat = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.78, metalness: 0.05 });
-  for (const p of layout.posts) {
-    if (Math.abs(p.x) < 10) continue; // 4 corners only
-    const foot = new THREE.Mesh(footGeo, footMat);
-    foot.position.set(p.x * MM, -p.z * MM, TH);
-    foot.castShadow = true;
-    foot.receiveShadow = true;
-    feetGroup.add(foot);
+  // 6 Faces
+  for (const face of FACES) {
+    faceAssemblies[face] = buildFaceAssembly(face);
+    modelGroup.add(faceAssemblies[face].holder);
   }
-} catch {}
 
-function applyFeetVisibility() {
-  feetGroup.visible = !!state.feet;
-  // When feet are mounted, the 4 corner M4 bolts sit recessed inside the feet
-  for (const b of bottomCornerBolts) b.position.z = state.feet ? TH + 0.0022 : TH;
-  shadowPlane.position.y = state.feet ? -0.0072 : -0.001;
-  document.querySelectorAll('#feet-row .seg-tab').forEach(b => b.classList.toggle('active', (b.dataset.feet === 'on') === !!state.feet));
+  // 6 MakerBeam XL vertical posts
+  const postsGroup = new THREE.Group();
+  for (const p of layout.posts) {
+    const post = postProto.clone();
+    post.position.set(p.x * MM, TH * 2, p.z * MM);
+    postsGroup.add(post);
+  }
+  modelGroup.add(postsGroup);
+
+  // ABB 5.6 PCB on 4x 3mm brass hex standoffs
+  pcbGroup = new THREE.Group();
+  const standoffMat = new THREE.MeshStandardMaterial({ color: 0xd4af5a, metalness: 0.85, roughness: 0.28 });
+  const standoffGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.003, 6);
+  const topInnerBotY = TH * 2 + SH;
+  const isBottomPcb = layout.pcb?.mount_surface === 'bottom';
+  for (const h of (layout.pcb?.mount_holes ?? [])) {
+    const so = new THREE.Mesh(standoffGeo, standoffMat);
+    so.position.set(h.x * MM, isBottomPcb ? (TH * 2 + 0.0015) : (topInnerBotY - 0.0015), h.z * MM);
+    pcbGroup.add(so);
+  }
+  modelGroup.add(pcbGroup);
+  attachPcbMeshIfReady();
+
+  // M4 Pan Head Bolts on top & bottom
+  for (const p of layout.posts) {
+    const topBolt = m4PanHeadProto.clone();
+    topBolt.position.set(p.x * MM, -p.z * MM, TH);
+    faceAssemblies.top.outerMesh.add(topBolt);
+
+    const botBolt = m4PanHeadProto.clone();
+    botBolt.position.set(p.x * MM, -p.z * MM, TH);
+    faceAssemblies.bottom.outerMesh.add(botBolt);
+    if (Math.abs(p.x) > 10) bottomCornerBolts.push(botBolt);
+  }
+
+  // M4 Feet
+  feetGroup = new THREE.Group();
+  faceAssemblies.bottom.outerMesh.add(feetGroup);
+  if (footGeoProto) {
+    for (const p of layout.posts) {
+      if (Math.abs(p.x) < 10) continue;
+      const foot = new THREE.Mesh(footGeoProto, footMatProto);
+      foot.position.set(p.x * MM, -p.z * MM, TH);
+      foot.castShadow = true;
+      foot.receiveShadow = true;
+      feetGroup.add(foot);
+    }
+  }
+
+  // Top Buttons & MX Keys
+  const topOuterY = TH * 2 + SH + TH * 2;
+  const buttonsGroup = new THREE.Group();
+  for (const b of layout.buttons) {
+    const rig = b.kind === 'mx' ? buildCherryMxXdaKey(b) : buildArcadeButton(b);
+    rig.group.position.set(b.x * MM, topOuterY, b.z * MM);
+    rig.group.userData.baseY = topOuterY;
+    buttonsGroup.add(rig.group);
+    buttonSlots[b.id] = { ...rig, meta: b };
+    if (rig.rim) clickableTargets.push(rig.rim);
+    clickableTargets.push(rig.plunger);
+  }
+  modelGroup.add(buttonsGroup);
+
+  // Optional Sanwa JLF Lever
+  if (layout.lever) {
+    jlfRig = buildSanwaJLF(layout.lever, topInnerBotY, topOuterY);
+    modelGroup.add(jlfRig.group);
+  }
+
+  applyBoltMaterial();
+  applyFeetVisibility();
+  for (const f of FACES) applyFaceArtwork(f);
+  applyAllButtonMaterials();
+  applyLeverMaterials();
+  applyExplode(motion.explodeCurrent);
 }
-
-// 8 Sanwa 30mm Buttons
-const topOuterY = TH * 2 + SH + TH * 2; // 0.063
-const buttonsGroup = new THREE.Group();
-for (const b of layout.buttons) {
-  const rig = buildSanwaButton30(b);
-  rig.group.position.set(b.x * MM, topOuterY, b.z * MM);
-  rig.group.userData.baseY = topOuterY;
-  buttonsGroup.add(rig.group);
-  buttonSlots[b.id] = { ...rig, meta: b };
-  clickableTargets.push(rig.rim, rig.plunger);
-}
-root.add(buttonsGroup);
-
-// Sanwa JLF Lever
-jlfRig = buildSanwaJLF(layout.lever, TH * 2 + SH, topOuterY);
-root.add(jlfRig.group);
 
 // --- Materials & Artwork ---
 function makeAcrylicMatSet(spec) {
@@ -1092,16 +1329,6 @@ function applyCaseMaterials() {
   document.getElementById('acrylic-selected-info').lastElementChild.textContent = `${state.acrylic.code} · ${loc(state.acrylic)}`;
 }
 
-// Preload default Ultra Arcade artwork
-function loadImage(url) {
-  return new Promise((res, rej) => {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => res(img); img.onerror = rej; img.src = url;
-  });
-}
-const defaultArtFront = await loadImage('./assets/artworks/Artwork_Front.png').catch(() => null);
-const defaultArtBack = await loadImage('./assets/artworks/Artwork_Back.png').catch(() => null);
-
 function applyFaceArtwork(face) {
   const fa = faceAssemblies[face];
   if (!fa) return;
@@ -1145,15 +1372,29 @@ function applyAllButtonMaterials() {
   for (const b of layout.buttons) {
     const slot = buttonSlots[b.id];
     const st = state.buttons[b.id];
-    slot.rim.material = makeArcadeMat(st.rim, false);
+    if (!slot || !st) continue;
+    if (slot.rim) slot.rim.material = makeArcadeMat(st.rim, false);
     slot.plunger.material = makeArcadeMat(st.plunger, false);
   }
 }
 
 function applyLeverMaterials() {
-  jlfRig.balltop.material = makeArcadeMat(state.lever.balltop, true);
+  if (!jlfRig) return;
+  const topMat = makeArcadeMat(state.lever.balltop, true);
+  jlfRig.balltop.material = topMat;
+  jlfRig.battop.material = topMat;
+  jlfRig.balltop.visible = state.lever.topType !== 'battop';
+  jlfRig.battop.visible = state.lever.topType === 'battop';
   jlfRig.dustwasher.material = makeArcadeMat(state.lever.dustwasher, false);
   jlfRig.shaft.material = makeArcadeMat(state.lever.shaft, false);
+  document.querySelectorAll('#lever-top-row .seg-tab').forEach(b => b.classList.toggle('active', b.dataset.ltop === state.lever.topType));
+}
+
+function applyFeetVisibility() {
+  if (feetGroup) feetGroup.visible = !!state.feet;
+  for (const b of bottomCornerBolts) b.position.z = state.feet ? TH + 0.0022 : TH;
+  shadowPlane.position.y = state.feet ? -0.0072 : -0.001;
+  document.querySelectorAll('#feet-row .seg-tab').forEach(b => b.classList.toggle('active', (b.dataset.feet === 'on') === !!state.feet));
 }
 
 // --- Exploded View ---
@@ -1169,10 +1410,13 @@ function applyExplode(e) {
   }
   for (const b of layout.buttons) {
     const slot = buttonSlots[b.id];
-    slot.group.position.y = slot.group.userData.baseY + e * 0.095;
+    if (slot) slot.group.position.y = slot.group.userData.baseY + e * 0.095;
   }
   if (jlfRig) jlfRig.group.position.y = e * 0.048;
-  pcbGroup.position.y = e * 0.048;
+  if (pcbGroup) {
+    const dir = layout.pcb?.mount_surface === 'bottom' ? -1 : 1;
+    pcbGroup.position.y = e * 0.048 * dir;
+  }
   updateSelectionRings();
 }
 
@@ -1180,25 +1424,102 @@ function updateSelectionRings() {
   while (selectionRings.children.length) selectionRings.remove(selectionRings.children[0]);
   if (state.step !== 3) return;
   const ids = getTargetButtonIds();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffd000, side: THREE.DoubleSide });
   for (const id of ids) {
     const slot = buttonSlots[id];
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.0175, 0.0195, 36),
-      new THREE.MeshBasicMaterial({ color: 0xffd000, side: THREE.DoubleSide })
-    );
+    if (!slot) continue;
+    let ring;
+    if (slot.meta.kind === 'mx') {
+      const outer = roundedRectShape(0.0215, 0.0215, 0.002);
+      punchRect(outer, 0, 0, 0.0185, 0.0185);
+      ring = new THREE.Mesh(new THREE.ShapeGeometry(outer), mat);
+    } else {
+      const rIn = slot.meta.size_mm === 24 ? 0.0140 : 0.0175;
+      const rOut = slot.meta.size_mm === 24 ? 0.0158 : 0.0195;
+      ring = new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, 36), mat);
+    }
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(slot.meta.x * MM, slot.group.position.y + 0.004, slot.meta.z * MM);
+    ring.position.set(slot.meta.x * MM, slot.group.position.y + (slot.meta.kind === 'mx' ? 0.0125 : 0.004), slot.meta.z * MM);
     selectionRings.add(ring);
   }
 }
 
 function getTargetButtonIds() {
   if (state.btnTarget === 'all') return layout.buttons.map(b => b.id);
-  if (state.btnTarget.startsWith('btn:')) return [state.btnTarget.slice(4)];
+  if (state.btnTarget.startsWith('btn:')) {
+    const id = state.btnTarget.slice(4);
+    return buttonSlots[id] ? [id] : layout.buttons.map(b => b.id);
+  }
   return layout.buttons.filter(b => b.group === state.btnTarget).map(b => b.id);
 }
 
 // --- UI Renderers ---
+function renderUsbPresetButtons() {
+  const wrap = document.getElementById('neutrik-pos-row');
+  const presets = layout.usb_presets ?? [-125, -85, -45, 45, 85, 125];
+  const labels = t('usbPosLabels');
+  if (!presets.includes(state.usbPos)) {
+    // Pick nearest preset to current usbPos
+    state.usbPos = presets.reduce((best, x) => Math.abs(x - state.usbPos) < Math.abs(best - state.usbPos) ? x : best, presets[1] ?? presets[0]);
+  }
+  wrap.innerHTML = '';
+  presets.forEach((pos, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'pill-btn' + (pos === state.usbPos ? ' active' : '');
+    btn.dataset.npos = String(pos);
+    btn.textContent = labels[idx] ?? `${pos} mm`;
+    btn.onclick = () => {
+      state.usbPos = pos;
+      syncModuleControlsUI();
+      rebuildSideWallsAndModules();
+      glideCamera('back');
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function syncLayoutSpecificUI() {
+  document.getElementById('viewer-model').textContent = `${model.enclosureShort} · ${loc(model.layoutName)}`;
+  document.title = `${t('pageTitle')} — ${model.enclosureShort} ${loc(model.layoutName)}`;
+  encSelect.value = model.enclosure;
+  populateLayoutDropdown(model.enclosure, model.layoutId);
+
+  // Lever card visibility + Step 4 label
+  const hasLever = !!layout.lever;
+  document.getElementById('lever-card').classList.toggle('hidden-block', !hasLever);
+  document.getElementById('step-hardware-label').textContent = hasLever ? t('stepHardware') : t('stepModules');
+
+  // Directions button visibility in Step 3
+  const hasDirs = layout.buttons.some(b => b.group === 'directions');
+  document.getElementById('btn-grp-dir').classList.toggle('hidden-block', !hasDirs);
+  if (state.btnTarget === 'directions' && !hasDirs) state.btnTarget = 'all';
+  if (state.btnTarget.startsWith('btn:') && !buttonSlots[state.btnTarget.slice(4)]) state.btnTarget = 'all';
+
+  document.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.target === state.btnTarget));
+  updateButtonTargetHeader();
+  renderUsbPresetButtons();
+  syncModuleControlsUI();
+  renderFaceArtUI();
+  renderButtonSwatches();
+  if (hasLever) renderLeverSwatches();
+  if (state.step === 5) updateReview();
+}
+
+function updateButtonTargetHeader() {
+  const ids = getTargetButtonIds();
+  const labelEl = document.getElementById('btn-target-label');
+  if (state.btnTarget === 'all') labelEl.textContent = `${t('grpAll')} (${ids.length})`;
+  else if (state.btnTarget.startsWith('btn:')) labelEl.textContent = state.btnTarget.slice(4);
+  else {
+    const activeBtn = document.querySelector(`#btn-group-row .pill-btn[data-target="${state.btnTarget}"]`);
+    labelEl.textContent = activeBtn ? `${activeBtn.textContent} (${ids.length})` : `${ids.length}`;
+  }
+  const allMx = ids.length > 0 && ids.every(id => buttonSlots[id]?.meta.kind === 'mx');
+  document.getElementById('btn-part-tabs').classList.toggle('hidden-block', allMx);
+  document.getElementById('btn-part-heading').textContent = allMx ? t('btnPartKeycap') : t('btnPartTitle');
+  if (allMx) state.btnPart = 'plunger';
+}
+
 function renderAcrylicSwatches() {
   const wrap = document.getElementById('acrylic-swatches');
   wrap.innerHTML = '';
@@ -1219,6 +1540,7 @@ function renderAcrylicSwatches() {
 function renderFaceArtUI() {
   const f = state.activeFace;
   const fa = faceAssemblies[f];
+  if (!fa) return;
   const fState = state.faces[f];
   document.querySelectorAll('#art-face-grid .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.face === f));
   document.getElementById('face-dims-tag').textContent = `${fa.wMm} × ${fa.hMm} mm`;
@@ -1235,18 +1557,22 @@ function renderFaceArtUI() {
 }
 
 function renderButtonSwatches() {
+  updateButtonTargetHeader();
   const wrap = document.getElementById('btn-swatches');
   wrap.innerHTML = '';
   const ids = getTargetButtonIds();
-  const vals = ids.map(id => state.buttons[id][state.btnPart]);
-  const same = vals.every(v => v === vals[0]) ? vals[0] : null;
+  const vals = ids.map(id => state.buttons[id]?.[state.btnPart] ?? 'white');
+  const same = vals.length && vals.every(v => v === vals[0]) ? vals[0] : null;
   for (const c of ARCADE_COLORS) {
     const b = document.createElement('button');
     b.className = 'swatch' + (c.clear ? ' clear-swatch' : '') + (same === c.id ? ' active' : '');
     if (!c.clear) b.style.background = c.hex;
     b.title = loc(c);
     b.onclick = () => {
-      for (const id of ids) state.buttons[id][state.btnPart] = c.id;
+      for (const id of ids) {
+        if (state.buttons[id]) state.buttons[id][state.btnPart] = c.id;
+      }
+      if (state.btnTarget === 'all') state.defaultBtnColors[state.btnPart] = c.id;
       applyAllButtonMaterials();
       renderButtonSwatches();
     };
@@ -1308,14 +1634,22 @@ function updateReview() {
   const sideSummary = totalSide === 0
     ? '0'
     : `${totalSide}× 24 mm (${SIDE_WALLS.filter(w => state.sideButtons[w] > 0).map(w => `${t(FACE_KEY[w])}:${state.sideButtons[w]}`).join(', ')})`;
+
   const rows = [
-    [t('sumModel'), `${model.name} (${D.width}×${D.depth}×${D.total_height} mm)`],
+    [t('sumModel'), `${model.enclosureName} · ${loc(model.layoutName)} (${D.width}×${D.depth}×${D.total_height} mm)`],
+    [t('sumControls'), loc(model.description)],
     [t('sumCase'), `${state.acrylic.code} · ${loc(state.acrylic)} · ${state.bolts === 'black' ? t('colorBlack') : t('colorSilver')} · ${state.feet ? t('feetOn') : t('feetOff')}`],
     [t('sumFrame'), t('sumFrameVal')],
-    [t('sumLever'), `${cName(state.lever.balltop)} / ${cName(state.lever.dustwasher)} / ${cName(state.lever.shaft)}`],
+  ];
+  if (layout.lever) {
+    const topLabel = state.lever.topType === 'battop' ? t('styleBattop') : t('styleBalltop');
+    rows.push([t('sumLever'), `${topLabel}: ${cName(state.lever.balltop)} / ${cName(state.lever.dustwasher)} / ${cName(state.lever.shaft)}`]);
+  }
+  rows.push(
     [t('sumModules'), `USB: ${neutrikTxt} · Rockers: ${rockerTxt} · Lat.: ${sideSummary}`],
     [t('sumArt'), artFaces.length ? artFaces.join(' · ') : t('artNone')],
-  ];
+  );
+
   document.getElementById('build-summary').replaceChildren(...rows.flatMap(([k, v]) => {
     const dt = document.createElement('dt'); dt.textContent = k;
     const dd = document.createElement('dd'); dd.textContent = v;
@@ -1331,10 +1665,47 @@ function goToStep(stepNum) {
   document.getElementById('btn-next-step').classList.toggle('hidden-block', state.step === 5);
   document.getElementById('download-build').classList.toggle('hidden-block', state.step !== 5);
   if (state.step === 3) glideCamera('top');
-  else if (state.step === 4) glideCamera('hero');
+  else if (state.step === 4) glideCamera(layout.lever ? 'hero' : 'back');
   else if (state.step === 5) updateReview();
   updateSelectionRings();
 }
+
+// --- Live Switching Between Enclosures & Layouts ---
+async function switchToModel(targetItem, instantCam = false) {
+  if (!targetItem) return;
+  model = targetItem;
+  layout = await fetchLayout(model);
+  updateDimensionGlobals();
+  syncButtonsStateForLayout(true);
+
+  if (layout.lever && !state.lever.topOverridden) {
+    state.lever.topType = layout.lever.default_top || 'balltop';
+  }
+  if (!layout.usb_presets?.includes(state.usbPos)) {
+    state.usbPos = layout.usb_default_x ?? layout.usb_presets?.[1] ?? -85;
+  }
+
+  rebuildEntireModel();
+  syncLayoutSpecificUI();
+  updateSelectionRings();
+
+  // Keep URL synced without reloading
+  const url = new URL(location.href);
+  url.searchParams.set('model', model.id);
+  url.searchParams.delete('enclosure');
+  history.replaceState(null, '', url.href);
+
+  if (instantCam) glideCamera('hero', true);
+}
+
+encSelect.onchange = async () => {
+  const next = populateLayoutDropdown(encSelect.value, model.layoutId);
+  await switchToModel(next, false);
+};
+laySelect.onchange = async () => {
+  const next = catalog.find(m => m.enclosure === encSelect.value && m.layoutId === laySelect.value);
+  await switchToModel(next, false);
+};
 
 // --- Face 1:1 mm SVG Template Export ---
 function downloadFaceTemplateSVG() {
@@ -1346,13 +1717,28 @@ function downloadFaceTemplateSVG() {
   if (f === 'top' || f === 'bottom') {
     for (const p of layout.posts) holes.push(`<circle cx="${(cx + p.x).toFixed(2)}" cy="${(cy + p.z).toFixed(2)}" r="1.6" />`);
     if (f === 'top') {
-      for (const b of layout.buttons) holes.push(`<circle cx="${(cx + b.x).toFixed(2)}" cy="${(cy + b.z).toFixed(2)}" r="${(b.outer_hole_mm / 2).toFixed(2)}" />`);
-      holes.push(`<circle cx="${(cx + layout.lever.x).toFixed(2)}" cy="${(cy + layout.lever.z).toFixed(2)}" r="${(layout.lever.shaft_hole_mm / 2).toFixed(2)}" />`);
+      for (const b of layout.buttons) {
+        if (b.kind === 'mx') {
+          const s = b.outer_hole_mm;
+          holes.push(`<rect x="${(cx + b.x - s / 2).toFixed(2)}" y="${(cy + b.z - s / 2).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" />`);
+        } else {
+          holes.push(`<circle cx="${(cx + b.x).toFixed(2)}" cy="${(cy + b.z).toFixed(2)}" r="${(b.outer_hole_mm / 2).toFixed(2)}" />`);
+        }
+      }
+      if (layout.lever) {
+        holes.push(`<circle cx="${(cx + layout.lever.x).toFixed(2)}" cy="${(cy + layout.lever.z).toFixed(2)}" r="${(layout.lever.shaft_hole_mm / 2).toFixed(2)}" />`);
+      }
     }
-  } else if (f === 'front' || f === 'back') {
-    for (const px of [-170.5, 0, 170.5]) for (const py of layout.side_bolt_y_offsets_mm) holes.push(`<circle cx="${(cx + px).toFixed(2)}" cy="${(cy + py).toFixed(2)}" r="1.6" />`);
   } else {
-    for (const px of [-66.5, 66.5]) for (const py of layout.side_bolt_y_offsets_mm) holes.push(`<circle cx="${(cx + px).toFixed(2)}" cy="${(cy + py).toFixed(2)}" r="1.6" />`);
+    const isWide = f === 'front' || f === 'back';
+    const boltXs = isWide
+      ? (layout.side_bolt_xs_front_back ?? [-170.5, 0, 170.5])
+      : (layout.side_bolt_xs_left_right ?? [-66.5, 66.5]);
+    for (const px of boltXs) {
+      for (const py of layout.side_bolt_y_offsets_mm) {
+        holes.push(`<circle cx="${(cx + px).toFixed(2)}" cy="${(cy + py).toFixed(2)}" r="1.6" />`);
+      }
+    }
   }
   const rx = (f === 'top' || f === 'bottom') ? layout.corner_radius_mm : 0;
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
@@ -1380,8 +1766,11 @@ function applyPreset(name, silent = false) {
   state.acrylic = ACRYLIC_ITEMS.find(a => a.code === p.acrylic) ?? ACRYLIC_ITEMS[0];
   state.acrylicCat = state.acrylic.cat;
   for (const f of FACES) state.faces[f].mode = f === 'top' ? p.topArt : f === 'bottom' ? p.botArt : 'none';
+  state.defaultBtnColors = { rim: p.rim, plunger: p.plunger };
   for (const b of layout.buttons) state.buttons[b.id] = { rim: p.rim, plunger: p.plunger };
-  state.lever = { balltop: p.ball, dustwasher: p.dust, shaft: p.shaft };
+  state.lever.balltop = p.ball;
+  state.lever.dustwasher = p.dust;
+  state.lever.shaft = p.shaft;
   document.querySelectorAll('#preset-grid .preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
   document.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.acat === state.acrylicCat));
   renderAcrylicSwatches();
@@ -1394,7 +1783,7 @@ function applyPreset(name, silent = false) {
   if (!silent) showToast(t('toastPreset'));
 }
 
-// --- Raycasting (click any 3D button) ---
+// --- Raycasting (click any 3D button or MX keycap) ---
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 let downPos = { x: 0, y: 0 };
 canvas.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
@@ -1412,7 +1801,6 @@ canvas.addEventListener('pointerup', e => {
     state.btnPart = hit.userData.pickPart || state.btnPart;
     document.querySelectorAll('#btn-group-row .pill-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('#btn-part-tabs .seg-tab').forEach(b => b.classList.toggle('active', b.dataset.part === state.btnPart));
-    document.getElementById('btn-target-label').textContent = hit.userData.pickId;
     renderButtonSwatches();
     if (state.step !== 3) goToStep(3); else updateSelectionRings();
   }
@@ -1466,7 +1854,6 @@ document.querySelectorAll('#btn-group-row .pill-btn').forEach(b => {
   b.onclick = () => {
     state.btnTarget = b.dataset.target;
     document.querySelectorAll('#btn-group-row .pill-btn').forEach(x => x.classList.toggle('active', x === b));
-    document.getElementById('btn-target-label').textContent = b.textContent;
     renderButtonSwatches();
     updateSelectionRings();
   };
@@ -1478,6 +1865,13 @@ document.querySelectorAll('#btn-part-tabs .seg-tab').forEach(b => {
     renderButtonSwatches();
   };
 });
+document.querySelectorAll('#lever-top-row .seg-tab').forEach(b => {
+  b.onclick = () => {
+    state.lever.topType = b.dataset.ltop;
+    state.lever.topOverridden = true;
+    applyLeverMaterials();
+  };
+});
 document.querySelectorAll('#lever-part-tabs .seg-tab').forEach(b => {
   b.onclick = () => {
     state.leverPart = b.dataset.lpart;
@@ -1485,6 +1879,7 @@ document.querySelectorAll('#lever-part-tabs .seg-tab').forEach(b => {
     renderLeverSwatches();
   };
 });
+
 function syncModuleControlsUI() {
   document.querySelectorAll('#neutrik-type-row .pill-btn').forEach(x => x.classList.toggle('active', x.dataset.ntype === state.neutrikType));
   document.querySelectorAll('#neutrik-finish-row .seg-tab').forEach(x => x.classList.toggle('active', x.dataset.nfinish === state.neutrikFinish));
@@ -1506,72 +1901,28 @@ function syncModuleControlsUI() {
 }
 
 document.querySelectorAll('#bolts-row .seg-tab').forEach(b => {
-  b.onclick = () => {
-    state.bolts = b.dataset.bolts;
-    applyBoltMaterial();
-  };
+  b.onclick = () => { state.bolts = b.dataset.bolts; applyBoltMaterial(); };
 });
 document.querySelectorAll('#feet-row .seg-tab').forEach(b => {
-  b.onclick = () => {
-    state.feet = b.dataset.feet === 'on';
-    applyFeetVisibility();
-  };
+  b.onclick = () => { state.feet = b.dataset.feet === 'on'; applyFeetVisibility(); };
 });
 document.querySelectorAll('#neutrik-type-row .pill-btn').forEach(b => {
-  b.onclick = () => {
-    state.neutrikType = b.dataset.ntype;
-    syncModuleControlsUI();
-    rebuildSideWallsAndModules();
-    glideCamera('back');
-  };
+  b.onclick = () => { state.neutrikType = b.dataset.ntype; syncModuleControlsUI(); rebuildSideWallsAndModules(); glideCamera('back'); };
 });
 document.querySelectorAll('#neutrik-finish-row .seg-tab').forEach(b => {
-  b.onclick = () => {
-    state.neutrikFinish = b.dataset.nfinish;
-    syncModuleControlsUI();
-    rebuildSideWallsAndModules();
-    glideCamera('back');
-  };
-});
-document.querySelectorAll('#neutrik-pos-row .pill-btn').forEach(b => {
-  b.onclick = () => {
-    state.usbPos = Number(b.dataset.npos);
-    syncModuleControlsUI();
-    rebuildSideWallsAndModules();
-    glideCamera('back');
-  };
+  b.onclick = () => { state.neutrikFinish = b.dataset.nfinish; syncModuleControlsUI(); rebuildSideWallsAndModules(); glideCamera('back'); };
 });
 document.querySelectorAll('#rocker-row .pill-btn').forEach(b => {
-  b.onclick = () => {
-    state.rockers = Number(b.dataset.rockers);
-    syncModuleControlsUI();
-    rebuildSideWallsAndModules();
-    glideCamera(FACE_CAM[state.rockerSide] || 'back');
-  };
+  b.onclick = () => { state.rockers = Number(b.dataset.rockers); syncModuleControlsUI(); rebuildSideWallsAndModules(); glideCamera(FACE_CAM[state.rockerSide] || 'back'); };
 });
 document.querySelectorAll('#rocker-type-row .seg-tab').forEach(b => {
-  b.onclick = () => {
-    state.rockerType = b.dataset.rtype;
-    syncModuleControlsUI();
-    rebuildSideWallsAndModules();
-    glideCamera(FACE_CAM[state.rockerSide] || 'back');
-  };
+  b.onclick = () => { state.rockerType = b.dataset.rtype; syncModuleControlsUI(); rebuildSideWallsAndModules(); glideCamera(FACE_CAM[state.rockerSide] || 'back'); };
 });
 document.querySelectorAll('#rocker-side-row .pill-btn').forEach(b => {
-  b.onclick = () => {
-    state.rockerSide = b.dataset.rside;
-    syncModuleControlsUI();
-    rebuildSideWallsAndModules();
-    glideCamera(FACE_CAM[state.rockerSide] || 'back');
-  };
+  b.onclick = () => { state.rockerSide = b.dataset.rside; syncModuleControlsUI(); rebuildSideWallsAndModules(); glideCamera(FACE_CAM[state.rockerSide] || 'back'); };
 });
 document.querySelectorAll('#rocker-pos-row .pill-btn').forEach(b => {
-  b.onclick = () => {
-    state.rockerPos = b.dataset.rpos;
-    syncModuleControlsUI();
-    rebuildSideWallsAndModules();
-    glideCamera(FACE_CAM[state.rockerSide] || 'back');
-  };
+  b.onclick = () => { state.rockerPos = b.dataset.rpos; syncModuleControlsUI(); rebuildSideWallsAndModules(); glideCamera(FACE_CAM[state.rockerSide] || 'back'); };
 });
 document.querySelectorAll('.step-minus').forEach(b => {
   b.onclick = () => {
@@ -1635,6 +1986,7 @@ document.getElementById('btn-share').onclick = async () => {
     f: Object.fromEntries(FACES.map(k => [k, state.faces[k].mode === 'custom' ? 'none' : state.faces[k].mode])),
   };
   const url = new URL(location.href);
+  url.searchParams.set('model', model.id);
   url.hash = '#big=' + btoa(JSON.stringify(payload));
   history.replaceState(null, '', url.href);
   try { await navigator.clipboard.writeText(location.href); showToast(t('toastShareCopied')); }
@@ -1693,6 +2045,8 @@ function applyShareConfigIfPresent() {
     }
     if (p.l && typeof p.l === 'object') {
       state.lever = {
+        topType: p.l.topType === 'battop' ? 'battop' : (layout.lever?.default_top || 'balltop'),
+        topOverridden: !!p.l.topOverridden,
         balltop: p.l.balltop || 'yellow',
         dustwasher: p.l.dustwasher || 'black',
         shaft: p.l.shaft || 'black',
@@ -1718,18 +2072,10 @@ function applyShareConfigIfPresent() {
     }
     document.querySelectorAll('#preset-grid .preset-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('#acrylic-cat-row .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.acat === state.acrylicCat));
-    applyBoltMaterial();
-    applyFeetVisibility();
-    syncModuleControlsUI();
-    renderSideBtnSwatches();
-    rebuildSideWallsAndModules();
+    rebuildEntireModel();
+    syncLayoutSpecificUI();
     renderAcrylicSwatches();
-    for (const f of FACES) applyFaceArtwork(f);
-    renderFaceArtUI();
-    applyAllButtonMaterials();
-    renderButtonSwatches();
-    applyLeverMaterials();
-    renderLeverSwatches();
+    renderSideBtnSwatches();
     return true;
   } catch {
     return false;
@@ -1737,13 +2083,36 @@ function applyShareConfigIfPresent() {
 }
 
 // Boot
-applyBoltMaterial();
-applyFeetVisibility();
-syncModuleControlsUI();
+if (layout.lever) state.lever.topType = layout.lever.default_top || 'balltop';
+rebuildEntireModel();
+syncLayoutSpecificUI();
 renderSideBtnSwatches();
-rebuildSideWallsAndModules();
 if (!applyShareConfigIfPresent()) {
   applyPreset('padrao', true);
 }
 glideCamera('hero', true);
 document.getElementById('loading-overlay').classList.add('hidden');
+
+// Expose tiny debug hook for automated preview capture / testing
+window.__BIG_BUILDER__ = {
+  getState: () => ({ model: model.id, enclosure: model.enclosure, layoutId: model.layoutId, buttons: layout.buttons.length, hasLever: !!layout.lever, topType: state.lever.topType }),
+  switchTo: async id => {
+    const item = catalog.find(m => m.id === id);
+    if (item) await switchToModel(item, true);
+  },
+  glideCamera,
+  setExploded: on => {
+    motion.exploded = !!on;
+    motion.explodeTarget = on ? 0.8 : 0.0;
+    motion.explodeCurrent = motion.explodeTarget;
+    applyExplode(motion.explodeCurrent);
+    glideCamera(on ? 'inside' : 'hero', true);
+  },
+  snapshotDataUrl: () => {
+    selectionRings.visible = false;
+    renderer.render(scene, camera);
+    const url = canvas.toDataURL('image/jpeg', 0.90);
+    selectionRings.visible = true;
+    return url;
+  },
+};

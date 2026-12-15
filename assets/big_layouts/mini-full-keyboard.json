@@ -1,0 +1,223 @@
+{
+  "id": "mini-full-keyboard",
+  "enclosure": "mini",
+  "layout_id": "full-keyboard",
+  "name": "Ultra Arcade Mini \u00b7 Full Keyboard (MX)",
+  "units": "mm",
+  "layer_thickness_mm": 3.0,
+  "corner_radius_mm": 5.0,
+  "dimensions_mm": {
+    "width": 280.0,
+    "depth": 180.0,
+    "outer_top_width": 280.0,
+    "outer_top_depth": 180.0,
+    "side_height": 51.0,
+    "total_height": 63.0,
+    "front_back_width": 260.0,
+    "left_right_width": 140.0,
+    "post_size": 15.0,
+    "post_height": 50.0
+  },
+  "posts": [
+    {
+      "id": "Post_FL",
+      "x": -116.5,
+      "z": 62.5
+    },
+    {
+      "id": "Post_FC",
+      "x": 0.0,
+      "z": 62.5
+    },
+    {
+      "id": "Post_FR",
+      "x": 116.5,
+      "z": 62.5
+    },
+    {
+      "id": "Post_BL",
+      "x": -116.5,
+      "z": -62.5
+    },
+    {
+      "id": "Post_BC",
+      "x": 0.0,
+      "z": -62.5
+    },
+    {
+      "id": "Post_BR",
+      "x": 116.5,
+      "z": -62.5
+    }
+  ],
+  "side_bolt_xs_front_back": [
+    -116.5,
+    0.0,
+    116.5
+  ],
+  "side_bolt_xs_left_right": [
+    -62.5,
+    62.5
+  ],
+  "side_bolt_y_offsets_mm": [
+    -15.0,
+    15.0
+  ],
+  "usb_default_x": -60,
+  "usb_presets": [
+    -82,
+    -60,
+    -35,
+    35,
+    60,
+    82
+  ],
+  "lever": null,
+  "pcb": {
+    "mount_surface": "bottom",
+    "mount_holes": [
+      {
+        "x": 0.0,
+        "z": 4.8,
+        "diam": 3.0
+      },
+      {
+        "x": 88.0,
+        "z": 4.8,
+        "diam": 3.0
+      },
+      {
+        "x": 0.0,
+        "z": 41.8,
+        "diam": 3.0
+      },
+      {
+        "x": 88.0,
+        "z": 41.8,
+        "diam": 3.0
+      }
+    ]
+  },
+  "buttons": [
+    {
+      "id": "W",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -71.99,
+      "z": -37.75
+    },
+    {
+      "id": "A",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -91.09,
+      "z": -18.65
+    },
+    {
+      "id": "S",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -71.99,
+      "z": -18.65
+    },
+    {
+      "id": "D",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -52.89,
+      "z": -18.65
+    },
+    {
+      "id": "LP",
+      "group": "top_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 30.64,
+      "z": -37.75
+    },
+    {
+      "id": "LK",
+      "group": "bottom_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 30.64,
+      "z": -18.65
+    },
+    {
+      "id": "MP",
+      "group": "top_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 49.74,
+      "z": -37.75
+    },
+    {
+      "id": "MK",
+      "group": "bottom_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 49.74,
+      "z": -18.65
+    },
+    {
+      "id": "HP",
+      "group": "top_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 68.84,
+      "z": -37.75
+    },
+    {
+      "id": "HK",
+      "group": "bottom_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 68.84,
+      "z": -18.65
+    },
+    {
+      "id": "3P",
+      "group": "top_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 87.94,
+      "z": -37.75
+    },
+    {
+      "id": "3K",
+      "group": "bottom_row",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": 87.94,
+      "z": -18.65
+    }
+  ]
+}

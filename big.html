@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Montador Ultra Arcade — SLIM Vewlix (Prévia 3D)</title>
+  <title>Montador Ultra Arcade — Controles Grandes (Prévia 3D)</title>
   <link rel="icon" type="image/png" href="./assets/brand/favicon.png" />
   <link rel="stylesheet" href="./src/big-builder.css" />
   <script type="importmap">
@@ -46,16 +46,22 @@
   </div>
 
   <aside>
-    <label class="controller-picker">
-      <span data-i18n="controllerModel">Controle Grande (POC)</span>
-      <select id="big-model-select" aria-label="Modelo"></select>
-    </label>
+    <div class="picker-pair">
+      <label class="controller-picker">
+        <span data-i18n="enclosureLabel">Caixa / Modelo</span>
+        <select id="big-enclosure-select" aria-label="Caixa"></select>
+      </label>
+      <label class="controller-picker">
+        <span data-i18n="layoutLabel">Layout</span>
+        <select id="big-layout-select" aria-label="Layout"></select>
+      </label>
+    </div>
 
     <nav class="step-nav" id="step-nav">
       <button class="step-tab active" data-step="1" aria-current="step"><span class="num">01</span><span data-i18n="stepCase">Caixa</span></button>
       <button class="step-tab" data-step="2"><span class="num">02</span><span data-i18n="stepArt">Arte</span></button>
       <button class="step-tab" data-step="3"><span class="num">03</span><span data-i18n="stepButtons">Botões</span></button>
-      <button class="step-tab" data-step="4"><span class="num">04</span><span data-i18n="stepHardware">Alavanca</span></button>
+      <button class="step-tab" data-step="4"><span class="num">04</span><span id="step-hardware-label" data-i18n="stepHardware">Alavanca</span></button>
       <button class="step-tab" data-step="5"><span class="num">05</span><span data-i18n="stepReview">Revisão</span></button>
     </nav>
 
@@ -166,6 +172,7 @@
           </div>
           <div class="btn-grid-3" id="btn-group-row">
             <button class="pill-btn active" data-target="all" data-i18n="grpAll">Todos</button>
+            <button class="pill-btn hidden-block" data-target="directions" id="btn-grp-dir" data-i18n="grpDir">Direcionais</button>
             <button class="pill-btn" data-target="top_row" data-i18n="grpTop">Linha Sup.</button>
             <button class="pill-btn" data-target="bottom_row" data-i18n="grpBot">Linha Inf.</button>
           </div>
@@ -174,7 +181,7 @@
 
         <div class="card">
           <div class="card-head">
-            <span data-i18n="btnPartTitle">Parte do Botão (30 mm)</span>
+            <span id="btn-part-heading" data-i18n="btnPartTitle">Parte do Botão</span>
           </div>
           <div class="seg-tabs" id="btn-part-tabs">
             <button class="seg-tab active" data-part="plunger" data-i18n="partPlunger">Miolo (Plunger)</button>
@@ -189,12 +196,19 @@
 
       <!-- STEP 4: ALAVANCA (SANWA JLF) & MÓDULOS -->
       <div class="step-pane" data-pane="4">
-        <div class="card">
+        <div class="card" id="lever-card">
           <div class="card-head">
             <span data-i18n="leverTitle">Alavanca · Sanwa JLF</span>
           </div>
+          <div class="field-group">
+            <span class="field-label" data-i18n="leverTopStyle">Formato do Topo</span>
+            <div class="seg-tabs" id="lever-top-row">
+              <button class="seg-tab active" data-ltop="balltop" data-i18n="styleBalltop">Balltop (Esfera)</button>
+              <button class="seg-tab" data-ltop="battop" data-i18n="styleBattop">Battop (Bastão)</button>
+            </div>
+          </div>
           <div class="seg-tabs-3" id="lever-part-tabs">
-            <button class="seg-tab active" data-lpart="balltop" data-i18n="partBalltop">Balltop</button>
+            <button class="seg-tab active" data-lpart="balltop" id="lever-top-part-btn" data-i18n="partBalltop">Topo</button>
             <button class="seg-tab" data-lpart="dustwasher" data-i18n="partDust">Dustwasher</button>
             <button class="seg-tab" data-lpart="shaft" data-i18n="partShaft">Haste</button>
           </div>

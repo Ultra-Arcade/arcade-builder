@@ -1,0 +1,223 @@
+{
+  "id": "pro-xl-leverless-30mm",
+  "enclosure": "pro-xl",
+  "layout_id": "leverless-30mm",
+  "name": "Ultra Arcade Pro XL \u00b7 Leverless 30 mm",
+  "units": "mm",
+  "layer_thickness_mm": 3.0,
+  "corner_radius_mm": 5.0,
+  "dimensions_mm": {
+    "width": 440.0,
+    "depth": 240.0,
+    "outer_top_width": 430.0,
+    "outer_top_depth": 230.0,
+    "side_height": 51.0,
+    "total_height": 63.0,
+    "front_back_width": 420.0,
+    "left_right_width": 220.0,
+    "post_size": 15.0,
+    "post_height": 50.0
+  },
+  "posts": [
+    {
+      "id": "Post_FL",
+      "x": -186.0,
+      "z": 86.0
+    },
+    {
+      "id": "Post_FC",
+      "x": 0.0,
+      "z": 86.0
+    },
+    {
+      "id": "Post_FR",
+      "x": 186.0,
+      "z": 86.0
+    },
+    {
+      "id": "Post_BL",
+      "x": -186.0,
+      "z": -86.0
+    },
+    {
+      "id": "Post_BC",
+      "x": 0.0,
+      "z": -86.0
+    },
+    {
+      "id": "Post_BR",
+      "x": 186.0,
+      "z": -86.0
+    }
+  ],
+  "side_bolt_xs_front_back": [
+    -186.0,
+    0.0,
+    186.0
+  ],
+  "side_bolt_xs_left_right": [
+    -86.0,
+    86.0
+  ],
+  "side_bolt_y_offsets_mm": [
+    -15.0,
+    15.0
+  ],
+  "usb_default_x": -105,
+  "usb_presets": [
+    -140,
+    -105,
+    -55,
+    55,
+    105,
+    140
+  ],
+  "lever": null,
+  "pcb": {
+    "mount_surface": "top",
+    "mount_holes": [
+      {
+        "x": 35.4,
+        "z": 29.3,
+        "diam": 3.0
+      },
+      {
+        "x": 123.4,
+        "z": 29.3,
+        "diam": 3.0
+      },
+      {
+        "x": 35.4,
+        "z": 66.3,
+        "diam": 3.0
+      },
+      {
+        "x": 123.4,
+        "z": 66.3,
+        "diam": 3.0
+      }
+    ]
+  },
+  "buttons": [
+    {
+      "id": "Left",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 24,
+      "inner_hole_mm": 26.0,
+      "outer_hole_mm": 24.0,
+      "x": -91.9,
+      "z": -37.08
+    },
+    {
+      "id": "Down",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 24,
+      "inner_hole_mm": 26.0,
+      "outer_hole_mm": 24.0,
+      "x": -60.45,
+      "z": -37.11
+    },
+    {
+      "id": "Right",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 24,
+      "inner_hole_mm": 26.0,
+      "outer_hole_mm": 24.0,
+      "x": -32.92,
+      "z": -23.07
+    },
+    {
+      "id": "Up",
+      "group": "directions",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": -9.48,
+      "z": 32.3
+    },
+    {
+      "id": "LP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 0.89,
+      "z": -42.59
+    },
+    {
+      "id": "LK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 0.89,
+      "z": -8.19
+    },
+    {
+      "id": "MP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 34.58,
+      "z": -62.54
+    },
+    {
+      "id": "MK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 34.57,
+      "z": -23.04
+    },
+    {
+      "id": "HP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 69.58,
+      "z": -62.54
+    },
+    {
+      "id": "HK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 69.57,
+      "z": -23.04
+    },
+    {
+      "id": "3P",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 104.58,
+      "z": -53.83
+    },
+    {
+      "id": "3K",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 104.57,
+      "z": -16.92
+    }
+  ]
+}

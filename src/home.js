@@ -27,7 +27,8 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       byoCta: 'Open layout editor →',
       models: 'Ready-made models',
       modelsSub: 'Pick an official base layout to customize acrylic, colors, and artwork in 3D.',
-      filterAll: 'All (9)',
+      filterAll: 'All (13)',
+      filterBig: 'Full-Size',
       filterLeverless: 'Leverless',
       filterWasd: 'WASD / Keys',
       filterSplit: 'Split',
@@ -41,6 +42,10 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       platAltSize: '21 buttons · Choc V2',
       splitChip: 'Split · 2 modules',
       splitSize: 'Leverless + Vewlix',
+      bigBasicSize: '9 layouts · Lever, Leverless & MX',
+      bigMiniSize: '7 layouts · Compact extrusion case',
+      bigProXlSize: '9 layouts · Maximum palm space',
+      bigSlimSize: '8 layouts · Wide slim profile',
       source: 'Source code',
     };
 
