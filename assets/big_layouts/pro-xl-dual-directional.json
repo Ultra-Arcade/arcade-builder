@@ -248,5 +248,47 @@
       "x": -13.95,
       "z": 54.04
     }
-  ]
+  ],
+  "br_frame": {
+    "side_height": 40.0,
+    "total_height": 52.0,
+    "corner_block_size": 28.0,
+    "corner_inner_x": 204.0,
+    "corner_inner_z": 110.0,
+    "top_bolts": [
+      {
+        "id": "Corner_FL",
+        "x": -198.0,
+        "z": 104.0
+      },
+      {
+        "id": "Corner_FR",
+        "x": 198.0,
+        "z": 104.0
+      },
+      {
+        "id": "Corner_BL",
+        "x": -198.0,
+        "z": -104.0
+      },
+      {
+        "id": "Corner_BR",
+        "x": 198.0,
+        "z": -104.0
+      }
+    ],
+    "side_bolt_xs_front_back": [
+      -182.0,
+      182.0
+    ],
+    "side_bolt_xs_left_right": [
+      -88.0,
+      88.0
+    ],
+    "side_bolt_y_offsets_mm": [
+      -15.0,
+      15.0
+    ],
+    "side_bolt_size": "m4"
+  }
 }
