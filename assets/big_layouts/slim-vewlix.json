@@ -1,0 +1,254 @@
+{
+  "id": "slim-vewlix",
+  "enclosure": "slim",
+  "layout_id": "vewlix",
+  "name": "Ultra Arcade SLIM \u00b7 Vewlix",
+  "units": "mm",
+  "layer_thickness_mm": 3.0,
+  "corner_radius_mm": 5.0,
+  "dimensions_mm": {
+    "width": 400.0,
+    "depth": 180.0,
+    "outer_top_width": 400.0,
+    "outer_top_depth": 180.0,
+    "side_height": 51.0,
+    "total_height": 63.0,
+    "front_back_width": 368.0,
+    "left_right_width": 148.0,
+    "post_size": 15.0,
+    "post_height": 50.0
+  },
+  "posts": [
+    {
+      "id": "Post_FL",
+      "x": -170.5,
+      "z": 66.5
+    },
+    {
+      "id": "Post_FC",
+      "x": 0.0,
+      "z": 66.5
+    },
+    {
+      "id": "Post_FR",
+      "x": 170.5,
+      "z": 66.5
+    },
+    {
+      "id": "Post_BL",
+      "x": -170.5,
+      "z": -66.5
+    },
+    {
+      "id": "Post_BC",
+      "x": 0.0,
+      "z": -66.5
+    },
+    {
+      "id": "Post_BR",
+      "x": 170.5,
+      "z": -66.5
+    }
+  ],
+  "side_bolt_xs_front_back": [
+    -170.5,
+    0.0,
+    170.5
+  ],
+  "side_bolt_xs_left_right": [
+    -66.5,
+    66.5
+  ],
+  "side_bolt_y_offsets_mm": [
+    -15.0,
+    15.0
+  ],
+  "usb_default_x": -85,
+  "usb_presets": [
+    -125,
+    -85,
+    -45,
+    45,
+    85,
+    125
+  ],
+  "lever": {
+    "id": "JLF",
+    "type": "sanwa-jlf",
+    "default_top": "balltop",
+    "x": -88.76,
+    "z": -12.54,
+    "shaft_hole_mm": 24.0,
+    "mount_holes": [
+      {
+        "x": -108.58,
+        "z": -52.93,
+        "diam": 5.5
+      },
+      {
+        "x": -69.01,
+        "z": -52.93,
+        "diam": 5.5
+      },
+      {
+        "x": -68.97,
+        "z": 29.04,
+        "diam": 5.5
+      },
+      {
+        "x": -108.58,
+        "z": 29.07,
+        "diam": 5.5
+      }
+    ]
+  },
+  "pcb": {
+    "mount_surface": "top",
+    "mount_holes": [
+      {
+        "x": 39.5,
+        "z": 25.5,
+        "diam": 3.0
+      },
+      {
+        "x": 127.5,
+        "z": 25.5,
+        "diam": 3.0
+      },
+      {
+        "x": 39.5,
+        "z": 62.5,
+        "diam": 3.0
+      },
+      {
+        "x": 127.5,
+        "z": 62.5,
+        "diam": 3.0
+      }
+    ]
+  },
+  "buttons": [
+    {
+      "id": "LP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": -11.61,
+      "z": -32.09
+    },
+    {
+      "id": "LK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": -17.61,
+      "z": 7.4
+    },
+    {
+      "id": "MP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 23.39,
+      "z": -46.94
+    },
+    {
+      "id": "MK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 17.39,
+      "z": -7.45
+    },
+    {
+      "id": "HP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 58.39,
+      "z": -46.95
+    },
+    {
+      "id": "HK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 52.39,
+      "z": -7.45
+    },
+    {
+      "id": "3P",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 93.39,
+      "z": -46.94
+    },
+    {
+      "id": "3K",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 87.39,
+      "z": -7.45
+    }
+  ],
+  "br_frame": {
+    "side_height": 45.0,
+    "total_height": 57.0,
+    "corner_block_size": 30.0,
+    "corner_inner_x": 178.0,
+    "corner_inner_z": 74.0,
+    "top_bolts": [
+      {
+        "id": "Corner_FL",
+        "x": -172.0,
+        "z": 68.0
+      },
+      {
+        "id": "Corner_FR",
+        "x": 172.0,
+        "z": 68.0
+      },
+      {
+        "id": "Corner_BL",
+        "x": -172.0,
+        "z": -68.0
+      },
+      {
+        "id": "Corner_BR",
+        "x": 172.0,
+        "z": -68.0
+      }
+    ],
+    "side_bolt_xs_front_back": [
+      -156.0,
+      156.0
+    ],
+    "side_bolt_xs_left_right": [
+      -52.0,
+      52.0
+    ],
+    "side_bolt_y_offsets_mm": [
+      -17.5,
+      17.5
+    ],
+    "side_bolt_size": "m4"
+  }
+}

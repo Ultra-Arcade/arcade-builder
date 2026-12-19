@@ -1,0 +1,458 @@
+[
+  {
+    "id": "basic-vewlix",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "vewlix",
+    "layoutOrder": 1,
+    "layoutName": {
+      "pt": "Vewlix",
+      "en": "Vewlix"
+    },
+    "name": "Basic · Vewlix",
+    "layout": "big_layouts/basic-vewlix.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · Alavanca Sanwa JLF + 8× botões 30 mm",
+      "en": "380 × 220 × 63 mm · Sanwa JLF lever + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "basic-astrocity",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "astrocity",
+    "layoutOrder": 2,
+    "layoutName": {
+      "pt": "Astro City (Sega)",
+      "en": "Astro City (Sega)"
+    },
+    "name": "Basic · Astro City (Sega)",
+    "layout": "big_layouts/basic-astrocity.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · Alavanca Sanwa JLF + 8× botões 30 mm",
+      "en": "380 × 220 × 63 mm · Sanwa JLF lever + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "basic-american",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "american",
+    "layoutOrder": 3,
+    "layoutName": {
+      "pt": "Americano",
+      "en": "American"
+    },
+    "name": "Basic · American",
+    "layout": "big_layouts/basic-american.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · Alavanca Sanwa JLF (Battop) + 8× botões 30 mm",
+      "en": "380 × 220 × 63 mm · Sanwa JLF lever (Bat-top) + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "basic-dual-directional",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "dual-directional",
+    "layoutOrder": 4,
+    "layoutName": {
+      "pt": "Dual Directional",
+      "en": "Dual Directional"
+    },
+    "name": "Basic · Dual Directional",
+    "layout": "big_layouts/basic-dual-directional.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · Alavanca Sanwa JLF + 12× botões 30 mm",
+      "en": "380 × 220 × 63 mm · Sanwa JLF lever + 12× 30 mm buttons"
+    }
+  },
+  {
+    "id": "basic-leverless",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "leverless",
+    "layoutOrder": 5,
+    "layoutName": {
+      "pt": "Leverless (24 mm)",
+      "en": "Leverless (24 mm)"
+    },
+    "name": "Basic · Leverless (24 mm)",
+    "layout": "big_layouts/basic-leverless.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · 1× botões 30 mm + 11× botões 24 mm",
+      "en": "380 × 220 × 63 mm · 1× 30 mm buttons + 11× 24 mm buttons"
+    }
+  },
+  {
+    "id": "basic-leverless-30mm",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "leverless-30mm",
+    "layoutOrder": 6,
+    "layoutName": {
+      "pt": "Leverless 30 mm",
+      "en": "Leverless 30 mm"
+    },
+    "name": "Basic · Leverless 30 mm",
+    "layout": "big_layouts/basic-leverless-30mm.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · 9× botões 30 mm + 3× botões 24 mm",
+      "en": "380 × 220 × 63 mm · 9× 30 mm buttons + 3× 24 mm buttons"
+    }
+  },
+  {
+    "id": "basic-wasd",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "wasd",
+    "layoutOrder": 7,
+    "layoutName": {
+      "pt": "WASD (Botões)",
+      "en": "WASD (Buttons)"
+    },
+    "name": "Basic · WASD (Buttons)",
+    "layout": "big_layouts/basic-wasd.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · 8× botões 30 mm + 4× botões 24 mm",
+      "en": "380 × 220 × 63 mm · 8× 30 mm buttons + 4× 24 mm buttons"
+    }
+  },
+  {
+    "id": "basic-keyboard",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "keyboard",
+    "layoutOrder": 8,
+    "layoutName": {
+      "pt": "Keyboard (MX+Bot.)",
+      "en": "Keyboard (MX+Btn)"
+    },
+    "name": "Basic · Keyboard (MX+Btn)",
+    "layout": "big_layouts/basic-keyboard.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · 4× teclas Cherry MX + XDA + 8× botões 30 mm",
+      "en": "380 × 220 × 63 mm · 4× Cherry MX + XDA keys + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "basic-full-keyboard",
+    "enclosure": "basic",
+    "enclosureName": "Ultra Arcade Basic",
+    "enclosureShort": "Basic",
+    "layoutId": "full-keyboard",
+    "layoutOrder": 9,
+    "layoutName": {
+      "pt": "Full Keyboard (MX)",
+      "en": "Full Keyboard (MX)"
+    },
+    "name": "Basic · Full Keyboard (MX)",
+    "layout": "big_layouts/basic-full-keyboard.json",
+    "dimensions": "380 × 220 × 63 mm",
+    "description": {
+      "pt": "380 × 220 × 63 mm · 12× teclas Cherry MX + XDA",
+      "en": "380 × 220 × 63 mm · 12× Cherry MX + XDA keys"
+    }
+  },
+  {
+    "id": "mini-vewlix",
+    "enclosure": "mini",
+    "enclosureName": "Ultra Arcade Mini",
+    "enclosureShort": "Mini",
+    "layoutId": "vewlix",
+    "layoutOrder": 1,
+    "layoutName": {
+      "pt": "Vewlix",
+      "en": "Vewlix"
+    },
+    "name": "Mini · Vewlix",
+    "layout": "big_layouts/mini-vewlix.json",
+    "dimensions": "280 × 180 × 63 mm",
+    "description": {
+      "pt": "280 × 180 × 63 mm · Alavanca Sanwa JLF + 8× botões 24 mm",
+      "en": "280 × 180 × 63 mm · Sanwa JLF lever + 8× 24 mm buttons"
+    }
+  },
+  {
+    "id": "mini-astrocity",
+    "enclosure": "mini",
+    "enclosureName": "Ultra Arcade Mini",
+    "enclosureShort": "Mini",
+    "layoutId": "astrocity",
+    "layoutOrder": 2,
+    "layoutName": {
+      "pt": "Astro City (Sega)",
+      "en": "Astro City (Sega)"
+    },
+    "name": "Mini · Astro City (Sega)",
+    "layout": "big_layouts/mini-astrocity.json",
+    "dimensions": "280 × 180 × 63 mm",
+    "description": {
+      "pt": "280 × 180 × 63 mm · Alavanca Sanwa JLF + 8× botões 24 mm",
+      "en": "280 × 180 × 63 mm · Sanwa JLF lever + 8× 24 mm buttons"
+    }
+  },
+  {
+    "id": "mini-american",
+    "enclosure": "mini",
+    "enclosureName": "Ultra Arcade Mini",
+    "enclosureShort": "Mini",
+    "layoutId": "american",
+    "layoutOrder": 3,
+    "layoutName": {
+      "pt": "Americano",
+      "en": "American"
+    },
+    "name": "Mini · American",
+    "layout": "big_layouts/mini-american.json",
+    "dimensions": "280 × 180 × 63 mm",
+    "description": {
+      "pt": "280 × 180 × 63 mm · Alavanca Sanwa JLF (Battop) + 8× botões 30 mm",
+      "en": "280 × 180 × 63 mm · Sanwa JLF lever (Bat-top) + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "mini-leverless",
+    "enclosure": "mini",
+    "enclosureName": "Ultra Arcade Mini",
+    "enclosureShort": "Mini",
+    "layoutId": "leverless",
+    "layoutOrder": 5,
+    "layoutName": {
+      "pt": "Leverless (24 mm)",
+      "en": "Leverless (24 mm)"
+    },
+    "name": "Mini · Leverless (24 mm)",
+    "layout": "big_layouts/mini-leverless.json",
+    "dimensions": "280 × 180 × 63 mm",
+    "description": {
+      "pt": "280 × 180 × 63 mm · 1× botões 30 mm + 11× botões 24 mm",
+      "en": "280 × 180 × 63 mm · 1× 30 mm buttons + 11× 24 mm buttons"
+    }
+  },
+  {
+    "id": "mini-wasd",
+    "enclosure": "mini",
+    "enclosureName": "Ultra Arcade Mini",
+    "enclosureShort": "Mini",
+    "layoutId": "wasd",
+    "layoutOrder": 7,
+    "layoutName": {
+      "pt": "WASD (Botões)",
+      "en": "WASD (Buttons)"
+    },
+    "name": "Mini · WASD (Buttons)",
+    "layout": "big_layouts/mini-wasd.json",
+    "dimensions": "280 × 180 × 63 mm",
+    "description": {
+      "pt": "280 × 180 × 63 mm · 12× botões 24 mm",
+      "en": "280 × 180 × 63 mm · 12× 24 mm buttons"
+    }
+  },
+  {
+    "id": "mini-keyboard",
+    "enclosure": "mini",
+    "enclosureName": "Ultra Arcade Mini",
+    "enclosureShort": "Mini",
+    "layoutId": "keyboard",
+    "layoutOrder": 8,
+    "layoutName": {
+      "pt": "Keyboard (MX+Bot.)",
+      "en": "Keyboard (MX+Btn)"
+    },
+    "name": "Mini · Keyboard (MX+Btn)",
+    "layout": "big_layouts/mini-keyboard.json",
+    "dimensions": "280 × 180 × 63 mm",
+    "description": {
+      "pt": "280 × 180 × 63 mm · 4× teclas Cherry MX + XDA + 8× botões 24 mm",
+      "en": "280 × 180 × 63 mm · 4× Cherry MX + XDA keys + 8× 24 mm buttons"
+    }
+  },
+  {
+    "id": "mini-full-keyboard",
+    "enclosure": "mini",
+    "enclosureName": "Ultra Arcade Mini",
+    "enclosureShort": "Mini",
+    "layoutId": "full-keyboard",
+    "layoutOrder": 9,
+    "layoutName": {
+      "pt": "Full Keyboard (MX)",
+      "en": "Full Keyboard (MX)"
+    },
+    "name": "Mini · Full Keyboard (MX)",
+    "layout": "big_layouts/mini-full-keyboard.json",
+    "dimensions": "280 × 180 × 63 mm",
+    "description": {
+      "pt": "280 × 180 × 63 mm · 12× teclas Cherry MX + XDA",
+      "en": "280 × 180 × 63 mm · 12× Cherry MX + XDA keys"
+    }
+  },
+  {
+    "id": "slim-vewlix",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "vewlix",
+    "layoutOrder": 1,
+    "layoutName": {
+      "pt": "Vewlix",
+      "en": "Vewlix"
+    },
+    "name": "SLIM · Vewlix",
+    "layout": "big_layouts/slim-vewlix.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · Alavanca Sanwa JLF + 8× botões 30 mm",
+      "en": "400 × 180 × 63 mm · Sanwa JLF lever + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "slim-astrocity",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "astrocity",
+    "layoutOrder": 2,
+    "layoutName": {
+      "pt": "Astro City (Sega)",
+      "en": "Astro City (Sega)"
+    },
+    "name": "SLIM · Astro City (Sega)",
+    "layout": "big_layouts/slim-astrocity.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · Alavanca Sanwa JLF + 8× botões 30 mm",
+      "en": "400 × 180 × 63 mm · Sanwa JLF lever + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "slim-american",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "american",
+    "layoutOrder": 3,
+    "layoutName": {
+      "pt": "Americano",
+      "en": "American"
+    },
+    "name": "SLIM · American",
+    "layout": "big_layouts/slim-american.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · Alavanca Sanwa JLF (Battop) + 8× botões 30 mm",
+      "en": "400 × 180 × 63 mm · Sanwa JLF lever (Bat-top) + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "slim-leverless",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "leverless",
+    "layoutOrder": 5,
+    "layoutName": {
+      "pt": "Leverless (24 mm)",
+      "en": "Leverless (24 mm)"
+    },
+    "name": "SLIM · Leverless (24 mm)",
+    "layout": "big_layouts/slim-leverless.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · 1× botões 30 mm + 11× botões 24 mm",
+      "en": "400 × 180 × 63 mm · 1× 30 mm buttons + 11× 24 mm buttons"
+    }
+  },
+  {
+    "id": "slim-leverless-30mm",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "leverless-30mm",
+    "layoutOrder": 6,
+    "layoutName": {
+      "pt": "Leverless 30 mm",
+      "en": "Leverless 30 mm"
+    },
+    "name": "SLIM · Leverless 30 mm",
+    "layout": "big_layouts/slim-leverless-30mm.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · 9× botões 30 mm + 3× botões 24 mm",
+      "en": "400 × 180 × 63 mm · 9× 30 mm buttons + 3× 24 mm buttons"
+    }
+  },
+  {
+    "id": "slim-wasd",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "wasd",
+    "layoutOrder": 7,
+    "layoutName": {
+      "pt": "WASD (Botões)",
+      "en": "WASD (Buttons)"
+    },
+    "name": "SLIM · WASD (Buttons)",
+    "layout": "big_layouts/slim-wasd.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · 8× botões 30 mm + 4× botões 24 mm",
+      "en": "400 × 180 × 63 mm · 8× 30 mm buttons + 4× 24 mm buttons"
+    }
+  },
+  {
+    "id": "slim-keyboard",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "keyboard",
+    "layoutOrder": 8,
+    "layoutName": {
+      "pt": "Keyboard (MX+Bot.)",
+      "en": "Keyboard (MX+Btn)"
+    },
+    "name": "SLIM · Keyboard (MX+Btn)",
+    "layout": "big_layouts/slim-keyboard.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · 4× teclas Cherry MX + XDA + 8× botões 30 mm",
+      "en": "400 × 180 × 63 mm · 4× Cherry MX + XDA keys + 8× 30 mm buttons"
+    }
+  },
+  {
+    "id": "slim-full-keyboard",
+    "enclosure": "slim",
+    "enclosureName": "Ultra Arcade SLIM",
+    "enclosureShort": "SLIM",
+    "layoutId": "full-keyboard",
+    "layoutOrder": 9,
+    "layoutName": {
+      "pt": "Full Keyboard (MX)",
+      "en": "Full Keyboard (MX)"
+    },
+    "name": "SLIM · Full Keyboard (MX)",
+    "layout": "big_layouts/slim-full-keyboard.json",
+    "dimensions": "400 × 180 × 63 mm",
+    "description": {
+      "pt": "400 × 180 × 63 mm · 12× teclas Cherry MX + XDA",
+      "en": "400 × 180 × 63 mm · 12× Cherry MX + XDA keys"
+    }
+  }
+]

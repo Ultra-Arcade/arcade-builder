@@ -1,0 +1,265 @@
+{
+  "id": "slim-keyboard",
+  "enclosure": "slim",
+  "layout_id": "keyboard",
+  "name": "Ultra Arcade SLIM \u00b7 Keyboard (MX+Btn)",
+  "units": "mm",
+  "layer_thickness_mm": 3.0,
+  "corner_radius_mm": 5.0,
+  "dimensions_mm": {
+    "width": 400.0,
+    "depth": 180.0,
+    "outer_top_width": 400.0,
+    "outer_top_depth": 180.0,
+    "side_height": 51.0,
+    "total_height": 63.0,
+    "front_back_width": 368.0,
+    "left_right_width": 148.0,
+    "post_size": 15.0,
+    "post_height": 50.0
+  },
+  "posts": [
+    {
+      "id": "Post_FL",
+      "x": -170.5,
+      "z": 66.5
+    },
+    {
+      "id": "Post_FC",
+      "x": 0.0,
+      "z": 66.5
+    },
+    {
+      "id": "Post_FR",
+      "x": 170.5,
+      "z": 66.5
+    },
+    {
+      "id": "Post_BL",
+      "x": -170.5,
+      "z": -66.5
+    },
+    {
+      "id": "Post_BC",
+      "x": 0.0,
+      "z": -66.5
+    },
+    {
+      "id": "Post_BR",
+      "x": 170.5,
+      "z": -66.5
+    }
+  ],
+  "side_bolt_xs_front_back": [
+    -170.5,
+    0.0,
+    170.5
+  ],
+  "side_bolt_xs_left_right": [
+    -66.5,
+    66.5
+  ],
+  "side_bolt_y_offsets_mm": [
+    -15.0,
+    15.0
+  ],
+  "usb_default_x": -85,
+  "usb_presets": [
+    -125,
+    -85,
+    -45,
+    45,
+    85,
+    125
+  ],
+  "lever": null,
+  "pcb": {
+    "mount_surface": "top",
+    "mount_holes": [
+      {
+        "x": 39.5,
+        "z": 25.5,
+        "diam": 3.0
+      },
+      {
+        "x": 127.5,
+        "z": 25.5,
+        "diam": 3.0
+      },
+      {
+        "x": 39.5,
+        "z": 62.5,
+        "diam": 3.0
+      },
+      {
+        "x": 127.5,
+        "z": 62.5,
+        "diam": 3.0
+      }
+    ]
+  },
+  "buttons": [
+    {
+      "id": "W",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -103.96,
+      "z": -41.0
+    },
+    {
+      "id": "A",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -123.06,
+      "z": -21.9
+    },
+    {
+      "id": "S",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -103.96,
+      "z": -21.9
+    },
+    {
+      "id": "D",
+      "group": "directions",
+      "kind": "mx",
+      "size_mm": 18,
+      "inner_hole_mm": 14.0,
+      "outer_hole_mm": 14.0,
+      "x": -84.86,
+      "z": -21.9
+    },
+    {
+      "id": "LP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 10.15,
+      "z": -26.37
+    },
+    {
+      "id": "LK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 4.15,
+      "z": 13.12
+    },
+    {
+      "id": "MP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 45.15,
+      "z": -41.22
+    },
+    {
+      "id": "MK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 39.15,
+      "z": -1.73
+    },
+    {
+      "id": "HP",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 80.15,
+      "z": -41.23
+    },
+    {
+      "id": "HK",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 74.15,
+      "z": -1.73
+    },
+    {
+      "id": "3P",
+      "group": "top_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 115.15,
+      "z": -41.22
+    },
+    {
+      "id": "3K",
+      "group": "bottom_row",
+      "kind": "arcade",
+      "size_mm": 30,
+      "inner_hole_mm": 32.0,
+      "outer_hole_mm": 30.0,
+      "x": 109.15,
+      "z": -1.73
+    }
+  ],
+  "br_frame": {
+    "side_height": 45.0,
+    "total_height": 57.0,
+    "corner_block_size": 30.0,
+    "corner_inner_x": 178.0,
+    "corner_inner_z": 74.0,
+    "top_bolts": [
+      {
+        "id": "Corner_FL",
+        "x": -172.0,
+        "z": 68.0
+      },
+      {
+        "id": "Corner_FR",
+        "x": 172.0,
+        "z": 68.0
+      },
+      {
+        "id": "Corner_BL",
+        "x": -172.0,
+        "z": -68.0
+      },
+      {
+        "id": "Corner_BR",
+        "x": 172.0,
+        "z": -68.0
+      }
+    ],
+    "side_bolt_xs_front_back": [
+      -156.0,
+      156.0
+    ],
+    "side_bolt_xs_left_right": [
+      -52.0,
+      52.0
+    ],
+    "side_bolt_y_offsets_mm": [
+      -17.5,
+      17.5
+    ],
+    "side_bolt_size": "m4"
+  }
+}

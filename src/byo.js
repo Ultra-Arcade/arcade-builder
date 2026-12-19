@@ -1,10 +1,14 @@
 import {
+  IS_BIG_BYO,
   MAX_BUTTONS,
   MAX_OLED,
   MAX_ANALOG,
+  MAX_LEVER,
   OLED_BUTTON_COST,
   ANALOG_BUTTON_COST,
   EDGE_MARGIN_MM,
+  EDGE_MARGIN_X_MM,
+  EDGE_MARGIN_Y_MM,
   MIN_LASER_BRIDGE_MM,
   CORNER_RADIUS_MM,
   ENCLOSURE_SIZES,
@@ -18,6 +22,7 @@ import {
   countSwitchButtons,
   getButtonBudget,
   getEnclosureById,
+  getEnclosureMargins,
   getButtonGeometry,
   isCapAllowedForSwitch,
   normalizeButton,
@@ -57,7 +62,7 @@ const I18N = {
     toastInvalidJson: 'Arquivo de layout inválido.',
     toastShareCopied: 'Link da prévia 3D copiado!',
     toastShareUrl: 'Link atualizado na URL!',
-    legendRules: 'Margem 5 mm · Ponte mín. 3 mm',
+    legendRules: IS_BIG_BYO ? 'Margem 5 cm L/R · 1,5 cm T/B · Ponte mín. 3 mm' : 'Margem 5 mm · Ponte mín. 3 mm',
     enclosureTitle: 'Caixa e Modelo',
     templatesTitle: 'Modelos iniciais',
     addTitle: '+ Adicionar',
@@ -91,12 +96,13 @@ const I18N = {
     toastMaxButtons: 'Limite de botões atingido (cada OLED/Analógico consome 2 posições).',
     toastMaxOled: 'Limite máximo de 1 tela OLED 0.96".',
     toastMaxAnalog: 'Limite máximo de 2 analógicos.',
+    toastMaxLever: 'Limite máximo de 1 alavanca Sanwa JLF.',
     toastNoSpace: 'Sem espaço livre automático; mova o botão para uma posição válida.',
     toastXdaConverted: 'XDA não é compatível com Choc V2 — alterado para Low Profile.',
     toastSvgSaved: 'SVG de recortes (1:1 mm) salvo!',
     toastFixIssues: 'Corrija os avisos em vermelho antes de continuar.',
     toastEmpty: 'Adicione pelo menos 1 botão primeiro.',
-    issueMargin: 'fora da margem de 5 mm',
+    issueMargin: IS_BIG_BYO ? 'fora da margem (5 cm L/R · 1,5 cm T/B)' : 'fora da margem de 5 mm',
     issueClearance: 'ponte < 3 mm',
     issueOverlap: 'capas sobrepostas',
     issueIncompat: 'XDA incompatível com Choc V2',
@@ -120,7 +126,7 @@ const I18N = {
     toastInvalidJson: 'Invalid layout file.',
     toastShareCopied: '3D build link copied!',
     toastShareUrl: 'Link saved to URL!',
-    legendRules: '5 mm margin · 3 mm min bridge',
+    legendRules: IS_BIG_BYO ? '5 cm L/R · 1.5 cm T/B margin · 3 mm min bridge' : '5 mm margin · 3 mm min bridge',
     enclosureTitle: 'Case & Template',
     templatesTitle: 'Starter templates',
     addTitle: '+ Add',
@@ -154,12 +160,13 @@ const I18N = {
     toastMaxButtons: 'Button limit reached (each OLED/Analog uses 2 button slots).',
     toastMaxOled: 'Maximum of 1 OLED screen allowed.',
     toastMaxAnalog: 'Maximum of 2 analog sticks allowed.',
+    toastMaxLever: 'Maximum of 1 Sanwa JLF lever allowed.',
     toastNoSpace: 'No automatic free spot found; drag the button to a valid position.',
     toastXdaConverted: 'XDA is not compatible with Choc V2 — switched to Low Profile.',
     toastSvgSaved: 'Cutout SVG (1:1 mm) downloaded!',
     toastFixIssues: 'Resolve the highlighted red issues before continuing.',
     toastEmpty: 'Add at least 1 button first.',
-    issueMargin: 'outside 5 mm margin',
+    issueMargin: IS_BIG_BYO ? 'outside margin (5 cm L/R · 1.5 cm T/B)' : 'outside 5 mm margin',
     issueClearance: 'bridge < 3 mm',
     issueOverlap: 'caps overlap',
     issueIncompat: 'XDA incompatible with Choc V2',
@@ -432,13 +439,23 @@ function renderCanvas() {
   drawRoundedRectPath(ctx, left, top, pxW, pxD, CORNER_RADIUS_MM * scale);
   ctx.clip();
 
-  // 5mm no-placement margin band (subtle red/amber tint around outer 5mm)
-  const mPx = EDGE_MARGIN_MM * scale;
+  // No-placement margin band (per-enclosure margins)
+  const { mx, my } = getEnclosureMargins(enc);
+  const mPxX = mx * scale;
+  const mPxY = my * scale;
+  if (IS_BIG_BYO) {
+    const legEl = document.querySelector('[data-i18n="legendRules"]');
+    if (legEl && enc.safeW && enc.safeD) {
+      legEl.textContent = LANG === 'en'
+        ? `Usable area ${enc.safeW} × ${enc.safeD} mm · 3 mm min bridge`
+        : `Área útil ${enc.safeW} × ${enc.safeD} mm · Ponte mín. 3 mm`;
+    }
+  }
   ctx.fillStyle = 'rgba(242, 95, 92, 0.11)';
-  ctx.fillRect(left, top, pxW, mPx);
-  ctx.fillRect(left, top + pxD - mPx, pxW, mPx);
-  ctx.fillRect(left, top + mPx, mPx, pxD - mPx * 2);
-  ctx.fillRect(left + pxW - mPx, top + mPx, mPx, pxD - mPx * 2);
+  ctx.fillRect(left, top, pxW, mPxY);
+  ctx.fillRect(left, top + pxD - mPxY, pxW, mPxY);
+  ctx.fillRect(left, top + mPxY, mPxX, pxD - mPxY * 2);
+  ctx.fillRect(left + pxW - mPxX, top + mPxY, mPxX, pxD - mPxY * 2);
 
   // Grid lines (1mm minor if scale >= 3.2, 5mm medium, 10mm major)
   if (scale >= 3.2) {
@@ -478,11 +495,11 @@ function renderCanvas() {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 5mm safe-zone inner border
+  // Safe-zone inner border
   ctx.strokeStyle = 'rgba(242, 95, 92, 0.55)';
   ctx.lineWidth = 1.2;
   ctx.setLineDash([5, 4]);
-  ctx.strokeRect(left + mPx, top + mPx, pxW - mPx * 2, pxD - mPx * 2);
+  ctx.strokeRect(left + mPxX, top + mPxY, pxW - mPxX * 2, pxD - mPxY * 2);
   ctx.setLineDash([]);
   ctx.restore();
 
@@ -548,7 +565,9 @@ function renderCanvas() {
           ? { fill: 'rgba(45, 212, 191, 0.16)', stroke: '#2dd4bf', badge: '#99f6e4' }
           : btn.switchType === 'analog'
             ? { fill: 'rgba(52, 211, 153, 0.16)', stroke: '#34d399', badge: '#a7f3d0' }
-            : { fill: 'rgba(245, 197, 24, 0.20)', stroke: '#f5c518', badge: '#fde27c' };
+            : btn.switchType === 'lever'
+              ? { fill: 'rgba(249, 115, 22, 0.22)', stroke: '#f97316', badge: '#fdba74' }
+              : { fill: 'rgba(245, 197, 24, 0.20)', stroke: '#f5c518', badge: '#fde27c' };
 
     ctx.save();
     ctx.translate(px, py);
@@ -580,6 +599,23 @@ function renderCanvas() {
       ctx.strokeStyle = hasErr ? 'rgba(242, 95, 92, 0.85)' : '#2dd4bf';
       ctx.lineWidth = 1;
       ctx.strokeRect(-vw / 2, -vh / 2 + 1.2 * scale, vw, vh);
+    } else if (btn.switchType === 'lever') {
+      // 35 mm Balltop / Dustwasher silhouette + 24 mm shaft hole
+      ctx.beginPath();
+      ctx.arc(0, 0, g.capRadius * scale, 0, Math.PI * 2);
+      ctx.fillStyle = hasErr ? 'rgba(242, 95, 92, 0.30)' : palette.fill;
+      ctx.fill();
+      ctx.strokeStyle = hasErr ? '#f25f5c' : isSel ? '#ffffff' : palette.stroke;
+      ctx.lineWidth = isSel ? 2.4 : 1.6;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, g.cutoutRadius * scale, 0, Math.PI * 2);
+      ctx.strokeStyle = hasErr ? 'rgba(242, 95, 92, 0.85)' : 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([3, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
     } else if (btn.switchType === 'analog') {
       const rw = g.capHalfW * 2 * scale;
       const rh = g.capHalfH * 2 * scale;
@@ -666,6 +702,23 @@ function renderCanvas() {
       ctx.fillText(btn.label || 'OLED', 0, -1 * scale);
       ctx.font = `600 ${Math.max(7, fontSize - 2.5)}px system-ui, sans-serif`;
       ctx.fillText('0.96" OLED', 0, 3.8 * scale);
+    } else if (btn.switchType === 'lever') {
+      // 35 mm Balltop / Dustwasher silhouette + 24 mm shaft hole
+      ctx.beginPath();
+      ctx.arc(0, 0, g.capRadius * scale, 0, Math.PI * 2);
+      ctx.fillStyle = hasErr ? 'rgba(242, 95, 92, 0.30)' : palette.fill;
+      ctx.fill();
+      ctx.strokeStyle = hasErr ? '#f25f5c' : isSel ? '#ffffff' : palette.stroke;
+      ctx.lineWidth = isSel ? 2.4 : 1.6;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, g.cutoutRadius * scale, 0, Math.PI * 2);
+      ctx.strokeStyle = hasErr ? 'rgba(242, 95, 92, 0.85)' : 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([3, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
     } else if (btn.switchType === 'analog') {
       ctx.fillText(btn.label || 'L-Stick', 0, -2);
       ctx.fillStyle = palette.badge;
@@ -675,7 +728,7 @@ function renderCanvas() {
       ctx.fillText(btn.label, 0, -2.5);
       ctx.fillStyle = palette.badge;
       ctx.font = `600 ${Math.max(7.5, fontSize - 2.5)}px system-ui, sans-serif`;
-      const swShort = btn.switchType === 'cherry' ? 'MX' : 'CHOC';
+      const swShort = btn.switchType === 'cherry' ? 'MX' : (IS_BIG_BYO ? 'SANWA' : 'CHOC');
       const capShort = btn.capStyle === 'circle' ? `${btn.capSize}` : btn.capStyle === 'xda' ? `XDA ${btn.capSize}` : `LP ${btn.capSize}`;
       ctx.fillText(`${swShort}·${capShort}`, 0, fontSize * 0.72);
     }
@@ -827,7 +880,7 @@ function renderSwitchCapControls(prefix, target, onChange) {
   const sizeRow = document.getElementById(`${prefix}-cap-size-row`);
   const xdaNote = document.getElementById(`${prefix}-xda-note`);
 
-  const buttonSwitches = SWITCH_TYPES.filter(sw => !['oled', 'analog'].includes(sw.id));
+  const buttonSwitches = SWITCH_TYPES.filter(sw => !['oled', 'analog', 'lever'].includes(sw.id));
   swRow.innerHTML = '';
   for (const sw of buttonSwitches) {
     const btn = document.createElement('button');
@@ -839,6 +892,10 @@ function renderSwitchCapControls(prefix, target, onChange) {
       if (sw.id === 'tact') {
         next.capStyle = 'tact';
         next.capSize = 'tact';
+      } else if (IS_BIG_BYO && sw.id === 'choc') {
+        // Sanwa arcade buttons are always round 24 mm or 30 mm (no separate cap style)
+        next.capStyle = 'circle';
+        if (!['24', '30'].includes(next.capSize)) next.capSize = '30';
       } else {
         if (next.capStyle === 'tact') {
           next.capStyle = 'circle';
@@ -854,12 +911,13 @@ function renderSwitchCapControls(prefix, target, onChange) {
     swRow.appendChild(btn);
   }
 
-  const noCapOptions = ['tact', 'oled', 'analog'].includes(target.switchType);
-  styleGroup.hidden = noCapOptions;
+  const noCapOptions = ['tact', 'oled', 'analog', 'lever'].includes(target.switchType);
+  const isBigSanwa = IS_BIG_BYO && target.switchType === 'choc';
+  styleGroup.hidden = noCapOptions || isBigSanwa;
   sizeGroup.hidden = noCapOptions;
   if (noCapOptions) return;
 
-  xdaNote.hidden = target.switchType !== 'choc';
+  xdaNote.hidden = target.switchType !== 'choc' || isBigSanwa;
 
   styleRow.innerHTML = '';
   for (const st of CAP_STYLES) {
@@ -905,6 +963,10 @@ function canAddItem(switchType) {
     if (b.remainingSlots < ANALOG_BUTTON_COST) return { ok: false, reason: 'toastMaxButtons' };
     return { ok: true };
   }
+  if (switchType === 'lever') {
+    if (b.leverCount >= MAX_LEVER) return { ok: false, reason: 'toastMaxLever' };
+    return { ok: true };
+  }
   if (b.remainingSlots < 1) return { ok: false, reason: 'toastMaxButtons' };
   return { ok: true };
 }
@@ -915,8 +977,10 @@ function renderAddCard() {
   document.getElementById('btn-add-button').disabled = b.remainingSlots < 1;
   const oledBtn = document.getElementById('btn-add-oled');
   const analogBtn = document.getElementById('btn-add-analog');
+  const leverBtn = document.getElementById('btn-add-lever');
   if (oledBtn) oledBtn.disabled = !canAddItem('oled').ok;
   if (analogBtn) analogBtn.disabled = !canAddItem('analog').ok;
+  if (leverBtn) leverBtn.disabled = !canAddItem('lever').ok;
   renderSwitchCapControls('add', addDraft, (next, converted) => {
     Object.assign(addDraft, next);
     if (converted) showToast(t('toastXdaConverted'));
@@ -970,7 +1034,7 @@ function renderInspector() {
   presetSel.hidden = isMod;
   presetSel.parentElement.classList.toggle('single', isMod);
   document.getElementById('insp-switch-group').hidden = isMod;
-  document.getElementById('insp-cap-style-group').hidden = isMod || btn.switchType === 'tact';
+  document.getElementById('insp-cap-style-group').hidden = isMod || btn.switchType === 'tact' || (IS_BIG_BYO && btn.switchType === 'choc');
   document.getElementById('insp-cap-size-group').hidden = isMod || btn.switchType === 'tact';
   if (!isMod) {
     renderSwitchCapControls('insp', btn, (next, converted) => {
@@ -1510,6 +1574,15 @@ function downloadSVG() {
 }
 
 function build3dUrl() {
+  if (IS_BIG_BYO) {
+    const target = new URL('./big.html', location.href);
+    target.searchParams.set('byo', '1');
+    if (LANG === 'en') target.searchParams.set('lang', 'en');
+    try {
+      target.hash = '#bigbyo=' + encodeBase64Json(encodeByoCompact(config));
+    } catch { /* localStorage already saved */ }
+    return target.href;
+  }
   const target = new URL('./builder.html', location.href);
   target.searchParams.set('model', 'custom');
   if (LANG === 'en') target.searchParams.set('lang', 'en');
@@ -1577,6 +1650,8 @@ function addModuleItem(type) {
 }
 document.getElementById('btn-add-oled').onclick = () => addModuleItem('oled');
 document.getElementById('btn-add-analog').onclick = () => addModuleItem('analog');
+const addLeverBtn = document.getElementById('btn-add-lever');
+if (addLeverBtn) addLeverBtn.onclick = () => addModuleItem('lever');
 
 // File dropdown menu
 const fileMenuBtn = document.getElementById('btn-file-menu');

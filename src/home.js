@@ -23,9 +23,17 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       step3: '3. Download PNG sheet',
       byoBadge: 'NEW · CUSTOM LAYOUT',
       byoTitle: 'Build Your Own',
-      byoDesc: 'Place up to 38 buttons, 0.96" OLED, and analog stick freely. Mix Cherry MX & Choc V2, export 1:1 SVG, and customize in 3D.',
-      byoCta: 'Open layout editor →',
-      models: 'Ready-made models',
+      byoDesc: 'Place buttons, lever, OLED, and analog freely, export 1:1 SVG, and customize in 3D.',
+      byoFlatCta: 'FLAT (Low-Profile) →',
+      byoBigCta: 'Full-Size Arcade →',
+      famFlatTitle: 'FLAT · Low-Profile',
+      famFlatSub: 'Slim stacked acrylic · Leverless, WASD & Split',
+      famFlatBadge: '9 models',
+      famBigTitle: 'Full-Size · Arcade',
+      famBigSub: 'Basic, Mini & SLIM · Sanwa Lever, Leverless & MX',
+      famBigBadge: '3 cases · 24 layouts',
+      models: 'FLAT · Ready-made models',
+      modelsBig: 'Full-Size · Choose your enclosure',
       modelsSub: 'Pick an official base layout to customize acrylic, colors, and artwork in 3D.',
       filterAll: 'All (9)',
       filterLeverless: 'Leverless',
@@ -41,6 +49,12 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       platAltSize: '21 buttons · Choc V2',
       splitChip: 'Split · 2 modules',
       splitSize: 'Leverless + Vewlix',
+      bigBasicSize: '9 layouts · Lever, Leverless & MX',
+      bigMiniSize: '7 layouts · Compact full-size case',
+      bigSlimSize: '8 layouts · Wide slim profile',
+      bigByoChip: 'Custom layout · 1:1 mm',
+      bigByoTitle: 'Build Your Own · Full-Size',
+      bigByoDesc: 'Basic, Mini & SLIM · Lever, 24/30 mm & MX',
       source: 'Source code',
     };
 
@@ -65,26 +79,66 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       target.searchParams.set('lang', 'en');
       link.href = target;
     }
+    for (const img of document.querySelectorAll('img[data-eu-src]')) {
+      img.src = img.dataset.euSrc;
+    }
   }
 
-  // Category filter pills (built for easy catalog expansion)
+  // Two-category Family Switcher (FLAT vs Full-Size) + FLAT sub-filters
+  const familyButtons = [...document.querySelectorAll('.family-tab')];
   const filterButtons = [...document.querySelectorAll('.filter-pill')];
+  const filterBar = document.getElementById('flat-filter-bar');
+  const modelsTitle = document.getElementById('models-title');
   const cards = [...document.querySelectorAll('.model-card')];
-  const totalLabel = english ? `All (${cards.length})` : `Todos (${cards.length})`;
+  const flatCards = cards.filter(c => c.dataset.category !== 'big');
+
+  let activeFamily = location.hash === '#big' ? 'big' : 'flat';
+  let activeFlatFilter = 'all';
+
   const allBtn = filterButtons.find(b => b.dataset.filter === 'all');
-  if (allBtn) allBtn.textContent = totalLabel;
+  if (allBtn) allBtn.textContent = english ? `All (${flatCards.length})` : `Todos (${flatCards.length})`;
+
+  function applyVisibility() {
+    for (const fb of familyButtons) {
+      const on = fb.dataset.family === activeFamily;
+      fb.classList.toggle('active', on);
+      fb.setAttribute('aria-selected', String(on));
+    }
+    if (filterBar) filterBar.hidden = activeFamily !== 'flat';
+    if (modelsTitle) {
+      modelsTitle.textContent = activeFamily === 'big'
+        ? (english ? 'Full-Size · Choose your enclosure' : 'Controles Grandes · Escolha sua caixa')
+        : (english ? 'FLAT · Ready-made models' : 'FLAT · Modelos prontos');
+    }
+    for (const card of cards) {
+      const isBig = card.dataset.category === 'big';
+      if (activeFamily === 'big') {
+        card.hidden = !isBig;
+      } else {
+        card.hidden = isBig || (activeFlatFilter !== 'all' && card.dataset.category !== activeFlatFilter);
+      }
+    }
+  }
+
+  for (const fb of familyButtons) {
+    fb.onclick = () => {
+      activeFamily = fb.dataset.family;
+      history.replaceState(null, '', activeFamily === 'big' ? '#big' : '#flat');
+      applyVisibility();
+    };
+  }
 
   for (const btn of filterButtons) {
     btn.onclick = () => {
-      const cat = btn.dataset.filter;
+      activeFlatFilter = btn.dataset.filter;
       for (const b of filterButtons) {
         const active = b === btn;
         b.classList.toggle('active', active);
         b.setAttribute('aria-selected', String(active));
       }
-      for (const card of cards) {
-        card.hidden = cat !== 'all' && card.dataset.category !== cat;
-      }
+      applyVisibility();
     };
   }
+
+  applyVisibility();
 }

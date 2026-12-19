@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Montador Ultra Arcade — Controles Grandes (Prévia 3D)</title>
+  <link rel="icon" type="image/png" href="./assets/brand/favicon.png" />
+  <link rel="stylesheet" href="./src/big-builder.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport-wrap">
+    <canvas id="viewport"></canvas>
+    <div id="loading-overlay" data-i18n="loading">Carregando prévia 3D...</div>
+
+    <div class="hud-top">
+      <a class="brand-pill" id="big-home" href="./" aria-label="Voltar ao início">
+        <span aria-hidden="true">←</span>
+        <img src="./assets/brand/logo-icon.png" alt="" width="20" height="20" style="height:20px;width:auto;display:block;" />
+        <strong id="viewer-model">SLIM Vewlix</strong>
+      </a>
+      <div class="hud-actions">
+        <button class="hud-btn" id="btn-inside" data-i18n="viewInside">Ver por dentro</button>
+        <button class="hud-btn" id="btn-snapshot" data-i18n="downloadPng">Baixar PNG</button>
+        <button class="hud-btn" id="btn-share" data-i18n="share">Compartilhar</button>
+      </div>
+    </div>
+
+    <div class="hint-pill" data-i18n="viewportHint">Arraste para girar · Clique em qualquer botão no 3D</div>
+
+    <div class="cam-bar">
+      <button class="cam-btn active" data-cam="hero" data-i18n="camFront">Frente</button>
+      <button class="cam-btn" data-cam="top" data-i18n="camTop">Topo</button>
+      <button class="cam-btn" data-cam="back" data-i18n="camRear">Traseira</button>
+      <button class="cam-btn" data-cam="bottom" data-i18n="camBottom">Fundo</button>
+      <button class="cam-btn" data-cam="left" data-i18n="camLeft">Esq.</button>
+      <button class="cam-btn" data-cam="right" data-i18n="camRight">Dir.</button>
+    </div>
+  </div>
+
+  <aside>
+    <div class="picker-pair">
+      <label class="controller-picker">
+        <span data-i18n="enclosureLabel">Caixa / Modelo</span>
+        <select id="big-enclosure-select" aria-label="Caixa"></select>
+      </label>
+      <label class="controller-picker">
+        <span data-i18n="layoutLabel">Layout</span>
+        <select id="big-layout-select" aria-label="Layout"></select>
+      </label>
+    </div>
+
+    <nav class="step-nav" id="step-nav">
+      <button class="step-tab active" data-step="1" aria-current="step"><span class="num">01</span><span data-i18n="stepCase">Caixa</span></button>
+      <button class="step-tab" data-step="2"><span class="num">02</span><span data-i18n="stepArt">Arte</span></button>
+      <button class="step-tab" data-step="3"><span class="num">03</span><span data-i18n="stepButtons">Botões</span></button>
+      <button class="step-tab" data-step="4"><span class="num">04</span><span id="step-hardware-label" data-i18n="stepHardware">Alavanca</span></button>
+      <button class="step-tab" data-step="5"><span class="num">05</span><span data-i18n="stepReview">Revisão</span></button>
+    </nav>
+
+    <div class="panel-body">
+      <!-- STEP 1: CAIXA -->
+      <div class="step-pane active" data-pane="1">
+        <div class="card">
+          <div class="card-head"><span data-i18n="templatesTitle">Modelos Prontos</span></div>
+          <div class="preset-grid" id="preset-grid">
+            <button class="preset-btn active" data-preset="padrao">
+              <span class="preset-dot" style="background:linear-gradient(135deg,#ffd000,#f2f3f5)"></span><span data-i18n="tplDefault">Padrão</span>
+            </button>
+            <button class="preset-btn" data-preset="preto_matte">
+              <span class="preset-dot" style="background:#16171b"></span><span data-i18n="tplBlack">Preto Matte</span>
+            </button>
+            <button class="preset-btn" data-preset="transparente">
+              <span class="preset-dot" style="background:linear-gradient(135deg,#eef5ff,#9eb6d1)"></span><span data-i18n="tplClear">Transparente</span>
+            </button>
+            <button class="preset-btn" data-preset="vermelho_fume">
+              <span class="preset-dot" style="background:linear-gradient(135deg,#d60e1c,#2a2d36)"></span><span data-i18n="tplRedSmoke">Fumê + Vermelho</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="acrylicTitle">Acrílico da Caixa (6 faces duplas 3 mm)</span>
+            <span class="tag" id="acrylic-selected-code">UA-000</span>
+          </div>
+          <div class="row" id="acrylic-cat-row">
+            <button class="pill-btn" data-acat="matte_opaque" data-i18n="catMatte">Matte / Opaco</button>
+            <button class="pill-btn active" data-acat="transparent" data-i18n="catTrans">Transparente</button>
+            <button class="pill-btn" data-acat="special" data-i18n="catSpecial">Especiais</button>
+          </div>
+          <div class="swatches" id="acrylic-swatches"></div>
+          <div class="info-bar" id="acrylic-selected-info">
+            <span data-i18n="selectedLabel">Selecionado:</span><strong>UA-000 · Transparente</strong>
+          </div>
+        </div>
+
+        <div class="card" id="bolts-card">
+          <div class="card-head">
+            <span id="bolts-heading" data-i18n="boltsTitle">Parafusos (Allen M4 / M3)</span>
+          </div>
+          <div class="seg-tabs" id="bolts-row">
+            <button class="seg-tab active" data-bolts="silver" data-i18n="colorSilver">Prata</button>
+            <button class="seg-tab" data-bolts="black" data-i18n="colorBlack">Preto</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="feetTitle">Pés da Caixa (M4)</span>
+          </div>
+          <div class="seg-tabs" id="feet-row">
+            <button class="seg-tab active" data-feet="on" data-i18n="feetOn">Com pés (4×)</button>
+            <button class="seg-tab" data-feet="off" data-i18n="feetOff">Sem pés</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: ARTE (6 FACES) -->
+      <div class="step-pane" data-pane="2">
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="artFaceTitle">Qual face personalizar?</span>
+            <span class="tag" id="face-dims-tag">400 × 180 mm</span>
+          </div>
+          <div class="face-grid" id="art-face-grid">
+            <button class="pill-btn active" data-face="top" data-i18n="faceTop">Topo</button>
+            <button class="pill-btn" data-face="bottom" data-i18n="faceBottom">Fundo</button>
+            <button class="pill-btn" data-face="front" data-i18n="faceFront">Frente</button>
+            <button class="pill-btn" data-face="back" data-i18n="faceBack">Traseira</button>
+            <button class="pill-btn" data-face="left" data-i18n="faceLeft">Esquerda</button>
+            <button class="pill-btn" data-face="right" data-i18n="faceRight">Direita</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span id="face-mode-heading">Arte · Topo</span>
+          </div>
+          <div class="btn-grid-3" id="face-art-mode-row">
+            <button class="pill-btn" data-art-mode="default" data-i18n="artDefault">Arte Padrão</button>
+            <button class="pill-btn" data-art-mode="none" data-i18n="artNone">Sem Arte</button>
+            <button class="pill-btn" data-art-mode="custom" data-i18n="artCustomShort">Personalizada</button>
+          </div>
+          <div class="art-custom-wrap hidden-block" id="face-custom-wrap">
+            <div class="art-dims-note" id="face-dims-note"></div>
+            <label class="file-btn">
+              <span data-i18n="uploadFaceArt">Enviar Arte (PNG / JPG)</span>
+              <input type="file" id="upload-face-art" accept="image/png,image/jpeg" />
+            </label>
+            <button class="pill-btn" id="btn-face-template" data-i18n="downloadFaceTemplate">Baixar gabarito desta face (SVG 1:1 mm)</button>
+          </div>
+          <div class="info-bar" id="face-art-status">
+            <span data-i18n="faceStatusLabel">Status:</span><strong>Arte Padrão</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: BOTÕES (ARO + MIOLO SEPARADOS) -->
+      <div class="step-pane" data-pane="3">
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="whichButton">Qual botão personalizar?</span>
+            <span class="tag" id="btn-target-label">Todos (8)</span>
+          </div>
+          <div class="btn-grid-3" id="btn-group-row">
+            <button class="pill-btn active" data-target="all" data-i18n="grpAll">Todos</button>
+            <button class="pill-btn hidden-block" data-target="directions" id="btn-grp-dir" data-i18n="grpDir">Direcionais</button>
+            <button class="pill-btn" data-target="top_row" data-i18n="grpTop">Linha Sup.</button>
+            <button class="pill-btn" data-target="bottom_row" data-i18n="grpBot">Linha Inf.</button>
+          </div>
+          <div class="muted-tip" data-i18n="btnTip">Dica: clique em qualquer botão direto no 3D para pintar individualmente.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span id="btn-part-heading" data-i18n="btnPartTitle">Parte do Botão</span>
+          </div>
+          <div class="seg-tabs" id="btn-part-tabs">
+            <button class="seg-tab active" data-part="plunger" data-i18n="partPlunger">Miolo (Plunger)</button>
+            <button class="seg-tab" data-part="rim" data-i18n="partRim">Aro (Rim)</button>
+          </div>
+          <div class="swatches" id="btn-swatches"></div>
+          <div class="info-bar" id="btn-color-info">
+            <span data-i18n="selectedColor">Selecionado:</span><strong>Branco</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: ALAVANCA (SANWA JLF) & MÓDULOS -->
+      <div class="step-pane" data-pane="4">
+        <div class="card" id="lever-card">
+          <div class="card-head">
+            <span data-i18n="leverTitle">Alavanca · Sanwa JLF</span>
+          </div>
+          <div class="field-group">
+            <span class="field-label" data-i18n="leverTopStyle">Formato do Topo</span>
+            <div class="seg-tabs" id="lever-top-row">
+              <button class="seg-tab active" data-ltop="balltop" data-i18n="styleBalltop">Balltop (Esfera)</button>
+              <button class="seg-tab" data-ltop="battop" data-i18n="styleBattop">Battop (Bastão)</button>
+            </div>
+          </div>
+          <div class="seg-tabs-3" id="lever-part-tabs">
+            <button class="seg-tab active" data-lpart="balltop" id="lever-top-part-btn" data-i18n="partBalltop">Topo</button>
+            <button class="seg-tab" data-lpart="dustwasher" data-i18n="partDust">Dustwasher</button>
+            <button class="seg-tab" data-lpart="shaft" data-i18n="partShaft">Haste</button>
+          </div>
+          <div class="swatches" id="lever-swatches"></div>
+          <div class="info-bar" id="lever-color-info">
+            <span data-i18n="selectedColor">Selecionado:</span><strong>Preto</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="modulesTitle">Módulos &amp; USB</span>
+          </div>
+          <div class="field-group">
+            <span class="field-label" data-i18n="neutrikLabel">Saída USB (Neutrik / Furo)</span>
+            <div class="btn-grid-2" id="neutrik-type-row">
+              <button class="pill-btn active" data-ntype="usbc">Neutrik USB-C</button>
+              <button class="pill-btn" data-ntype="usbb">Neutrik USB-B</button>
+              <button class="pill-btn" data-ntype="hole" data-i18n="usbHoleOnly">Apenas furo (10×8)</button>
+              <button class="pill-btn" data-ntype="none" data-i18n="optNone">Nenhum</button>
+            </div>
+          </div>
+          <div class="field-group" id="neutrik-finish-wrap">
+            <span class="field-label" data-i18n="neutrikFinishLabel">Acabamento Neutrik</span>
+            <div class="seg-tabs" id="neutrik-finish-row">
+              <button class="seg-tab active" data-nfinish="black" data-i18n="colorBlack">Preto</button>
+              <button class="seg-tab" data-nfinish="silver" data-i18n="colorSilver">Prata</button>
+            </div>
+          </div>
+          <div class="field-group" id="neutrik-pos-wrap">
+            <span class="field-label" data-i18n="usbPosLabel">Posição USB (evita perfis)</span>
+            <div class="btn-grid-3" id="neutrik-pos-row">
+              <button class="pill-btn" data-npos="-125">Esq. Ext.</button>
+              <button class="pill-btn active" data-npos="-85">Esquerda</button>
+              <button class="pill-btn" data-npos="-45">Centro-Esq.</button>
+              <button class="pill-btn" data-npos="45">Centro-Dir.</button>
+              <button class="pill-btn" data-npos="85">Direita</button>
+              <button class="pill-btn" data-npos="125">Dir. Ext.</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-i18n="rockersLabel">Chaves Gangorra Redondas (20 mm)</span>
+            <div class="btn-grid-3" id="rocker-row">
+              <button class="pill-btn" data-rockers="0">0</button>
+              <button class="pill-btn active" data-rockers="1">1</button>
+              <button class="pill-btn" data-rockers="2">2</button>
+            </div>
+          </div>
+          <div id="rocker-opts-wrap">
+            <div class="field-group">
+              <span class="field-label" data-i18n="rockerTypeLabel">Tipo da Chave</span>
+              <div class="seg-tabs" id="rocker-type-row">
+                <button class="seg-tab active" data-rtype="2way" data-i18n="rocker2Way">2 vias (ON/OFF)</button>
+                <button class="seg-tab" data-rtype="3way" data-i18n="rocker3Way">3 vias (ON/OFF/ON)</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <span class="field-label" data-i18n="rockerSideLabel">Face das Chaves</span>
+              <div class="btn-grid-2" id="rocker-side-row">
+                <button class="pill-btn active" data-rside="back" data-i18n="faceBack">Traseira</button>
+                <button class="pill-btn" data-rside="left" data-i18n="faceLeft">Esquerda</button>
+                <button class="pill-btn" data-rside="right" data-i18n="faceRight">Direita</button>
+                <button class="pill-btn" data-rside="front" data-i18n="faceFront">Frente</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <span class="field-label" data-i18n="rockerPosLabel">Posição das Chaves</span>
+              <div class="btn-grid-3" id="rocker-pos-row">
+                <button class="pill-btn" data-rpos="left" data-i18n="posLeft">Esquerda</button>
+                <button class="pill-btn" data-rpos="center" data-i18n="posCenter">Centro</button>
+                <button class="pill-btn active" data-rpos="right" data-i18n="posRight">Direita</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span data-i18n="sideBtnsTitle">Botões Laterais (24 mm)</span>
+            <span class="tag" id="side-btns-count">0 / 6</span>
+          </div>
+          <div class="side-btn-list" id="side-btn-list">
+            <div class="side-btn-row" data-swall="back">
+              <span data-i18n="faceBack">Traseira</span>
+              <div class="stepper"><button class="step-minus" data-swall="back">−</button><strong data-scount="back">0</strong><button class="step-plus" data-swall="back">+</button></div>
+            </div>
+            <div class="side-btn-row" data-swall="left">
+              <span data-i18n="faceLeft">Esquerda</span>
+              <div class="stepper"><button class="step-minus" data-swall="left">−</button><strong data-scount="left">0</strong><button class="step-plus" data-swall="left">+</button></div>
+            </div>
+            <div class="side-btn-row" data-swall="right">
+              <span data-i18n="faceRight">Direita</span>
+              <div class="stepper"><button class="step-minus" data-swall="right">−</button><strong data-scount="right">0</strong><button class="step-plus" data-swall="right">+</button></div>
+            </div>
+            <div class="side-btn-row" data-swall="front">
+              <span data-i18n="faceFront">Frente</span>
+              <div class="stepper"><button class="step-minus" data-swall="front">−</button><strong data-scount="front">0</strong><button class="step-plus" data-swall="front">+</button></div>
+            </div>
+          </div>
+          <div class="field-group" style="margin-top:8px;">
+            <span class="field-label" data-i18n="sideBtnsColorLabel">Cor dos Botões Laterais</span>
+            <div class="swatches" id="side-btn-swatches"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 5: REVISÃO -->
+      <div class="step-pane" data-pane="5">
+        <div class="card">
+          <div class="card-head"><span data-i18n="reviewBuild">Revise sua configuração</span></div>
+          <dl id="build-summary"></dl>
+          <p class="muted-tip" data-i18n="sheetOrderHelp">Baixe a ficha em PNG com as vistas 3D e todas as cores selecionadas.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <button class="pill-btn" id="btn-prev-step" style="max-width:120px;" data-i18n="prevStep">← Anterior</button>
+      <button class="cta-btn" id="btn-next-step" data-i18n="nextStep">Próximo →</button>
+      <button class="cta-btn hidden-block" id="download-build" data-i18n="downloadBuild">Baixar ficha (PNG)</button>
+    </div>
+  </aside>
+
+  <div id="toast" role="status"></div>
+  <script type="module" src="./src/big-builder.js"></script>
+</body>
+</html>
