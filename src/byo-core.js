@@ -21,9 +21,9 @@ export const CORNER_RADIUS_MM = IS_BIG_BYO ? 5.0 : 6.0;
 
 export const ENCLOSURE_SIZES = IS_BIG_BYO
   ? [
-      { id: 'basic', name: { pt: 'Basic', en: 'Basic' }, width: 380, depth: 220, marginX: 43, marginY: 47, ref: 'Basic' },
-      { id: 'mini',  name: { pt: 'Mini',  en: 'Mini'  }, width: 280, depth: 180, marginX: 35, marginY: 35, ref: 'Mini'  },
-      { id: 'slim',  name: { pt: 'SLIM',  en: 'SLIM'  }, width: 400, depth: 180, marginX: 50, marginY: 15, ref: 'SLIM'  },
+      { id: 'basic', name: { pt: 'Basic', en: 'Basic' }, width: 380, depth: 220, safeW: 324, safeD: 157, marginX: 28, marginY: 31.5, ref: 'Basic' },
+      { id: 'mini',  name: { pt: 'Mini',  en: 'Mini'  }, width: 280, depth: 180, safeW: 240, safeD: 136, marginX: 20, marginY: 22,   ref: 'Mini'  },
+      { id: 'slim',  name: { pt: 'SLIM',  en: 'SLIM'  }, width: 400, depth: 180, safeW: 332, safeD: 124, marginX: 34, marginY: 28,   ref: 'SLIM'  },
     ]
   : [
       { id: 'regular', name: { pt: 'Regular', en: 'Regular' }, width: 218, depth: 127, marginX: 5, marginY: 5, ref: 'FLAT' },

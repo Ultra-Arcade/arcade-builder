@@ -445,11 +445,10 @@ function renderCanvas() {
   const mPxY = my * scale;
   if (IS_BIG_BYO) {
     const legEl = document.querySelector('[data-i18n="legendRules"]');
-    if (legEl) {
-      const fmt = v => (v / 10).toFixed(1).replace('.0', '');
+    if (legEl && enc.safeW && enc.safeD) {
       legEl.textContent = LANG === 'en'
-        ? (mx === my ? `${fmt(mx)} cm margin · 3 mm min bridge` : `${fmt(mx)} cm L/R · ${fmt(my)} cm T/B margin · 3 mm min bridge`)
-        : (mx === my ? `Margem ${fmt(mx).replace('.', ',')} cm · Ponte mín. 3 mm` : `Margem ${fmt(mx).replace('.', ',')} cm L/R · ${fmt(my).replace('.', ',')} cm T/B · Ponte mín. 3 mm`);
+        ? `Usable area ${enc.safeW} × ${enc.safeD} mm · 3 mm min bridge`
+        : `Área útil ${enc.safeW} × ${enc.safeD} mm · Ponte mín. 3 mm`;
     }
   }
   ctx.fillStyle = 'rgba(242, 95, 92, 0.11)';

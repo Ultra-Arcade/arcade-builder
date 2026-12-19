@@ -52,7 +52,7 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       bigBasicSize: '9 layouts · Lever, Leverless & MX',
       bigMiniSize: '7 layouts · Compact full-size case',
       bigSlimSize: '8 layouts · Wide slim profile',
-      bigByoChip: 'Custom layout · 5 cm L/R · 1.5 cm T/B',
+      bigByoChip: 'Custom layout · 1:1 mm',
       bigByoTitle: 'Build Your Own · Full-Size',
       bigByoDesc: 'Basic, Mini & SLIM · Lever, 24/30 mm & MX',
       source: 'Source code',
