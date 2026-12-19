@@ -146,6 +146,43 @@ const ACRYLIC_ITEMS = [
   { code: 'UA-LG5600', pt: 'Ouro (Met.)',   en: 'Gold (Met.)',    hex: '#d5b86e', type: 'metallic',    cat: 'special' },
 ];
 
+const BR_ACRYLIC_ITEMS = [
+  { code: 'MDF-BLK',   pt: 'MDF Preto',      en: 'Black MDF',     hex: '#1c1e24', type: 'mdf',         cat: 'br' },
+  { code: 'UA-000',    pt: 'Transparente',   en: 'Clear',         hex: '#dce8f5', type: 'clear',       cat: 'br', css: 'clear-swatch' },
+  { code: 'UA-BM502',  pt: 'Preto Opaco',    en: 'Opaque Black',  hex: '#16171b', type: 'opaque',      cat: 'br' },
+  { code: 'UA-WM431',  pt: 'Branco Opaco',   en: 'Opaque White',  hex: '#f4f5f7', type: 'opaque',      cat: 'br' },
+  { code: 'UA-R202',   pt: 'Vermelho Opaco', en: 'Opaque Red',    hex: '#d61c24', type: 'opaque',      cat: 'br' },
+  { code: 'UA-B01',    pt: 'Azul Opaco',     en: 'Opaque Blue',   hex: '#1955ad', type: 'opaque',      cat: 'br' },
+  { code: 'UA-LG5600', pt: 'Dourado',        en: 'Gold',          hex: '#d5b86e', type: 'metallic',    cat: 'br' },
+  { code: 'UA-500',    pt: 'Prateado',       en: 'Silver',        hex: '#c4c8ce', type: 'metallic',    cat: 'br' },
+];
+
+function getCasePalette() {
+  return state.frame === 'br' ? BR_ACRYLIC_ITEMS : ACRYLIC_ITEMS;
+}
+
+function findCaseMaterial(code) {
+  return getCasePalette().find(x => x.code === code)
+    ?? ACRYLIC_ITEMS.find(x => x.code === code)
+    ?? BR_ACRYLIC_ITEMS.find(x => x.code === code);
+}
+
+function ensureValidCaseMaterialForFrame() {
+  const pal = getCasePalette();
+  const match = pal.find(x => x.code === state.acrylic?.code);
+  if (match) {
+    state.acrylic = match;
+    if (state.frame === 'eu') state.acrylicCat = match.cat;
+    return;
+  }
+  if (state.frame === 'br') {
+    state.acrylic = BR_ACRYLIC_ITEMS[0]; // MDF Preto
+  } else {
+    state.acrylic = ACRYLIC_ITEMS.find(x => x.code === (state.acrylic?.code === 'MDF-BLK' ? 'UA-BM502' : 'UA-000')) ?? ACRYLIC_ITEMS[0];
+    state.acrylicCat = state.acrylic.cat;
+  }
+}
+
 const ARCADE_COLORS = [
   { id: 'black',  pt: 'Preto',       en: 'Black',  hex: '#191b21' },
   { id: 'white',  pt: 'Branco',      en: 'White',  hex: '#f2f3f6' },
@@ -241,11 +278,12 @@ function populateLayoutDropdown(enclosureId, selectedLayoutId) {
 
 // --- State ---
 const initFrameParam = params.get('frame');
+const initFrame = (initFrameParam === 'br' || initFrameParam === 'eu') ? initFrameParam : (LANG === 'en' ? 'eu' : 'br');
 const state = {
   step: 1,
-  frame: (initFrameParam === 'br' || initFrameParam === 'eu') ? initFrameParam : (LANG === 'en' ? 'eu' : 'br'),
+  frame: initFrame,
   acrylicCat: 'transparent',
-  acrylic: ACRYLIC_ITEMS.find(a => a.code === 'UA-000'),
+  acrylic: initFrame === 'br' ? BR_ACRYLIC_ITEMS[0] : ACRYLIC_ITEMS.find(a => a.code === 'UA-000'),
   activeFace: 'top',
   faces: Object.fromEntries(FACES.map(f => [f, { mode: f === 'top' || f === 'bottom' ? 'default' : 'none', customImg: null, fileName: null }])),
   btnTarget: 'all',
@@ -556,22 +594,23 @@ function buildAcrylicCornerBlock(sizeMm = 30.0) {
   }
 
   // Captive M4 hex nuts seated inside the two T-slot gaps + vertical M4 hex nut
+  // After layerGeo.rotateX(+PI/2): shape (u, v) -> 3D (u, 0, v), outer corner at (+15, -15)
   const sc = (sizeMm / 30.0) * MM;
-  // Nut #1: Front/Back wall T-slot (at x = -7, z = +8.5, axis along Z)
+  // Nut #1: Bottom-edge T-slot (u = -7, v = -8.5, bolt enters from -Z)
   const nut1 = new THREE.Mesh(m4HexNutGeo, boltSteelMat);
   nut1.rotation.x = Math.PI / 2;
-  nut1.position.set(-7.0 * sc, 0, 8.5 * sc);
+  nut1.position.set(-7.0 * sc, 0, -8.5 * sc);
   grp.add(nut1);
 
-  // Nut #2: Left/Right wall T-slot (at x = +8.5, z = -7, axis along X)
+  // Nut #2: Right-edge T-slot (u = +8.5, v = +7, bolt enters from +X)
   const nut2 = new THREE.Mesh(m4HexNutGeo, boltSteelMat);
   nut2.rotation.z = Math.PI / 2;
-  nut2.position.set(8.5 * sc, 0, -7.0 * sc);
+  nut2.position.set(8.5 * sc, 0, 7.0 * sc);
   grp.add(nut2);
 
-  // Nut #3: Vertical top/bottom M4 hex nut (at x = +9, z = +9, axis along Y)
+  // Nut #3: Vertical top/bottom M4 hex nut (u = +9, v = -9, axis along Y)
   const nut3 = new THREE.Mesh(m4HexNutGeo, boltSteelMat);
-  nut3.position.set(9.0 * sc, 0, 9.0 * sc);
+  nut3.position.set(9.0 * sc, 0, -9.0 * sc);
   grp.add(nut3);
 
   return { group: grp, acrylicMeshes };
@@ -964,7 +1003,7 @@ function buildSideButton24(colorId) {
   barrel.position.z = -0.009;
   grp.add(barrel);
 
-  const rimMat = makeArcadeMat('black', false);
+  const rimMat = makeArcadeMat(colorId, false);
   const plMat = makeArcadeMat(colorId, false);
   const rimProf = [
     new THREE.Vector2(0.0104, 0.0000),
@@ -1315,10 +1354,10 @@ function rebuildEntireModel() {
     const cz = fr.corner_inner_z;
     const midY = TH * 2 + SH / 2;
     const corners = [
-      { x:  (cx - half), z:  (cz - half), rotY: 0 },
-      { x:  (cx - half), z: -(cz - half), rotY: Math.PI / 2 },
-      { x: -(cx - half), z: -(cz - half), rotY: Math.PI },
-      { x: -(cx - half), z:  (cz - half), rotY: -Math.PI / 2 },
+      { x:  (cx - half), z:  (cz - half), rotY: -Math.PI / 2 }, // FR (+X, +Z)
+      { x:  (cx - half), z: -(cz - half), rotY: 0 },            // BR (+X, -Z)
+      { x: -(cx - half), z: -(cz - half), rotY: Math.PI / 2 },  // BL (-X, -Z)
+      { x: -(cx - half), z:  (cz - half), rotY: Math.PI },      // FL (-X, +Z)
     ];
     for (const c of corners) {
       for (const yOff of fr.side_bolt_y_offsets_mm) {
@@ -1436,6 +1475,11 @@ function makeAcrylicMatSet(spec) {
       flat: new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: spec.type === 'neon' ? 0.22 : 0.12, roughness: 0.14, clearcoat: 1.0, transparent: true, opacity: 0.72, depthWrite: false }),
       edge: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: spec.type === 'neon' ? 0.55 : 0.16, roughness: 0.4, transparent: true, opacity: 0.92 }),
     };
+  }
+  if (spec.type === 'mdf') {
+    const flat = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.86, metalness: 0.02, clearcoat: 0.0 });
+    const edge = new THREE.MeshStandardMaterial({ color: 0x121317, roughness: 0.92, metalness: 0.0 });
+    return { isTranslucent: false, showEdge: false, flat, edge };
   }
   if (spec.type === 'metallic') {
     const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.28, metalness: 0.82, clearcoat: 0.35 });
@@ -1674,13 +1718,18 @@ function updateButtonTargetHeader() {
 }
 
 function renderAcrylicSwatches() {
+  const catRow = document.getElementById('acrylic-cat-row');
+  if (catRow) catRow.classList.toggle('hidden-block', state.frame === 'br');
   const wrap = document.getElementById('acrylic-swatches');
   wrap.innerHTML = '';
-  for (const item of ACRYLIC_ITEMS.filter(a => a.cat === state.acrylicCat)) {
+  const items = state.frame === 'br'
+    ? BR_ACRYLIC_ITEMS
+    : ACRYLIC_ITEMS.filter(a => a.cat === state.acrylicCat);
+  for (const item of items) {
     const b = document.createElement('button');
     b.className = 'swatch' + (item.css ? ' ' + item.css : '') + (item.code === state.acrylic.code ? ' active' : '');
     if (!item.css) b.style.background = item.hex;
-    b.title = `${item.code} — ${loc(item)}`;
+    b.title = state.frame === 'br' ? loc(item) : `${item.code} — ${loc(item)}`;
     b.onclick = () => {
       state.acrylic = item;
       renderAcrylicSwatches();
@@ -1917,8 +1966,11 @@ const PRESETS = {
 function applyPreset(name, silent = false) {
   const p = PRESETS[name];
   if (!p) return;
-  state.acrylic = ACRYLIC_ITEMS.find(a => a.code === p.acrylic) ?? ACRYLIC_ITEMS[0];
-  state.acrylicCat = state.acrylic.cat;
+  const targetCode = (name === 'padrao' && state.frame === 'br') ? 'MDF-BLK'
+    : (name === 'vermelho_fume' && state.frame === 'br') ? 'UA-BM502'
+    : p.acrylic;
+  state.acrylic = findCaseMaterial(targetCode) ?? getCasePalette()[0];
+  ensureValidCaseMaterialForFrame();
   for (const f of FACES) state.faces[f].mode = f === 'top' ? p.topArt : f === 'bottom' ? p.botArt : 'none';
   state.defaultBtnColors = { rim: p.rim, plunger: p.plunger };
   for (const b of layout.buttons) state.buttons[b.id] = { rim: p.rim, plunger: p.plunger };
@@ -2059,9 +2111,11 @@ document.querySelectorAll('#frame-row .seg-tab').forEach(b => {
     const nextFrame = b.dataset.frame;
     if (nextFrame === state.frame) return;
     state.frame = nextFrame;
+    ensureValidCaseMaterialForFrame();
     updateDimensionGlobals();
     rebuildEntireModel();
     syncLayoutSpecificUI();
+    renderAcrylicSwatches();
     const url = new URL(location.href);
     url.searchParams.set('frame', state.frame);
     history.replaceState(null, '', url.href);
@@ -2198,8 +2252,8 @@ function applyShareConfigIfPresent() {
     const p = JSON.parse(atob(location.hash.slice(5)));
     if (p.fr === 'br' || p.fr === 'eu') { state.frame = p.fr; updateDimensionGlobals(); }
     if (p.a) {
-      const found = ACRYLIC_ITEMS.find(x => x.code === p.a);
-      if (found) { state.acrylic = found; state.acrylicCat = found.cat; }
+      const found = findCaseMaterial(p.a);
+      if (found) { state.acrylic = found; ensureValidCaseMaterialForFrame(); }
     }
     if (p.b && typeof p.b === 'object') {
       for (const b of layout.buttons) {

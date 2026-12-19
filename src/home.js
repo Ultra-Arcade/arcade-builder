@@ -27,7 +27,7 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       byoCta: 'Open layout editor →',
       models: 'Ready-made models',
       modelsSub: 'Pick an official base layout to customize acrylic, colors, and artwork in 3D.',
-      filterAll: 'All (13)',
+      filterAll: 'All (12)',
       filterBig: 'Full-Size',
       filterLeverless: 'Leverless',
       filterWasd: 'WASD / Keys',
@@ -43,8 +43,7 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       splitChip: 'Split · 2 modules',
       splitSize: 'Leverless + Vewlix',
       bigBasicSize: '9 layouts · Lever, Leverless & MX',
-      bigMiniSize: '7 layouts · Compact extrusion case',
-      bigProXlSize: '9 layouts · Maximum palm space',
+      bigMiniSize: '7 layouts · Compact full-size case',
       bigSlimSize: '8 layouts · Wide slim profile',
       source: 'Source code',
     };
@@ -69,6 +68,9 @@ if (url.searchParams.has('model') || url.hash.startsWith('#cfg=')) {
       const target = new URL(link.href);
       target.searchParams.set('lang', 'en');
       link.href = target;
+    }
+    for (const img of document.querySelectorAll('img[data-eu-src]')) {
+      img.src = img.dataset.euSrc;
     }
   }
 
