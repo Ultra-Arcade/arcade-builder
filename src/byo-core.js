@@ -33,7 +33,7 @@ export const ENCLOSURE_SIZES = IS_BIG_BYO
     ];
 
 export const SWITCH_TYPES = [
-  { id: 'choc',   label: { pt: 'Choc V2', en: 'Choc V2' } },
+  { id: 'choc',   label: IS_BIG_BYO ? { pt: 'Sanwa', en: 'Sanwa' } : { pt: 'Choc V2', en: 'Choc V2' } },
   { id: 'cherry', label: { pt: 'Cherry MX', en: 'Cherry MX' } },
   { id: 'tact',   label: { pt: 'Aux (Tact)', en: 'Aux (Tact)' } },
   { id: 'oled',   label: { pt: 'OLED 0.96"', en: '0.96" OLED' } },
@@ -873,9 +873,10 @@ export function generateCutoutSVG(config) {
     const py = roundCoord(cy + btn.y);
     const rotAttr = btn.rot ? ` transform="rotate(${btn.rot} ${px} ${py})"` : '';
     const swTag = btn.switchType === 'cherry' ? 'MX'
-      : btn.switchType === 'choc' ? 'CHOC'
+      : btn.switchType === 'choc' ? (IS_BIG_BYO ? 'SANWA' : 'CHOC')
       : btn.switchType === 'oled' ? 'OLED'
       : btn.switchType === 'analog' ? 'ANALOG'
+      : btn.switchType === 'lever' ? 'JLF'
       : 'AUX';
     const capTag = btn.capStyle === 'circle' ? `${btn.capSize}mm`
       : btn.capStyle === 'tact' ? 'Tact'

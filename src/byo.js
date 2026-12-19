@@ -718,7 +718,7 @@ function renderCanvas() {
       ctx.fillText(btn.label, 0, -2.5);
       ctx.fillStyle = palette.badge;
       ctx.font = `600 ${Math.max(7.5, fontSize - 2.5)}px system-ui, sans-serif`;
-      const swShort = btn.switchType === 'cherry' ? 'MX' : 'CHOC';
+      const swShort = btn.switchType === 'cherry' ? 'MX' : (IS_BIG_BYO ? 'SANWA' : 'CHOC');
       const capShort = btn.capStyle === 'circle' ? `${btn.capSize}` : btn.capStyle === 'xda' ? `XDA ${btn.capSize}` : `LP ${btn.capSize}`;
       ctx.fillText(`${swShort}·${capShort}`, 0, fontSize * 0.72);
     }
@@ -870,7 +870,7 @@ function renderSwitchCapControls(prefix, target, onChange) {
   const sizeRow = document.getElementById(`${prefix}-cap-size-row`);
   const xdaNote = document.getElementById(`${prefix}-xda-note`);
 
-  const buttonSwitches = SWITCH_TYPES.filter(sw => !['oled', 'analog'].includes(sw.id));
+  const buttonSwitches = SWITCH_TYPES.filter(sw => !['oled', 'analog', 'lever'].includes(sw.id));
   swRow.innerHTML = '';
   for (const sw of buttonSwitches) {
     const btn = document.createElement('button');
@@ -882,6 +882,10 @@ function renderSwitchCapControls(prefix, target, onChange) {
       if (sw.id === 'tact') {
         next.capStyle = 'tact';
         next.capSize = 'tact';
+      } else if (IS_BIG_BYO && sw.id === 'choc') {
+        // Sanwa arcade buttons are always round 24 mm or 30 mm (no separate cap style)
+        next.capStyle = 'circle';
+        if (!['24', '30'].includes(next.capSize)) next.capSize = '30';
       } else {
         if (next.capStyle === 'tact') {
           next.capStyle = 'circle';
@@ -897,12 +901,13 @@ function renderSwitchCapControls(prefix, target, onChange) {
     swRow.appendChild(btn);
   }
 
-  const noCapOptions = ['tact', 'oled', 'analog'].includes(target.switchType);
-  styleGroup.hidden = noCapOptions;
+  const noCapOptions = ['tact', 'oled', 'analog', 'lever'].includes(target.switchType);
+  const isBigSanwa = IS_BIG_BYO && target.switchType === 'choc';
+  styleGroup.hidden = noCapOptions || isBigSanwa;
   sizeGroup.hidden = noCapOptions;
   if (noCapOptions) return;
 
-  xdaNote.hidden = target.switchType !== 'choc';
+  xdaNote.hidden = target.switchType !== 'choc' || isBigSanwa;
 
   styleRow.innerHTML = '';
   for (const st of CAP_STYLES) {
@@ -1019,7 +1024,7 @@ function renderInspector() {
   presetSel.hidden = isMod;
   presetSel.parentElement.classList.toggle('single', isMod);
   document.getElementById('insp-switch-group').hidden = isMod;
-  document.getElementById('insp-cap-style-group').hidden = isMod || btn.switchType === 'tact';
+  document.getElementById('insp-cap-style-group').hidden = isMod || btn.switchType === 'tact' || (IS_BIG_BYO && btn.switchType === 'choc');
   document.getElementById('insp-cap-size-group').hidden = isMod || btn.switchType === 'tact';
   if (!isMod) {
     renderSwitchCapControls('insp', btn, (next, converted) => {
