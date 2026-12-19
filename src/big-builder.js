@@ -184,18 +184,17 @@ function ensureValidCaseMaterialForFrame() {
 }
 
 const ARCADE_COLORS = [
-  { id: 'black',  pt: 'Preto',       en: 'Black',  hex: '#191b21' },
-  { id: 'white',  pt: 'Branco',      en: 'White',  hex: '#f2f3f6' },
-  { id: 'yellow', pt: 'Amarelo',     en: 'Yellow', hex: '#f5c518' },
-  { id: 'orange', pt: 'Laranja',     en: 'Orange', hex: '#f97316' },
-  { id: 'red',    pt: 'Vermelho',    en: 'Red',    hex: '#d61420' },
-  { id: 'blue',   pt: 'Azul',        en: 'Blue',   hex: '#1360d4' },
-  { id: 'sky',    pt: 'Azul Claro',  en: 'Sky Blue', hex: '#28a9e0' },
-  { id: 'green',  pt: 'Verde',       en: 'Green',  hex: '#129c46' },
-  { id: 'purple', pt: 'Roxo',        en: 'Purple', hex: '#7b2cbf' },
-  { id: 'pink',   pt: 'Rosa',        en: 'Pink',   hex: '#ec3884' },
-  { id: 'gray',   pt: 'Cinza',       en: 'Gray',   hex: '#777e8c' },
-  { id: 'clear',  pt: 'Transparente', en: 'Clear', hex: '#e8f0f8', clear: true },
+  { id: 'red',        pt: 'Vermelho',    en: 'Red',        hex: '#c91f28' },
+  { id: 'orange',     pt: 'Laranja',     en: 'Orange',     hex: '#f45b18' },
+  { id: 'yellow',     pt: 'Amarelo',     en: 'Yellow',     hex: '#f7c51e' },
+  { id: 'green',      pt: 'Verde',       en: 'Green',      hex: '#1ad135' },
+  { id: 'light_blue', pt: 'Azul Claro',  en: 'Light Blue', hex: '#2fa0ea' },
+  { id: 'dark_blue',  pt: 'Azul Escuro', en: 'Dark Blue',  hex: '#4f74df' },
+  { id: 'royal_blue', pt: 'Azul Royal',  en: 'Royal Blue', hex: '#1753c9' },
+  { id: 'violet',     pt: 'Violeta',     en: 'Violet',     hex: '#c842cf' },
+  { id: 'pink',       pt: 'Rosa',        en: 'Pink',       hex: '#ff6896' },
+  { id: 'white',      pt: 'Branco',      en: 'White',      hex: '#f2f3f6' },
+  { id: 'black',      pt: 'Preto',       en: 'Black',      hex: '#1b1d22' },
 ];
 
 const FACES = ['top', 'bottom', 'front', 'back', 'left', 'right'];
@@ -277,15 +276,15 @@ function populateLayoutDropdown(enclosureId, selectedLayoutId) {
 }
 
 // --- State ---
-const initFrameParam = params.get('frame');
-const initFrame = (initFrameParam === 'br' || initFrameParam === 'eu') ? initFrameParam : (LANG === 'en' ? 'eu' : 'br');
+// BR storefront (pt-BR) = acrylic corners only, bolts always silver; EU storefront (en) = aluminum extrusions only
+const initFrame = LANG === 'en' ? 'eu' : 'br';
 const state = {
   step: 1,
   frame: initFrame,
   acrylicCat: 'transparent',
   acrylic: initFrame === 'br' ? BR_ACRYLIC_ITEMS[0] : ACRYLIC_ITEMS.find(a => a.code === 'UA-000'),
   activeFace: 'top',
-  faces: Object.fromEntries(FACES.map(f => [f, { mode: f === 'top' || f === 'bottom' ? 'default' : 'none', customImg: null, fileName: null }])),
+  faces: Object.fromEntries(FACES.map(f => [f, { mode: f === 'top' ? 'default' : (f === 'bottom' && initFrame === 'eu' ? 'default' : 'none'), customImg: null, fileName: null }])),
   btnTarget: 'all',
   btnPart: 'plunger',
   defaultBtnColors: { rim: 'black', plunger: 'white' },
@@ -1669,17 +1668,16 @@ function renderUsbPresetButtons() {
 
 function syncLayoutSpecificUI() {
   const fr = getActiveFrame();
-  const badge = fr.isBr ? 'BR' : 'EU';
-  document.getElementById('viewer-model').textContent = `${model.enclosureShort} (${badge}) · ${loc(model.layoutName)}`;
+  document.getElementById('viewer-model').textContent = `${model.enclosureShort} · ${loc(model.layoutName)}`;
   document.title = `${t('pageTitle')} — ${model.enclosureShort} ${loc(model.layoutName)}`;
   encSelect.value = model.enclosure;
   populateLayoutDropdown(model.enclosure, model.layoutId);
 
-  document.querySelectorAll('#frame-row .seg-tab').forEach(b => b.classList.toggle('active', b.dataset.frame === state.frame));
-  const hTag = document.getElementById('frame-height-tag');
-  if (hTag) hTag.textContent = `${fr.total_height} mm`;
+  const boltsCard = document.getElementById('bolts-card');
+  if (boltsCard) boltsCard.classList.toggle('hidden-block', fr.isBr);
+  if (fr.isBr) state.bolts = 'silver';
   const boltsH = document.getElementById('bolts-heading');
-  if (boltsH) boltsH.textContent = fr.isBr ? t('boltsTitleBr') : t('boltsTitle');
+  if (boltsH) boltsH.textContent = t('boltsTitle');
 
   // Lever card visibility + Step 4 label
   const hasLever = !!layout.lever;
@@ -1960,7 +1958,7 @@ function downloadFaceTemplateSVG() {
 const PRESETS = {
   padrao:        { acrylic: 'UA-000',   topArt: 'default', botArt: 'default', rim: 'black', plunger: 'white',  ball: 'yellow', dust: 'black', shaft: 'black' },
   preto_matte:   { acrylic: 'UA-BM502', topArt: 'none',    botArt: 'none',    rim: 'black', plunger: 'black',  ball: 'black',  dust: 'black', shaft: 'black' },
-  transparente:  { acrylic: 'UA-000',   topArt: 'none',    botArt: 'none',    rim: 'clear', plunger: 'clear',  ball: 'clear',  dust: 'clear', shaft: 'black' },
+  transparente:  { acrylic: 'UA-000',   topArt: 'none',    botArt: 'none',    rim: 'white', plunger: 'white',  ball: 'white',  dust: 'black', shaft: 'black' },
   vermelho_fume: { acrylic: 'UA-314',   topArt: 'none',    botArt: 'none',    rim: 'black', plunger: 'red',    ball: 'red',    dust: 'black', shaft: 'black' },
 };
 function applyPreset(name, silent = false) {
@@ -1971,7 +1969,8 @@ function applyPreset(name, silent = false) {
     : p.acrylic;
   state.acrylic = findCaseMaterial(targetCode) ?? getCasePalette()[0];
   ensureValidCaseMaterialForFrame();
-  for (const f of FACES) state.faces[f].mode = f === 'top' ? p.topArt : f === 'bottom' ? p.botArt : 'none';
+  const botMode = (name === 'padrao' && state.frame === 'br') ? 'none' : p.botArt;
+  for (const f of FACES) state.faces[f].mode = f === 'top' ? p.topArt : f === 'bottom' ? botMode : 'none';
   state.defaultBtnColors = { rim: p.rim, plunger: p.plunger };
   for (const b of layout.buttons) state.buttons[b.id] = { rim: p.rim, plunger: p.plunger };
   state.lever.balltop = p.ball;
@@ -2106,23 +2105,8 @@ function syncModuleControlsUI() {
   }
 }
 
-document.querySelectorAll('#frame-row .seg-tab').forEach(b => {
-  b.onclick = () => {
-    const nextFrame = b.dataset.frame;
-    if (nextFrame === state.frame) return;
-    state.frame = nextFrame;
-    ensureValidCaseMaterialForFrame();
-    updateDimensionGlobals();
-    rebuildEntireModel();
-    syncLayoutSpecificUI();
-    renderAcrylicSwatches();
-    const url = new URL(location.href);
-    url.searchParams.set('frame', state.frame);
-    history.replaceState(null, '', url.href);
-  };
-});
 document.querySelectorAll('#bolts-row .seg-tab').forEach(b => {
-  b.onclick = () => { state.bolts = b.dataset.bolts; applyBoltMaterial(); };
+  b.onclick = () => { if (state.frame === 'br') return; state.bolts = b.dataset.bolts; applyBoltMaterial(); };
 });
 document.querySelectorAll('#feet-row .seg-tab').forEach(b => {
   b.onclick = () => { state.feet = b.dataset.feet === 'on'; applyFeetVisibility(); };
@@ -2250,7 +2234,6 @@ function applyShareConfigIfPresent() {
   if (!location.hash.startsWith('#big=')) return false;
   try {
     const p = JSON.parse(atob(location.hash.slice(5)));
-    if (p.fr === 'br' || p.fr === 'eu') { state.frame = p.fr; updateDimensionGlobals(); }
     if (p.a) {
       const found = findCaseMaterial(p.a);
       if (found) { state.acrylic = found; ensureValidCaseMaterialForFrame(); }
@@ -2274,7 +2257,7 @@ function applyShareConfigIfPresent() {
         shaft: p.l.shaft || 'black',
       };
     }
-    if (p.bl === 'black' || p.bl === 'silver') state.bolts = p.bl;
+    if (state.frame !== 'br' && (p.bl === 'black' || p.bl === 'silver')) state.bolts = p.bl;
     if (typeof p.ft === 'number') state.feet = !!p.ft;
     if (typeof p.nt === 'string' && ['usbc', 'usbb', 'hole', 'none'].includes(p.nt)) state.neutrikType = p.nt;
     if (typeof p.nf === 'string' && ['black', 'silver'].includes(p.nf)) state.neutrikFinish = p.nf;
