@@ -234,8 +234,57 @@ async function fetchLayout(item) {
   return data;
 }
 
-// Resolve initial model from ?model=, ?enclosure=, or hash
+// --- Optional Big BYO Custom Layout Loader ---
+function loadBigByoCustomConfig() {
+  if (params.get('byo') !== '1' && !location.hash.startsWith('#bigbyo=')) return null;
+  const swRev = ['choc', 'cherry', 'tact', 'oled', 'analog', 'lever'];
+  const stRev = ['circle', 'low-profile', 'xda', 'tact', 'oled', 'analog', 'lever'];
+  if (location.hash.startsWith('#bigbyo=')) {
+    try {
+      const bin = atob(location.hash.slice(8));
+      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+      const d = JSON.parse(new TextDecoder().decode(bytes));
+      if (d && Array.isArray(d.b)) {
+        return {
+          enclosureId: d.e || 'basic',
+          buttons: d.b.map((r, i) => ({
+            id: r[0] || `b${i + 1}`, label: r[1] || `B${i + 1}`,
+            switchType: swRev[r[2]] ?? 'choc', capStyle: stRev[r[3]] ?? 'circle',
+            capSize: r[4] || '24', x: Number(r[5]) || 0, y: Number(r[6]) || 0, rot: Number(r[7]) || 0,
+          })),
+        };
+      }
+    } catch {}
+  }
+  try {
+    const raw = localStorage.getItem('ultra-arcade-big-byo-v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.buttons)) return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+const byoCustom = loadBigByoCustomConfig();
+
+// Resolve initial model from ?byo=1, ?model=, ?enclosure=, or hash
 function resolveInitialModel() {
+  if (byoCustom) {
+    const base = catalog.find(m => m.enclosure === byoCustom.enclosureId && m.layoutId === 'vewlix')
+      ?? catalog.find(m => m.enclosure === byoCustom.enclosureId)
+      ?? catalog[0];
+    return {
+      ...base,
+      id: `${base.enclosure}-custom-byo`,
+      isCustomByo: true,
+      layoutName: { pt: 'Monte o Seu (Custom)', en: 'Build Your Own (Custom)' },
+      description: {
+        pt: `${base.dimensions} · Layout personalizado (${byoCustom.buttons.length} itens)`,
+        en: `${base.dimensions} · Custom layout (${byoCustom.buttons.length} items)`,
+      },
+    };
+  }
   let reqModel = params.get('model');
   if (!reqModel && location.hash.startsWith('#big=')) {
     try { reqModel = JSON.parse(atob(location.hash.slice(5))).m; } catch {}
@@ -255,6 +304,49 @@ function resolveInitialModel() {
 
 let model = resolveInitialModel();
 let layout = await fetchLayout(model);
+
+if (byoCustom) {
+  layout = structuredClone(layout);
+  const leverItem = byoCustom.buttons.find(b => b.switchType === 'lever');
+  layout.lever = leverItem ? {
+    id: 'JLF', type: 'sanwa-jlf', default_top: 'balltop',
+    x: leverItem.x, z: leverItem.y, shaft_hole_mm: 24.0,
+    mount_holes: [
+      { x: leverItem.x - 19.8, z: leverItem.y - 40.4, diam: 5.5 },
+      { x: leverItem.x + 19.8, z: leverItem.y - 40.4, diam: 5.5 },
+      { x: leverItem.x - 19.8, z: leverItem.y + 41.6, diam: 5.5 },
+      { x: leverItem.x + 19.8, z: leverItem.y + 41.6, diam: 5.5 },
+    ],
+  } : null;
+  layout.buttons = byoCustom.buttons
+    .filter(b => b.switchType !== 'lever' && b.switchType !== 'oled' && b.switchType !== 'analog')
+    .map((b, idx) => {
+      const isMx = b.capStyle === 'xda' || b.capStyle === 'low-profile';
+      if (isMx) {
+        return {
+          id: b.label || `K${idx + 1}`, group: b.x < 0 ? 'directions' : 'top_row',
+          kind: 'mx', size_mm: 18, inner_hole_mm: 14.0, outer_hole_mm: 14.0,
+          x: b.x, z: b.y, rot: b.rot || 0,
+        };
+      }
+      const sz = b.capSize === '30' ? 30 : 24;
+      return {
+        id: b.label || `B${idx + 1}`, group: b.y < 0 ? 'top_row' : 'bottom_row',
+        kind: 'arcade', size_mm: sz, inner_hole_mm: sz + 2, outer_hole_mm: sz,
+        x: b.x, z: b.y, rot: 0,
+      };
+    });
+  // Add "← Edit layout" button in HUD
+  const hudActions = document.querySelector('.hud-actions');
+  if (hudActions) {
+    const editBtn = document.createElement('a');
+    editBtn.className = 'hud-btn';
+    editBtn.href = LANG === 'en' ? './big-byo.html?lang=en' : './big-byo.html';
+    editBtn.textContent = LANG === 'en' ? '← Edit layout' : '← Editar layout';
+    editBtn.style.textDecoration = 'none';
+    hudActions.prepend(editBtn);
+  }
+}
 
 // Apply static i18n
 document.documentElement.lang = LANG;
@@ -287,7 +379,7 @@ const state = {
   faces: Object.fromEntries(FACES.map(f => [f, { mode: f === 'top' ? 'default' : (f === 'bottom' && initFrame === 'eu' ? 'default' : 'none'), customImg: null, fileName: null }])),
   btnTarget: 'all',
   btnPart: 'plunger',
-  defaultBtnColors: { rim: 'black', plunger: 'white' },
+  defaultBtnColors: { rim: 'white', plunger: 'white' },
   buttons: {},
   leverPart: 'balltop',
   lever: { topType: 'balltop', topOverridden: false, balltop: 'yellow', dustwasher: 'black', shaft: 'black' },
@@ -1422,6 +1514,7 @@ function rebuildEntireModel() {
   for (const b of layout.buttons) {
     const rig = b.kind === 'mx' ? buildCherryMxXdaKey(b) : buildArcadeButton(b);
     rig.group.position.set(b.x * MM, topOuterY, b.z * MM);
+    if (b.rot) rig.group.rotation.y = -(b.rot * Math.PI) / 180;
     rig.group.userData.baseY = topOuterY;
     buttonsGroup.add(rig.group);
     buttonSlots[b.id] = { ...rig, meta: b };
@@ -1956,7 +2049,7 @@ function downloadFaceTemplateSVG() {
 
 // --- Presets ---
 const PRESETS = {
-  padrao:        { acrylic: 'UA-000',   topArt: 'default', botArt: 'default', rim: 'black', plunger: 'white',  ball: 'yellow', dust: 'black', shaft: 'black' },
+  padrao:        { acrylic: 'UA-000',   topArt: 'default', botArt: 'default', rim: 'white', plunger: 'white',  ball: 'yellow', dust: 'black', shaft: 'black' },
   preto_matte:   { acrylic: 'UA-BM502', topArt: 'none',    botArt: 'none',    rim: 'black', plunger: 'black',  ball: 'black',  dust: 'black', shaft: 'black' },
   transparente:  { acrylic: 'UA-000',   topArt: 'none',    botArt: 'none',    rim: 'white', plunger: 'white',  ball: 'white',  dust: 'black', shaft: 'black' },
   vermelho_fume: { acrylic: 'UA-314',   topArt: 'none',    botArt: 'none',    rim: 'black', plunger: 'red',    ball: 'red',    dust: 'black', shaft: 'black' },

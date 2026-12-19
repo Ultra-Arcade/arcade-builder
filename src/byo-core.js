@@ -1,24 +1,34 @@
 // Shared core for Ultra Arcade "Build Your Own" (BYO) custom controller builder.
 // Units: millimeters (mm) with origin (0, 0) at enclosure center, +X right, +Y down (maps to +Z in 3D).
 
-export const BYO_STORAGE_KEY = 'ultra-arcade-byo-v1';
+export const IS_BIG_BYO = typeof location !== 'undefined'
+  && (location.pathname.endsWith('big-byo.html') || new URLSearchParams(location.search).get('type') === 'big');
+
+export const BYO_STORAGE_KEY = IS_BIG_BYO ? 'ultra-arcade-big-byo-v1' : 'ultra-arcade-byo-v1';
 export const MAX_BUTTONS = 38;
 export const MAX_OLED = 1;
 export const MAX_ANALOG = 2;
+export const MAX_LEVER = 1;
 export const OLED_BUTTON_COST = 2;
 export const ANALOG_BUTTON_COST = 2;
-export const EDGE_MARGIN_MM = 5.0;
+export const EDGE_MARGIN_MM = IS_BIG_BYO ? 50.0 : 5.0; // 5 cm border on Big Controllers, 5 mm on FLAT
 export const MIN_LASER_BRIDGE_MM = 3.0; // Industry-standard 1.0x thickness minimum web for 3mm cast acrylic
 export const MIN_CAP_GAP_MM = 0.8;      // Allows standard 19mm keyboard pitch (18mm caps -> 1mm gap) without collision
 export const SNAP_GRID_MM = 1.0;
-export const CORNER_RADIUS_MM = 6.0;
+export const CORNER_RADIUS_MM = IS_BIG_BYO ? 5.0 : 6.0;
 
-export const ENCLOSURE_SIZES = [
-  { id: 'regular', name: { pt: 'Regular', en: 'Regular' }, width: 218, depth: 127, ref: 'FLAT' },
-  { id: 'xl',      name: { pt: 'XL', en: 'XL' },           width: 320, depth: 157, ref: 'FLAT XL' },
-  { id: 'xl14',    name: { pt: 'XL Tall', en: 'XL Tall' }, width: 300, depth: 210, ref: 'FLAT XL14' },
-  { id: 'xxl',     name: { pt: 'XXL', en: 'XXL' },         width: 355, depth: 160, ref: 'FLAT PLAT' },
-];
+export const ENCLOSURE_SIZES = IS_BIG_BYO
+  ? [
+      { id: 'basic', name: { pt: 'Basic', en: 'Basic' }, width: 380, depth: 220, ref: 'Basic' },
+      { id: 'mini',  name: { pt: 'Mini',  en: 'Mini'  }, width: 280, depth: 180, ref: 'Mini'  },
+      { id: 'slim',  name: { pt: 'SLIM',  en: 'SLIM'  }, width: 400, depth: 180, ref: 'SLIM'  },
+    ]
+  : [
+      { id: 'regular', name: { pt: 'Regular', en: 'Regular' }, width: 218, depth: 127, ref: 'FLAT' },
+      { id: 'xl',      name: { pt: 'XL', en: 'XL' },           width: 320, depth: 157, ref: 'FLAT XL' },
+      { id: 'xl14',    name: { pt: 'XL Tall', en: 'XL Tall' }, width: 300, depth: 210, ref: 'FLAT XL14' },
+      { id: 'xxl',     name: { pt: 'XXL', en: 'XXL' },         width: 355, depth: 160, ref: 'FLAT PLAT' },
+    ];
 
 export const SWITCH_TYPES = [
   { id: 'choc',   label: { pt: 'Choc V2', en: 'Choc V2' } },
@@ -26,15 +36,17 @@ export const SWITCH_TYPES = [
   { id: 'tact',   label: { pt: 'Aux (Tact)', en: 'Aux (Tact)' } },
   { id: 'oled',   label: { pt: 'OLED 0.96"', en: '0.96" OLED' } },
   { id: 'analog', label: { pt: 'Analógico', en: 'Analog Stick' } },
+  { id: 'lever',  label: { pt: 'Alavanca JLF', en: 'Sanwa JLF Lever' } },
 ];
 
-export const isHardwareModule = item => item?.switchType === 'oled' || item?.switchType === 'analog';
+export const isHardwareModule = item => item?.switchType === 'oled' || item?.switchType === 'analog' || item?.switchType === 'lever';
 export const countSwitchButtons = list => (list ?? []).filter(item => !isHardwareModule(item)).length;
 export function getButtonBudget(list) {
   const items = list ?? [];
   const oledCount = items.filter(i => i.switchType === 'oled').length;
   const analogCount = items.filter(i => i.switchType === 'analog').length;
-  const switchCount = items.length - oledCount - analogCount;
+  const leverCount = items.filter(i => i.switchType === 'lever').length;
+  const switchCount = items.length - oledCount - analogCount - leverCount;
   const moduleCost = oledCount * OLED_BUTTON_COST + analogCount * ANALOG_BUTTON_COST;
   const maxSwitches = Math.max(0, MAX_BUTTONS - moduleCost);
   const usedSlots = switchCount + moduleCost;
@@ -42,6 +54,7 @@ export function getButtonBudget(list) {
     switchCount,
     oledCount,
     analogCount,
+    leverCount,
     moduleCost,
     maxSwitches,
     usedSlots,
@@ -49,6 +62,7 @@ export function getButtonBudget(list) {
     tooManyButtons: usedSlots > MAX_BUTTONS,
     tooManyOled: oledCount > MAX_OLED,
     tooManyAnalog: analogCount > MAX_ANALOG,
+    tooManyLever: leverCount > MAX_LEVER,
   };
 }
 
@@ -81,21 +95,22 @@ export const FUNCTION_PRESETS = [
 ];
 
 export function getEnclosureById(id) {
-  return ENCLOSURE_SIZES.find(e => e.id === id) ?? ENCLOSURE_SIZES[1];
+  return ENCLOSURE_SIZES.find(e => e.id === id) ?? (IS_BIG_BYO ? ENCLOSURE_SIZES[0] : ENCLOSURE_SIZES[1]);
 }
 
 export function isCapAllowedForSwitch(switchType, capStyle) {
   if (switchType === 'tact') return capStyle === 'tact';
   if (switchType === 'oled') return capStyle === 'oled';
   if (switchType === 'analog') return capStyle === 'analog';
+  if (switchType === 'lever') return capStyle === 'lever';
   if (switchType === 'choc' && capStyle === 'xda') return false;
   return capStyle === 'circle' || capStyle === 'low-profile' || capStyle === 'xda';
 }
 
 export function normalizeButton(raw, fallbackIndex = 1) {
-  const sw = ['cherry', 'choc', 'tact', 'oled', 'analog'].includes(raw.switchType) ? raw.switchType : 'choc';
-  let capStyle = raw.capStyle ?? (['tact', 'oled', 'analog'].includes(sw) ? sw : 'circle');
-  if (sw === 'tact' || sw === 'oled' || sw === 'analog') {
+  const sw = ['cherry', 'choc', 'tact', 'oled', 'analog', 'lever'].includes(raw.switchType) ? raw.switchType : 'choc';
+  let capStyle = raw.capStyle ?? (['tact', 'oled', 'analog', 'lever'].includes(sw) ? sw : 'circle');
+  if (sw === 'tact' || sw === 'oled' || sw === 'analog' || sw === 'lever') {
     capStyle = sw;
   } else {
     if (!['circle', 'low-profile', 'xda'].includes(capStyle)) capStyle = 'circle';
@@ -108,17 +123,19 @@ export function normalizeButton(raw, fallbackIndex = 1) {
     capSize = '0.96';
   } else if (capStyle === 'analog') {
     capSize = 'box';
+  } else if (capStyle === 'lever') {
+    capSize = 'jlf';
   } else if (capStyle === 'circle') {
     capSize = capSize === '30' ? '30' : '24';
   } else {
     capSize = KEYCAP_SIZES.some(s => s.id === capSize) ? capSize : '1u';
   }
-  const rot = capStyle === 'circle' || capStyle === 'tact'
+  const rot = capStyle === 'circle' || capStyle === 'tact' || capStyle === 'lever'
     ? 0
     : (((Number(raw.rot) || 0) % 360) + 360) % 360;
   return {
     id: String(raw.id || `btn_${fallbackIndex}`),
-    label: String(raw.label ?? (sw === 'oled' ? 'OLED' : sw === 'analog' ? 'L-Stick' : `B${fallbackIndex}`)).slice(0, 18),
+    label: String(raw.label ?? (sw === 'oled' ? 'OLED' : sw === 'analog' ? 'L-Stick' : sw === 'lever' ? 'JLF' : `B${fallbackIndex}`)).slice(0, 18),
     switchType: sw,
     capStyle,
     capSize,
@@ -138,6 +155,18 @@ export function snapValue(v, enabled = true, step = SNAP_GRID_MM) {
 
 // Geometry descriptors in mm for a placed button or hardware module
 export function getButtonGeometry(btn) {
+  if (btn.switchType === 'lever' || btn.capStyle === 'lever') {
+    return {
+      capShape: 'circle',
+      capRadius: 17.5, // 35 mm balltop / dustwasher visual
+      cutoutShape: 'circle',
+      cutoutRadius: 12.0, // 24 mm JLF shaft cutout
+      topCutoutShape: 'circle',
+      topCutoutRadius: 12.0,
+      width: 35.0,
+      height: 35.0,
+    };
+  }
   if (btn.switchType === 'oled' || btn.capStyle === 'oled') {
     return {
       capShape: 'rect',
@@ -401,8 +430,8 @@ export function validateLayout(config) {
   }
 
   const budget = getButtonBudget(buttons);
-  const tooMany = budget.tooManyButtons || budget.tooManyOled || budget.tooManyAnalog;
-  const limitErrors = (budget.tooManyButtons ? 1 : 0) + (budget.tooManyOled ? 1 : 0) + (budget.tooManyAnalog ? 1 : 0);
+  const tooMany = budget.tooManyButtons || budget.tooManyOled || budget.tooManyAnalog || budget.tooManyLever;
+  const limitErrors = (budget.tooManyButtons ? 1 : 0) + (budget.tooManyOled ? 1 : 0) + (budget.tooManyAnalog ? 1 : 0) + (budget.tooManyLever ? 1 : 0);
   return {
     valid: !tooMany && issuesByButton.size === 0 && buttons.length > 0,
     empty: buttons.length === 0,
@@ -416,7 +445,112 @@ export function validateLayout(config) {
 
 // --- Starter Templates ---
 
-export const BYO_TEMPLATES = {
+export const BYO_TEMPLATES = IS_BIG_BYO ? {
+  blank: {
+    id: 'blank',
+    name: { pt: 'Em branco', en: 'Blank' },
+    build(enclosureId) { return { enclosureId, buttons: [] }; },
+  },
+  vewlix: {
+    id: 'vewlix',
+    name: { pt: 'Vewlix', en: 'Vewlix' },
+    build(enclosureId) {
+      const isMini = enclosureId === 'mini';
+      const sz = isMini ? '24' : '30';
+      const list = isMini
+        ? [
+            { label: 'JLF', switchType: 'lever', capStyle: 'lever', capSize: 'jlf', x: -64, y: 0 },
+            { label: 'LP',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: -12, y: -14 },
+            { label: 'MP',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 16,  y: -22 },
+            { label: 'HP',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 44,  y: -22 },
+            { label: '3P',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 72,  y: -22 },
+            { label: 'LK',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: -16, y: 15 },
+            { label: 'MK',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 12,  y: 7 },
+            { label: 'HK',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 40,  y: 7 },
+            { label: '3K',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 68,  y: 7 },
+          ]
+        : [
+            { label: 'JLF', switchType: 'lever', capStyle: 'lever', capSize: 'jlf', x: -90, y: 0 },
+            { label: 'LP',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: -12, y: -14 },
+            { label: 'MP',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 23,  y: -24 },
+            { label: 'HP',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 58,  y: -24 },
+            { label: '3P',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 93,  y: -24 },
+            { label: 'LK',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: -18, y: 21 },
+            { label: 'MK',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 17,  y: 11 },
+            { label: 'HK',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 52,  y: 11 },
+            { label: '3K',  switchType: 'choc',  capStyle: 'circle', capSize: sz, x: 87,  y: 11 },
+          ];
+      return { enclosureId, buttons: list.map((b, i) => normalizeButton({ ...b, id: `b${i + 1}` }, i + 1)) };
+    },
+  },
+  hitbox: {
+    id: 'hitbox',
+    name: { pt: 'Leverless', en: 'Leverless' },
+    build(enclosureId) {
+      const isMini = enclosureId === 'mini';
+      const xOff = isMini ? -6 : 0;
+      const list = [
+        { label: 'Left',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -74 + xOff, y: -16 },
+        { label: 'Down',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -46 + xOff, y: -16 },
+        { label: 'Right', switchType: 'choc', capStyle: 'circle', capSize: '24', x: -20 + xOff, y: -6 },
+        { label: 'Up',    switchType: 'choc', capStyle: 'circle', capSize: '30', x: -4 + xOff,  y: 24 },
+        { label: 'LP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 8 + xOff,   y: -14 },
+        { label: 'MP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 34 + xOff,  y: -24 },
+        { label: 'HP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 60 + xOff,  y: -24 },
+        { label: '3P',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 86 + xOff,  y: -24 },
+        { label: 'LK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 18 + xOff,  y: 15 },
+        { label: 'MK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 44 + xOff,  y: 5 },
+        { label: 'HK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 70 + xOff,  y: 5 },
+        { label: '3K',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 86 + xOff,  y: 26 },
+      ];
+      // Clamp cleanly inside 50 mm margin on Mini
+      const enc = getEnclosureById(enclosureId);
+      return {
+        enclosureId,
+        buttons: list.map((b, i) => {
+          const nb = normalizeButton({ ...b, id: `b${i + 1}` }, i + 1);
+          const cl = clampButtonToMargin(nb, enc);
+          nb.x = cl.x; nb.y = cl.y;
+          return nb;
+        }),
+      };
+    },
+  },
+  wasd: {
+    id: 'wasd',
+    name: { pt: 'WASD', en: 'WASD' },
+    build(enclosureId) {
+      const isMini = enclosureId === 'mini';
+      const sz = isMini ? '24' : '30';
+      const dx = isMini ? 28 : 35;
+      const startX = isMini ? -8 : 0;
+      const list = [
+        { label: 'W',  switchType: 'cherry', capStyle: 'xda', capSize: '1u', x: -58, y: -14 },
+        { label: 'A',  switchType: 'cherry', capStyle: 'xda', capSize: '1u', x: -77, y: 6 },
+        { label: 'S',  switchType: 'cherry', capStyle: 'xda', capSize: '1u', x: -58, y: 6 },
+        { label: 'D',  switchType: 'cherry', capStyle: 'xda', capSize: '1u', x: -39, y: 6 },
+        { label: 'LP', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX,          y: -14 },
+        { label: 'MP', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX + dx,     y: -22 },
+        { label: 'HP', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX + dx * 2, y: -22 },
+        { label: '3P', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX + dx * 3, y: -22 },
+        { label: 'LK', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX - 4,      y: 20 },
+        { label: 'MK', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX + dx - 4, y: 12 },
+        { label: 'HK', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX + dx * 2 - 4, y: 12 },
+        { label: '3K', switchType: 'choc',   capStyle: 'circle', capSize: sz, x: startX + dx * 3 - 4, y: 12 },
+      ];
+      const enc = getEnclosureById(enclosureId);
+      return {
+        enclosureId,
+        buttons: list.map((b, i) => {
+          const nb = normalizeButton({ ...b, id: `b${i + 1}` }, i + 1);
+          const cl = clampButtonToMargin(nb, enc);
+          nb.x = cl.x; nb.y = cl.y;
+          return nb;
+        }),
+      };
+    },
+  },
+} : {
   blank: {
     id: 'blank',
     name: { pt: 'Em branco', en: 'Blank' },
@@ -548,7 +682,7 @@ export function loadByoConfig() {
   } catch (e) {
     console.warn('Could not read BYO config from localStorage', e);
   }
-  return BYO_TEMPLATES.hitbox.build('xl');
+  return IS_BIG_BYO ? BYO_TEMPLATES.vewlix.build('basic') : BYO_TEMPLATES.hitbox.build('xl');
 }
 
 export function encodeBase64Json(obj) {
@@ -565,8 +699,8 @@ export function decodeBase64Json(b64) {
 }
 
 export function encodeByoCompact(config) {
-  const swMap = { choc: 0, cherry: 1, tact: 2, oled: 3, analog: 4 };
-  const stMap = { circle: 0, 'low-profile': 1, xda: 2, tact: 3, oled: 4, analog: 5 };
+  const swMap = { choc: 0, cherry: 1, tact: 2, oled: 3, analog: 4, lever: 5 };
+  const stMap = { circle: 0, 'low-profile': 1, xda: 2, tact: 3, oled: 4, analog: 5, lever: 6 };
   return {
     e: getEnclosureById(config.enclosureId).id,
     b: (config.buttons ?? []).map(btn => [
@@ -584,8 +718,8 @@ export function encodeByoCompact(config) {
 
 export function decodeByoCompact(data) {
   if (!data || !Array.isArray(data.b)) return null;
-  const swRev = ['choc', 'cherry', 'tact', 'oled', 'analog'];
-  const stRev = ['circle', 'low-profile', 'xda', 'tact', 'oled', 'analog'];
+  const swRev = ['choc', 'cherry', 'tact', 'oled', 'analog', 'lever'];
+  const stRev = ['circle', 'low-profile', 'xda', 'tact', 'oled', 'analog', 'lever'];
   return {
     v: 1,
     enclosureId: getEnclosureById(data.e).id,
