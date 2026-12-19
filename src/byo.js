@@ -22,6 +22,7 @@ import {
   countSwitchButtons,
   getButtonBudget,
   getEnclosureById,
+  getEnclosureMargins,
   getButtonGeometry,
   isCapAllowedForSwitch,
   normalizeButton,
@@ -438,9 +439,19 @@ function renderCanvas() {
   drawRoundedRectPath(ctx, left, top, pxW, pxD, CORNER_RADIUS_MM * scale);
   ctx.clip();
 
-  // No-placement margin band (5 cm L/R, 1.5 cm T/B on Big; 5 mm all around on FLAT)
-  const mPxX = EDGE_MARGIN_X_MM * scale;
-  const mPxY = EDGE_MARGIN_Y_MM * scale;
+  // No-placement margin band (per-enclosure margins)
+  const { mx, my } = getEnclosureMargins(enc);
+  const mPxX = mx * scale;
+  const mPxY = my * scale;
+  if (IS_BIG_BYO) {
+    const legEl = document.querySelector('[data-i18n="legendRules"]');
+    if (legEl) {
+      const fmt = v => (v / 10).toFixed(1).replace('.0', '');
+      legEl.textContent = LANG === 'en'
+        ? (mx === my ? `${fmt(mx)} cm margin · 3 mm min bridge` : `${fmt(mx)} cm L/R · ${fmt(my)} cm T/B margin · 3 mm min bridge`)
+        : (mx === my ? `Margem ${fmt(mx).replace('.', ',')} cm · Ponte mín. 3 mm` : `Margem ${fmt(mx).replace('.', ',')} cm L/R · ${fmt(my).replace('.', ',')} cm T/B · Ponte mín. 3 mm`);
+    }
+  }
   ctx.fillStyle = 'rgba(242, 95, 92, 0.11)';
   ctx.fillRect(left, top, pxW, mPxY);
   ctx.fillRect(left, top + pxD - mPxY, pxW, mPxY);

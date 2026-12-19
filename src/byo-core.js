@@ -21,16 +21,23 @@ export const CORNER_RADIUS_MM = IS_BIG_BYO ? 5.0 : 6.0;
 
 export const ENCLOSURE_SIZES = IS_BIG_BYO
   ? [
-      { id: 'basic', name: { pt: 'Basic', en: 'Basic' }, width: 380, depth: 220, ref: 'Basic' },
-      { id: 'mini',  name: { pt: 'Mini',  en: 'Mini'  }, width: 280, depth: 180, ref: 'Mini'  },
-      { id: 'slim',  name: { pt: 'SLIM',  en: 'SLIM'  }, width: 400, depth: 180, ref: 'SLIM'  },
+      { id: 'basic', name: { pt: 'Basic', en: 'Basic' }, width: 380, depth: 220, marginX: 43, marginY: 47, ref: 'Basic' },
+      { id: 'mini',  name: { pt: 'Mini',  en: 'Mini'  }, width: 280, depth: 180, marginX: 35, marginY: 35, ref: 'Mini'  },
+      { id: 'slim',  name: { pt: 'SLIM',  en: 'SLIM'  }, width: 400, depth: 180, marginX: 50, marginY: 15, ref: 'SLIM'  },
     ]
   : [
-      { id: 'regular', name: { pt: 'Regular', en: 'Regular' }, width: 218, depth: 127, ref: 'FLAT' },
-      { id: 'xl',      name: { pt: 'XL', en: 'XL' },           width: 320, depth: 157, ref: 'FLAT XL' },
-      { id: 'xl14',    name: { pt: 'XL Tall', en: 'XL Tall' }, width: 300, depth: 210, ref: 'FLAT XL14' },
-      { id: 'xxl',     name: { pt: 'XXL', en: 'XXL' },         width: 355, depth: 160, ref: 'FLAT PLAT' },
+      { id: 'regular', name: { pt: 'Regular', en: 'Regular' }, width: 218, depth: 127, marginX: 5, marginY: 5, ref: 'FLAT' },
+      { id: 'xl',      name: { pt: 'XL', en: 'XL' },           width: 320, depth: 157, marginX: 5, marginY: 5, ref: 'FLAT XL' },
+      { id: 'xl14',    name: { pt: 'XL Tall', en: 'XL Tall' }, width: 300, depth: 210, marginX: 5, marginY: 5, ref: 'FLAT XL14' },
+      { id: 'xxl',     name: { pt: 'XXL', en: 'XXL' },         width: 355, depth: 160, marginX: 5, marginY: 5, ref: 'FLAT PLAT' },
     ];
+
+export function getEnclosureMargins(enc) {
+  return {
+    mx: enc?.marginX ?? EDGE_MARGIN_X_MM,
+    my: enc?.marginY ?? EDGE_MARGIN_Y_MM,
+  };
+}
 
 export const SWITCH_TYPES = [
   { id: 'choc',   label: IS_BIG_BYO ? { pt: 'Sanwa', en: 'Sanwa' } : { pt: 'Choc V2', en: 'Choc V2' } },
@@ -354,8 +361,9 @@ export function getButtonAABBHalfExtents(btn) {
 
 export function clampButtonToMargin(btn, enclosure) {
   const { ex, ey } = getButtonAABBHalfExtents(btn);
-  const maxX = Math.max(0, enclosure.width / 2 - EDGE_MARGIN_X_MM - ex);
-  const maxY = Math.max(0, enclosure.depth / 2 - EDGE_MARGIN_Y_MM - ey);
+  const { mx, my } = getEnclosureMargins(enclosure);
+  const maxX = Math.max(0, enclosure.width / 2 - mx - ex);
+  const maxY = Math.max(0, enclosure.depth / 2 - my - ey);
   return {
     x: roundCoord(Math.max(-maxX, Math.min(maxX, btn.x))),
     y: roundCoord(Math.max(-maxY, Math.min(maxY, btn.y))),
@@ -364,9 +372,10 @@ export function clampButtonToMargin(btn, enclosure) {
 
 export function validateLayout(config) {
   const enclosure = getEnclosureById(config.enclosureId);
+  const { mx, my } = getEnclosureMargins(enclosure);
   const buttons = config.buttons ?? [];
-  const halfW = enclosure.width / 2 - EDGE_MARGIN_X_MM;
-  const halfD = enclosure.depth / 2 - EDGE_MARGIN_Y_MM;
+  const halfW = enclosure.width / 2 - mx;
+  const halfD = enclosure.depth / 2 - my;
 
   const issuesByButton = new Map();
   const addIssue = (id, type, detail) => {
@@ -406,8 +415,8 @@ export function validateLayout(config) {
       btn.y + ey > halfD + eps
     ) {
       addIssue(btn.id, 'margin', IS_BIG_BYO
-        ? `Must stay inside ${EDGE_MARGIN_X_MM} mm L/R & ${EDGE_MARGIN_Y_MM} mm T/B margin`
-        : `Must stay inside ${EDGE_MARGIN_MM} mm edge margin`);
+        ? `Must stay inside ${mx} mm L/R & ${my} mm T/B margin`
+        : `Must stay inside ${mx} mm edge margin`);
     }
   }
 
@@ -922,10 +931,11 @@ export function generateCutoutSVG(config) {
   const chocCount = buttons.filter(b => b.switchType === 'choc').length;
   const auxCount = buttons.filter(b => b.switchType === 'tact').length;
 
+  const { mx, my } = getEnclosureMargins(enc);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${D}mm" viewBox="0 0 ${W} ${D}">
   <title>Ultra Arcade BYO Cutouts — ${escapeXml(enc.name.en)} (${W}x${D}mm)</title>
-  <desc>1:1 millimeter laser-cut template. Total buttons: ${buttons.length} (Cherry MX: ${cherryCount}, Choc V2: ${chocCount}, Aux Tact: ${auxCount}). Edge margin: ${EDGE_MARGIN_MM}mm. Min laser bridge: ${MIN_LASER_BRIDGE_MM}mm.</desc>
+  <desc>1:1 millimeter laser-cut template. Total buttons: ${buttons.length} (Cherry MX: ${cherryCount}, ${IS_BIG_BYO ? 'Sanwa' : 'Choc V2'}: ${chocCount}, Aux Tact: ${auxCount}). Edge margin: ${mx}mm L/R, ${my}mm T/B. Min laser bridge: ${MIN_LASER_BRIDGE_MM}mm.</desc>
   <g id="enclosure-outline" fill="none" stroke="#ff0000" stroke-width="0.15">
     <rect x="0" y="0" width="${W}" height="${D}" rx="${CORNER_RADIUS_MM}" ry="${CORNER_RADIUS_MM}" />
   </g>
@@ -936,7 +946,7 @@ ${switchCutouts.join('\n')}
 ${topCutouts.join('\n')}
   </g>
   <g id="reference-annotations" fill="#666666" stroke="#999999" stroke-width="0.1" font-family="sans-serif">
-    <rect x="${EDGE_MARGIN_X_MM}" y="${EDGE_MARGIN_Y_MM}" width="${W - EDGE_MARGIN_X_MM * 2}" height="${D - EDGE_MARGIN_Y_MM * 2}" rx="2" fill="none" stroke-dasharray="2 2" />
+    <rect x="${mx}" y="${my}" width="${W - mx * 2}" height="${D - my * 2}" rx="2" fill="none" stroke-dasharray="2 2" />
 ${annotations.join('\n')}
   </g>
 </svg>
