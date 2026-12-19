@@ -1630,10 +1630,23 @@ function applyFaceArtwork(face) {
     c.width = 1024;
     c.height = Math.max(128, Math.round(1024 * (fa.hMm / fa.wMm)));
     const g = c.getContext('2d');
-    const ir = img.width / img.height, cr = c.width / c.height;
-    let dw, dh;
-    if (ir > cr) { dh = c.height; dw = dh * ir; } else { dw = c.width; dh = dw / ir; }
-    g.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    if (fState.mode === 'default') {
+      // Match artwork's vertical orange-to-yellow gradient backdrop, then contain-fit with safe padding so the Ultra Arcade logo is never clipped
+      const grad = g.createLinearGradient(0, 0, 0, c.height);
+      grad.addColorStop(0, '#ef9c37');
+      grad.addColorStop(1, '#fdc50d');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, c.width, c.height);
+      const scale = Math.min((c.width * 0.92) / img.width, (c.height * 0.88) / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      g.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    } else {
+      const ir = img.width / img.height, cr = c.width / c.height;
+      let dw, dh;
+      if (ir > cr) { dh = c.height; dw = dh * ir; } else { dw = c.width; dh = dw / ir; }
+      g.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     fa.artObj.mesh.material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.0, side: THREE.FrontSide });
