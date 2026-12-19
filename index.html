@@ -97,10 +97,9 @@
         </div>
       </div>
 
-      <a class="byo-spotlight" data-model-link href="./byo.html">
+      <div class="byo-spotlight">
         <div class="byo-spot-head">
           <span class="byo-badge" data-copy="byoBadge">NOVO · LAYOUT LIVRE</span>
-          <span class="arrow" aria-hidden="true">→</span>
         </div>
         <div class="byo-preview" aria-hidden="true">
           <svg viewBox="0 0 260 132" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -134,21 +133,40 @@
         </div>
         <div class="byo-spot-body">
           <strong data-copy="byoTitle">Monte o Seu</strong>
-          <p data-copy="byoDesc">Posicione até 38 botões, OLED 0.96" e analógico livremente. Misture Cherry MX e Choc V2, exporte SVG e personalize em 3D.</p>
-          <span class="byo-cta" data-copy="byoCta">Abrir editor de layout →</span>
+          <p data-copy="byoDesc">Posicione botões, alavanca, OLED e analógico livremente, exporte SVG 1:1 e personalize em 3D.</p>
+          <div class="byo-dual-actions">
+            <a class="byo-action-btn" data-model-link href="./byo.html" data-copy="byoFlatCta">FLAT (Low-Profile) →</a>
+            <a class="byo-action-btn warm" data-model-link href="./big-byo.html" data-copy="byoBigCta">Controle Grande →</a>
+          </div>
         </div>
-      </a>
+      </div>
     </section>
+
+    <nav class="family-tabs" role="tablist" aria-label="Categoria de controle">
+      <button class="family-tab active" data-family="flat" role="tab" aria-selected="true">
+        <div class="family-tab-text">
+          <strong data-copy="famFlatTitle">FLAT · Low-Profile</strong>
+          <span data-copy="famFlatSub">Controles finos em acrílico · Leverless, WASD e Split</span>
+        </div>
+        <span class="family-tab-badge" data-copy="famFlatBadge">9 modelos</span>
+      </button>
+      <button class="family-tab" data-family="big" role="tab" aria-selected="false">
+        <div class="family-tab-text">
+          <strong data-copy="famBigTitle">Controles Grandes · Arcade</strong>
+          <span data-copy="famBigSub">Basic, Mini e SLIM · Alavanca Sanwa, Leverless e MX</span>
+        </div>
+        <span class="family-tab-badge" data-copy="famBigBadge">3 caixas · 24 layouts</span>
+      </button>
+    </nav>
 
     <section class="catalog" aria-labelledby="models-title">
       <div class="catalog-head">
         <div>
-          <h2 id="models-title" data-copy="models">Modelos prontos</h2>
+          <h2 id="models-title" data-copy="models">FLAT · Modelos prontos</h2>
           <p class="catalog-sub" data-copy="modelsSub">Escolha uma base oficial para personalizar cores, acrílico e arte em 3D.</p>
         </div>
-        <div class="filter-bar" role="tablist" aria-label="Filtrar modelos">
-          <button class="filter-pill active" data-filter="all" role="tab" aria-selected="true" data-copy="filterAll">Todos (12)</button>
-          <button class="filter-pill" data-filter="big" role="tab" aria-selected="false" data-copy="filterBig">Controles Grandes</button>
+        <div class="filter-bar" id="flat-filter-bar" role="tablist" aria-label="Filtrar modelos">
+          <button class="filter-pill active" data-filter="all" role="tab" aria-selected="true" data-copy="filterAll">Todos (9)</button>
           <button class="filter-pill" data-filter="leverless" role="tab" aria-selected="false" data-copy="filterLeverless">Leverless</button>
           <button class="filter-pill" data-filter="wasd" role="tab" aria-selected="false" data-copy="filterWasd">WASD / Teclas</button>
           <button class="filter-pill" data-filter="split" role="tab" aria-selected="false" data-copy="filterSplit">Split</button>
@@ -303,7 +321,7 @@
               <circle cx="170" cy="84" r="10" fill="#ffffff" fill-opacity=".16" stroke="#ffffff" stroke-width="1.4"/>
               <circle cx="196" cy="84" r="10" fill="#ffffff" fill-opacity=".16" stroke="#ffffff" stroke-width="1.4"/>
             </svg>
-            <span class="size-chip" data-copy="bigByoChip">Layout livre · Margem 5 cm</span>
+            <span class="size-chip" data-copy="bigByoChip">Layout livre · 5 cm L/R · 1,5 cm T/B</span>
           </div>
           <div class="card-body">
             <strong data-copy="bigByoTitle">Monte o Seu · Controles Grandes</strong>

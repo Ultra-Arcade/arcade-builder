@@ -359,7 +359,13 @@ encSelect.replaceChildren(...enclosuresList.map(e => new Option(`${e.name} (${e.
 
 function populateLayoutDropdown(enclosureId, selectedLayoutId) {
   const options = catalog.filter(m => m.enclosure === enclosureId);
-  laySelect.replaceChildren(...options.map(m => new Option(loc(m.layoutName), m.layoutId)));
+  const items = options.map(m => new Option(loc(m.layoutName), m.layoutId));
+  items.push(new Option(LANG === 'en' ? '✦ Build Your Own (Custom)' : '✦ Monte o Seu (Layout Livre)', '__byo__'));
+  laySelect.replaceChildren(...items);
+  if (model.isCustomByo) {
+    laySelect.value = '__byo__';
+    return model;
+  }
   const pick = options.find(m => m.layoutId === selectedLayoutId)
     ?? options.find(m => m.layoutId === 'vewlix')
     ?? options[0];
@@ -1997,6 +2003,12 @@ encSelect.onchange = async () => {
   await switchToModel(next, false);
 };
 laySelect.onchange = async () => {
+  if (laySelect.value === '__byo__') {
+    const target = new URL('./big-byo.html', location.href);
+    if (LANG === 'en') target.searchParams.set('lang', 'en');
+    location.href = target.href;
+    return;
+  }
   const next = catalog.find(m => m.enclosure === encSelect.value && m.layoutId === laySelect.value);
   await switchToModel(next, false);
 };

@@ -7,6 +7,8 @@ import {
   OLED_BUTTON_COST,
   ANALOG_BUTTON_COST,
   EDGE_MARGIN_MM,
+  EDGE_MARGIN_X_MM,
+  EDGE_MARGIN_Y_MM,
   MIN_LASER_BRIDGE_MM,
   CORNER_RADIUS_MM,
   ENCLOSURE_SIZES,
@@ -59,7 +61,7 @@ const I18N = {
     toastInvalidJson: 'Arquivo de layout inválido.',
     toastShareCopied: 'Link da prévia 3D copiado!',
     toastShareUrl: 'Link atualizado na URL!',
-    legendRules: IS_BIG_BYO ? 'Margem 5 cm · Ponte mín. 3 mm' : 'Margem 5 mm · Ponte mín. 3 mm',
+    legendRules: IS_BIG_BYO ? 'Margem 5 cm L/R · 1,5 cm T/B · Ponte mín. 3 mm' : 'Margem 5 mm · Ponte mín. 3 mm',
     enclosureTitle: 'Caixa e Modelo',
     templatesTitle: 'Modelos iniciais',
     addTitle: '+ Adicionar',
@@ -99,7 +101,7 @@ const I18N = {
     toastSvgSaved: 'SVG de recortes (1:1 mm) salvo!',
     toastFixIssues: 'Corrija os avisos em vermelho antes de continuar.',
     toastEmpty: 'Adicione pelo menos 1 botão primeiro.',
-    issueMargin: IS_BIG_BYO ? 'fora da margem de 5 cm' : 'fora da margem de 5 mm',
+    issueMargin: IS_BIG_BYO ? 'fora da margem (5 cm L/R · 1,5 cm T/B)' : 'fora da margem de 5 mm',
     issueClearance: 'ponte < 3 mm',
     issueOverlap: 'capas sobrepostas',
     issueIncompat: 'XDA incompatível com Choc V2',
@@ -123,7 +125,7 @@ const I18N = {
     toastInvalidJson: 'Invalid layout file.',
     toastShareCopied: '3D build link copied!',
     toastShareUrl: 'Link saved to URL!',
-    legendRules: IS_BIG_BYO ? '5 cm margin · 3 mm min bridge' : '5 mm margin · 3 mm min bridge',
+    legendRules: IS_BIG_BYO ? '5 cm L/R · 1.5 cm T/B margin · 3 mm min bridge' : '5 mm margin · 3 mm min bridge',
     enclosureTitle: 'Case & Template',
     templatesTitle: 'Starter templates',
     addTitle: '+ Add',
@@ -163,7 +165,7 @@ const I18N = {
     toastSvgSaved: 'Cutout SVG (1:1 mm) downloaded!',
     toastFixIssues: 'Resolve the highlighted red issues before continuing.',
     toastEmpty: 'Add at least 1 button first.',
-    issueMargin: IS_BIG_BYO ? 'outside 5 cm margin' : 'outside 5 mm margin',
+    issueMargin: IS_BIG_BYO ? 'outside margin (5 cm L/R · 1.5 cm T/B)' : 'outside 5 mm margin',
     issueClearance: 'bridge < 3 mm',
     issueOverlap: 'caps overlap',
     issueIncompat: 'XDA incompatible with Choc V2',
@@ -436,13 +438,14 @@ function renderCanvas() {
   drawRoundedRectPath(ctx, left, top, pxW, pxD, CORNER_RADIUS_MM * scale);
   ctx.clip();
 
-  // 5mm no-placement margin band (subtle red/amber tint around outer 5mm)
-  const mPx = EDGE_MARGIN_MM * scale;
+  // No-placement margin band (5 cm L/R, 1.5 cm T/B on Big; 5 mm all around on FLAT)
+  const mPxX = EDGE_MARGIN_X_MM * scale;
+  const mPxY = EDGE_MARGIN_Y_MM * scale;
   ctx.fillStyle = 'rgba(242, 95, 92, 0.11)';
-  ctx.fillRect(left, top, pxW, mPx);
-  ctx.fillRect(left, top + pxD - mPx, pxW, mPx);
-  ctx.fillRect(left, top + mPx, mPx, pxD - mPx * 2);
-  ctx.fillRect(left + pxW - mPx, top + mPx, mPx, pxD - mPx * 2);
+  ctx.fillRect(left, top, pxW, mPxY);
+  ctx.fillRect(left, top + pxD - mPxY, pxW, mPxY);
+  ctx.fillRect(left, top + mPxY, mPxX, pxD - mPxY * 2);
+  ctx.fillRect(left + pxW - mPxX, top + mPxY, mPxX, pxD - mPxY * 2);
 
   // Grid lines (1mm minor if scale >= 3.2, 5mm medium, 10mm major)
   if (scale >= 3.2) {
@@ -482,11 +485,11 @@ function renderCanvas() {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 5mm safe-zone inner border
+  // Safe-zone inner border
   ctx.strokeStyle = 'rgba(242, 95, 92, 0.55)';
   ctx.lineWidth = 1.2;
   ctx.setLineDash([5, 4]);
-  ctx.strokeRect(left + mPx, top + mPx, pxW - mPx * 2, pxD - mPx * 2);
+  ctx.strokeRect(left + mPxX, top + mPxY, pxW - mPxX * 2, pxD - mPxY * 2);
   ctx.setLineDash([]);
   ctx.restore();
 

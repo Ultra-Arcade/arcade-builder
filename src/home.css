@@ -234,6 +234,107 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   box-shadow: 0 22px 48px rgba(255, 208, 0, 0.12);
 }
 
+.byo-dual-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.byo-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 750;
+  border: 1px solid rgba(255, 208, 0, 0.45);
+  background: rgba(255, 208, 0, 0.12);
+  color: var(--accent);
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+}
+.byo-action-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #111;
+  transform: translateY(-1px);
+}
+.byo-action-btn.warm {
+  border-color: rgba(249, 115, 22, 0.5);
+  background: rgba(249, 115, 22, 0.14);
+  color: #fdba74;
+}
+.byo-action-btn.warm:hover {
+  background: var(--accent-warm);
+  border-color: var(--accent-warm);
+  color: #111;
+}
+
+/* --- TWO-CATEGORY FAMILY SWITCHER --- */
+.family-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.family-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.16s, background 0.16s, transform 0.14s, box-shadow 0.16s;
+}
+.family-tab:hover {
+  border-color: rgba(255, 208, 0, 0.45);
+  background: var(--surface-elevated);
+  transform: translateY(-1px);
+}
+.family-tab.active {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(255, 208, 0, 0.13), var(--surface-elevated) 62%);
+  box-shadow: 0 10px 28px rgba(255, 208, 0, 0.08);
+}
+.family-tab-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.family-tab-text strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.family-tab-text span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.family-tab-badge {
+  flex-shrink: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+.family-tab.active .family-tab-badge {
+  border-color: rgba(255, 208, 0, 0.45);
+  background: rgba(255, 208, 0, 0.18);
+  color: var(--accent);
+}
+@media (max-width: 680px) {
+  .family-tabs, .byo-dual-actions { grid-template-columns: 1fr; }
+}
+
 .byo-spot-head {
   display: flex;
   justify-content: space-between;

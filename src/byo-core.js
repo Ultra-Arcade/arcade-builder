@@ -11,7 +11,9 @@ export const MAX_ANALOG = 2;
 export const MAX_LEVER = 1;
 export const OLED_BUTTON_COST = 2;
 export const ANALOG_BUTTON_COST = 2;
-export const EDGE_MARGIN_MM = IS_BIG_BYO ? 50.0 : 5.0; // 5 cm border on Big Controllers, 5 mm on FLAT
+export const EDGE_MARGIN_MM = IS_BIG_BYO ? 50.0 : 5.0; // Legacy alias (horizontal)
+export const EDGE_MARGIN_X_MM = IS_BIG_BYO ? 50.0 : 5.0; // 5 cm left/right on Big, 5 mm on FLAT
+export const EDGE_MARGIN_Y_MM = IS_BIG_BYO ? 15.0 : 5.0; // 1.5 cm top/bottom on Big, 5 mm on FLAT
 export const MIN_LASER_BRIDGE_MM = 3.0; // Industry-standard 1.0x thickness minimum web for 3mm cast acrylic
 export const MIN_CAP_GAP_MM = 0.8;      // Allows standard 19mm keyboard pitch (18mm caps -> 1mm gap) without collision
 export const SNAP_GRID_MM = 1.0;
@@ -352,8 +354,8 @@ export function getButtonAABBHalfExtents(btn) {
 
 export function clampButtonToMargin(btn, enclosure) {
   const { ex, ey } = getButtonAABBHalfExtents(btn);
-  const maxX = Math.max(0, enclosure.width / 2 - EDGE_MARGIN_MM - ex);
-  const maxY = Math.max(0, enclosure.depth / 2 - EDGE_MARGIN_MM - ey);
+  const maxX = Math.max(0, enclosure.width / 2 - EDGE_MARGIN_X_MM - ex);
+  const maxY = Math.max(0, enclosure.depth / 2 - EDGE_MARGIN_Y_MM - ey);
   return {
     x: roundCoord(Math.max(-maxX, Math.min(maxX, btn.x))),
     y: roundCoord(Math.max(-maxY, Math.min(maxY, btn.y))),
@@ -363,8 +365,8 @@ export function clampButtonToMargin(btn, enclosure) {
 export function validateLayout(config) {
   const enclosure = getEnclosureById(config.enclosureId);
   const buttons = config.buttons ?? [];
-  const halfW = enclosure.width / 2 - EDGE_MARGIN_MM;
-  const halfD = enclosure.depth / 2 - EDGE_MARGIN_MM;
+  const halfW = enclosure.width / 2 - EDGE_MARGIN_X_MM;
+  const halfD = enclosure.depth / 2 - EDGE_MARGIN_Y_MM;
 
   const issuesByButton = new Map();
   const addIssue = (id, type, detail) => {
@@ -403,7 +405,9 @@ export function validateLayout(config) {
       btn.y - ey < -halfD - eps ||
       btn.y + ey > halfD + eps
     ) {
-      addIssue(btn.id, 'margin', `Must stay inside ${EDGE_MARGIN_MM} mm edge margin`);
+      addIssue(btn.id, 'margin', IS_BIG_BYO
+        ? `Must stay inside ${EDGE_MARGIN_X_MM} mm L/R & ${EDGE_MARGIN_Y_MM} mm T/B margin`
+        : `Must stay inside ${EDGE_MARGIN_MM} mm edge margin`);
     }
   }
 
@@ -488,32 +492,36 @@ export const BYO_TEMPLATES = IS_BIG_BYO ? {
     name: { pt: 'Leverless', en: 'Leverless' },
     build(enclosureId) {
       const isMini = enclosureId === 'mini';
-      const xOff = isMini ? -6 : 0;
-      const list = [
-        { label: 'Left',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -74 + xOff, y: -16 },
-        { label: 'Down',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -46 + xOff, y: -16 },
-        { label: 'Right', switchType: 'choc', capStyle: 'circle', capSize: '24', x: -20 + xOff, y: -6 },
-        { label: 'Up',    switchType: 'choc', capStyle: 'circle', capSize: '30', x: -4 + xOff,  y: 24 },
-        { label: 'LP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 8 + xOff,   y: -14 },
-        { label: 'MP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 34 + xOff,  y: -24 },
-        { label: 'HP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 60 + xOff,  y: -24 },
-        { label: '3P',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 86 + xOff,  y: -24 },
-        { label: 'LK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 18 + xOff,  y: 15 },
-        { label: 'MK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 44 + xOff,  y: 5 },
-        { label: 'HK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 70 + xOff,  y: 5 },
-        { label: '3K',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 86 + xOff,  y: 26 },
-      ];
-      // Clamp cleanly inside 50 mm margin on Mini
-      const enc = getEnclosureById(enclosureId);
-      return {
-        enclosureId,
-        buttons: list.map((b, i) => {
-          const nb = normalizeButton({ ...b, id: `b${i + 1}` }, i + 1);
-          const cl = clampButtonToMargin(nb, enc);
-          nb.x = cl.x; nb.y = cl.y;
-          return nb;
-        }),
-      };
+      const list = isMini
+        ? [
+            { label: 'Left',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -77, y: -24 },
+            { label: 'Down',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -51, y: -24 },
+            { label: 'Right', switchType: 'choc', capStyle: 'circle', capSize: '24', x: -25, y: -12 },
+            { label: 'Up',    switchType: 'choc', capStyle: 'circle', capSize: '30', x: -10, y: 36 },
+            { label: 'LP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 1,   y: -24 },
+            { label: 'MP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 27,  y: -36 },
+            { label: 'HP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 53,  y: -36 },
+            { label: '3P',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 78,  y: -26 },
+            { label: 'LK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 14,  y: 8 },
+            { label: 'MK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 40,  y: -4 },
+            { label: 'HK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 66,  y: -2 },
+            { label: '3K',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 76,  y: 26 },
+          ]
+        : [
+            { label: 'Left',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -92, y: -22 },
+            { label: 'Down',  switchType: 'choc', capStyle: 'circle', capSize: '24', x: -61, y: -22 },
+            { label: 'Right', switchType: 'choc', capStyle: 'circle', capSize: '24', x: -33, y: -8 },
+            { label: 'Up',    switchType: 'choc', capStyle: 'circle', capSize: '30', x: -9,  y: 44 },
+            { label: 'LP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 0,   y: -26 },
+            { label: 'MP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 27,  y: -40 },
+            { label: 'HP',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 59,  y: -40 },
+            { label: '3P',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 89,  y: -35 },
+            { label: 'LK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 0,   y: 7 },
+            { label: 'MK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 27,  y: -7 },
+            { label: 'HK',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 59,  y: -7 },
+            { label: '3K',    switchType: 'choc', capStyle: 'circle', capSize: '24', x: 89,  y: -4 },
+          ];
+      return { enclosureId, buttons: list.map((b, i) => normalizeButton({ ...b, id: `b${i + 1}` }, i + 1)) };
     },
   },
   wasd: {
@@ -927,7 +935,7 @@ ${switchCutouts.join('\n')}
 ${topCutouts.join('\n')}
   </g>
   <g id="reference-annotations" fill="#666666" stroke="#999999" stroke-width="0.1" font-family="sans-serif">
-    <rect x="${EDGE_MARGIN_MM}" y="${EDGE_MARGIN_MM}" width="${W - EDGE_MARGIN_MM * 2}" height="${D - EDGE_MARGIN_MM * 2}" rx="2" fill="none" stroke-dasharray="2 2" />
+    <rect x="${EDGE_MARGIN_X_MM}" y="${EDGE_MARGIN_Y_MM}" width="${W - EDGE_MARGIN_X_MM * 2}" height="${D - EDGE_MARGIN_Y_MM * 2}" rx="2" fill="none" stroke-dasharray="2 2" />
 ${annotations.join('\n')}
   </g>
 </svg>
