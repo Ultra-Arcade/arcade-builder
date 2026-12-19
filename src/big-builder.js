@@ -318,6 +318,15 @@ if (byoCustom) {
       { x: leverItem.x + 19.8, z: leverItem.y + 41.6, diam: 5.5 },
     ],
   } : null;
+  layout.modules = byoCustom.buttons
+    .filter(b => b.switchType === 'oled' || b.switchType === 'analog')
+    .map((b, idx) => ({
+      id: b.label || (b.switchType === 'oled' ? `OLED_${idx + 1}` : `Analog_${idx + 1}`),
+      type: b.switchType,
+      x: b.x,
+      z: b.y,
+      rot: b.rot || 0,
+    }));
   layout.buttons = byoCustom.buttons
     .filter(b => b.switchType !== 'lever' && b.switchType !== 'oled' && b.switchType !== 'analog')
     .map((b, idx) => {
@@ -567,13 +576,17 @@ function punchCircle(shape, x, y, diam) {
   shape.holes.push(h);
 }
 
-function punchRect(shape, x, y, w, h) {
+function punchRect(shape, x, y, w, h, rotDeg = 0) {
   const hw = w / 2, hh = h / 2;
+  const rad = (rotDeg * Math.PI) / 180;
+  const c = Math.cos(rad), s = Math.sin(rad);
+  const corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
   const p = new THREE.Path();
-  p.moveTo(x - hw, y - hh);
-  p.lineTo(x + hw, y - hh);
-  p.lineTo(x + hw, y + hh);
-  p.lineTo(x - hw, y + hh);
+  corners.forEach(([lx, ly], idx) => {
+    const rx = x + lx * c - ly * s;
+    const ry = y + lx * s + ly * c;
+    if (idx === 0) p.moveTo(rx, ry); else p.lineTo(rx, ry);
+  });
   p.closePath();
   shape.holes.push(p);
 }
@@ -830,6 +843,105 @@ function buildCherryMxXdaKey(btnMeta) {
   grp.add(cap);
 
   return { group: grp, rim: null, plunger: cap, kind: 'mx' };
+}
+
+// --- 0.96" OLED Screen (turned off) & Analog Stick Box for Custom Big BYO ---
+function buildOledModule3D(mod, topOuterY) {
+  const grp = new THREE.Group();
+  const mountY = topOuterY - 0.0046;
+  grp.position.set(mod.x * MM, mountY, mod.z * MM);
+  if (mod.rot) grp.rotation.y = -(mod.rot * Math.PI) / 180;
+
+  const pcb = new THREE.Mesh(
+    new THREE.BoxGeometry(0.0273, 0.0016, 0.0273),
+    new THREE.MeshStandardMaterial({ color: 0x10253f, roughness: 0.48, metalness: 0.15 })
+  );
+  pcb.castShadow = true; pcb.receiveShadow = true;
+  grp.add(pcb);
+
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b355, roughness: 0.3, metalness: 0.85 });
+  for (const [mx, mz] of [[-0.0112, -0.0112], [0.0112, -0.0112], [-0.0112, 0.0112], [0.0112, 0.0112]]) {
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0018, 16), goldMat);
+    pad.position.set(mx, 0, mz);
+    grp.add(pad);
+  }
+
+  const hdrPlastic = new THREE.Mesh(
+    new THREE.BoxGeometry(0.0105, 0.0024, 0.0025),
+    new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.6 })
+  );
+  hdrPlastic.position.set(0, -0.0018, -0.0114);
+  grp.add(hdrPlastic);
+  for (let i = -1.5; i <= 1.5; i += 1) {
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.0006, 0.004, 0.0006), goldMat);
+    pin.position.set(i * 0.00254, 0.0005, -0.0114);
+    grp.add(pin);
+  }
+
+  const glass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.0262, 0.0016, 0.0176),
+    new THREE.MeshPhysicalMaterial({ color: 0x0b0e14, roughness: 0.14, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.06 })
+  );
+  glass.position.set(0, 0.0016, 0.0012);
+  grp.add(glass);
+
+  const screenOff = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.0242, 0.0138),
+    new THREE.MeshPhysicalMaterial({ color: 0x030508, roughness: 0.06, metalness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.04 })
+  );
+  screenOff.rotation.x = -Math.PI / 2;
+  screenOff.position.set(0, 0.00244, 0.0012);
+  grp.add(screenOff);
+  return grp;
+}
+
+function buildAnalogStickBox3D(mod, topOuterY) {
+  const grp = new THREE.Group();
+  const mountY = topOuterY - 0.019;
+  grp.position.set(mod.x * MM, mountY, mod.z * MM);
+  if (mod.rot) grp.rotation.y = -(mod.rot * Math.PI) / 180;
+
+  const pcb = new THREE.Mesh(
+    new THREE.BoxGeometry(0.0255, 0.0016, 0.0255),
+    new THREE.MeshStandardMaterial({ color: 0x16221c, roughness: 0.5, metalness: 0.15 })
+  );
+  pcb.position.y = 0.0008;
+  grp.add(pcb);
+
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0x8f96a3, roughness: 0.34, metalness: 0.82 });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.0115, 0.016), metalMat);
+  box.position.y = 0.0016 + 0.00575;
+  box.castShadow = true;
+  grp.add(box);
+
+  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x1d2026, roughness: 0.72, metalness: 0.04 });
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.0106, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    new THREE.MeshStandardMaterial({ color: 0x262a33, roughness: 0.45, metalness: 0.08 })
+  );
+  dome.position.y = topOuterY - mountY - 0.0045;
+  dome.castShadow = true;
+  grp.add(dome);
+
+  const capBaseY = topOuterY - mountY + 0.002;
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0034, 0.007, 20), rubberMat);
+  stalk.position.y = capBaseY + 0.0015;
+  grp.add(stalk);
+
+  const profile = [
+    new THREE.Vector2(0.0030, 0.0000),
+    new THREE.Vector2(0.0078, 0.0010),
+    new THREE.Vector2(0.0093, 0.0024),
+    new THREE.Vector2(0.0092, 0.0038),
+    new THREE.Vector2(0.0078, 0.0040),
+    new THREE.Vector2(0.0050, 0.0030),
+    new THREE.Vector2(0.0001, 0.0026),
+  ];
+  const cap = new THREE.Mesh(new THREE.LatheGeometry(profile, 36), rubberMat);
+  cap.position.y = capBaseY + 0.0045;
+  cap.castShadow = true;
+  grp.add(cap);
+  return grp;
 }
 
 // --- Sanwa JLF Lever Assembly (Balltop + Battop) ---
@@ -1172,6 +1284,7 @@ let buttonSlots = {};
 let clickableTargets = [];
 let cornerBlockMeshes = [];
 let jlfRig = null;
+let modulesGroup = new THREE.Group();
 let pcbGroup = new THREE.Group();
 let feetGroup = new THREE.Group();
 let bottomCornerBolts = [];
@@ -1241,13 +1354,29 @@ function createFaceShapes(face) {
     }
     for (const b of layout.buttons) {
       if (b.kind === 'mx') {
-        punchRect(inner, b.x * MM, -b.z * MM, b.inner_hole_mm * MM, b.inner_hole_mm * MM);
-        punchRect(outer, b.x * MM, -b.z * MM, b.outer_hole_mm * MM, b.outer_hole_mm * MM);
-        punchRect(art,   b.x * MM, -b.z * MM, b.outer_hole_mm * MM, b.outer_hole_mm * MM);
+        punchRect(inner, b.x * MM, -b.z * MM, b.inner_hole_mm * MM, b.inner_hole_mm * MM, -(b.rot || 0));
+        punchRect(outer, b.x * MM, -b.z * MM, b.outer_hole_mm * MM, b.outer_hole_mm * MM, -(b.rot || 0));
+        punchRect(art,   b.x * MM, -b.z * MM, b.outer_hole_mm * MM, b.outer_hole_mm * MM, -(b.rot || 0));
       } else {
         punchCircle(inner, b.x * MM, -b.z * MM, b.inner_hole_mm * MM);
         punchCircle(outer, b.x * MM, -b.z * MM, b.outer_hole_mm * MM);
         punchCircle(art,   b.x * MM, -b.z * MM, b.outer_hole_mm * MM);
+      }
+    }
+    for (const m of (layout.modules ?? [])) {
+      const rDeg = -(m.rot || 0);
+      if (m.type === 'oled') {
+        punchRect(inner, m.x * MM, -m.z * MM, 0.0275, 0.0275, rDeg);
+        // 25 x 15 mm viewing window offset slightly toward +Z (local -Y in top face coords)
+        const rad = (rDeg * Math.PI) / 180;
+        const wx = m.x * MM + Math.sin(rad) * 0.0012;
+        const wy = -m.z * MM - Math.cos(rad) * 0.0012;
+        punchRect(outer, wx, wy, 0.025, 0.015, rDeg);
+        punchRect(art,   wx, wy, 0.025, 0.015, rDeg);
+      } else if (m.type === 'analog') {
+        punchRect(inner, m.x * MM, -m.z * MM, 0.022, 0.022, rDeg);
+        punchCircle(outer, m.x * MM, -m.z * MM, 0.024);
+        punchCircle(art,   m.x * MM, -m.z * MM, 0.024);
       }
     }
     if (layout.lever) {
@@ -1535,6 +1664,14 @@ function rebuildEntireModel() {
     modelGroup.add(jlfRig.group);
   }
 
+  // Optional Custom BYO Hardware Modules (0.96" OLED & Analog Stick)
+  modulesGroup = new THREE.Group();
+  for (const m of (layout.modules ?? [])) {
+    const obj = m.type === 'oled' ? buildOledModule3D(m, topOuterY) : buildAnalogStickBox3D(m, topOuterY);
+    modulesGroup.add(obj);
+  }
+  modelGroup.add(modulesGroup);
+
   applyBoltMaterial();
   applyFeetVisibility();
   for (const f of FACES) applyFaceArtwork(f);
@@ -1713,6 +1850,7 @@ function applyExplode(e) {
     if (slot) slot.group.position.y = slot.group.userData.baseY + e * 0.095;
   }
   if (jlfRig) jlfRig.group.position.y = e * 0.048;
+  if (modulesGroup) modulesGroup.position.y = e * 0.048;
   if (pcbGroup) {
     const dir = layout.pcb?.mount_surface === 'bottom' ? -1 : 1;
     pcbGroup.position.y = e * 0.048 * dir;
